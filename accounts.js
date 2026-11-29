@@ -483,9 +483,9 @@ const WN = {items: null}, WNK = () => 'ttm_wn_seen_' + (USER ? USER.id : 'anon')
 const WNT = {free: ['FREE', '#3fb97a', '#0f2a1c'], premium: ['PREMIUM', '#8fb0ff', '#16213f'], pro: ['PRO', '#e8b038', '#2b2105'], lens: ['TTM LENS', '#ff9a3c', '#2d1a08'], team: ['TEAM', '#bbb', '#222']};
 function wnOk(t){ if(!(on() && SET.charging)) return true; if(t === 'free') return true; if(t === 'premium') return myTier() >= 1; if(t === 'pro') return myTier() >= 2; if(t === 'lens') return lensOK(); return !!(PROF && (PROF.is_admin || PROF.team)); }
 async function wnLoad(){ if(WN.items) return WN.items; try{ const r = await fetch(BASE + 'whatsnew.json?t=' + Math.floor(Date.now() / 3e5), {cache: 'no-store'}); if(r.ok){ const j = await r.json(); WN.items = (j.items || []).filter(x => x && x.id && x.title).sort((a, b) => String(b.date).localeCompare(String(a.date))); } }catch(err){} return WN.items || []; }
-function wnSeen(){ try{ return JSON.parse(localStorage.getItem(WNK()) || 'null'); }catch(err){ return null; } }
+function wnSeen(){ try{ const u = JSON.parse(localStorage.getItem(WNK()) || 'null'), g = JSON.parse(localStorage.getItem('ttm_wn_seen_anon') || 'null'); return (u || g) ? Array.from(new Set((u || []).concat(g || []))) : null; }catch(err){ return null; } }
 function wnUnseen(items){ const s = wnSeen(), first = !s, set = new Set(s || []); return items.filter(x => !set.has(x.id) && (!first || Date.now() - new Date(x.date + 'T00:00:00').getTime() <= 45 * 864e5)); }
-function wnClose(){ const m = $('ttmWn'); if(m) m.remove(); try{ const s = new Set(wnSeen() || []); (WN.items || []).forEach(x => s.add(x.id)); localStorage.setItem(WNK(), JSON.stringify(Array.from(s))); }catch(err){} wnDot(); }
+function wnClose(){ const m = $('ttmWn'); if(m) m.remove(); try{ const s = new Set(wnSeen() || []); (WN.items || []).forEach(x => s.add(x.id)); localStorage.setItem(WNK(), JSON.stringify(Array.from(s))); if(USER) localStorage.setItem('ttm_wn_seen_anon', JSON.stringify(Array.from(s))); }catch(err){} wnDot(); }
 async function wnDot(){ const b = $('ttmNewsBtn'); if(!b) return; const n = wnUnseen(await wnLoad()).length; const d = b.querySelector('.wn-dot'); if(d) d.style.display = n ? 'inline-block' : 'none'; }
 async function wnShow(all){
   const items = await wnLoad(), list = all ? items.slice(0, 12) : wnUnseen(items).slice(0, 6); if(!list.length && !all) return; if($('ttmWn')) return;
@@ -500,7 +500,7 @@ async function wnShow(all){
 async function wnAuto(){ try{ if(!USER || window.top !== window || !['crypto', 'tradfi', 'home'].includes(TERM) || (modal && modal.classList.contains('open'))) return; await wnShow(false); }catch(err){} }
 function newsBtn(){ try{ if($('ttmNewsBtn')) return; const b = document.createElement('button'); b.id = 'ttmNewsBtn'; b.type = 'button'; b.className = 'acct-btn'; b.title = "What's new in TTM"; b.style.cssText = 'margin-right:8px;display:inline-flex;align-items:center;gap:6px;font-weight:800;position:relative'; b.innerHTML = '<span class="xtx">New</span><i class="wn-dot" style="display:none;width:8px;height:8px;border-radius:50%;background:#e5534b;position:absolute;top:-2px;right:-2px"></i>'; b.addEventListener('click', () => wnShow(true)); const x = $('ttmXBtn'), ac = $('acctBtn'); if(x) x.insertAdjacentElement('beforebegin', b); else if(ac) ac.insertAdjacentElement('beforebegin', b); wnDot(); }catch(err){} }
 window.ttmWhatsNew = () => wnShow(true);
-function ui(){ try{ xBtn(); newsBtn(); chatUi(); liveBanner(); commBtn(); guideLink(); engineInit(); }catch(err){}
+function ui(){ try{ xBtn(); newsBtn(); wnDot(); chatUi(); liveBanner(); commBtn(); guideLink(); engineInit(); }catch(err){}
   const b = $('acctBtn'); if(b){ b.textContent = USER ? (PROF && PROF.tg_handle ? '@' + PROF.tg_handle : 'Account') : 'Sign in'; b.title = USER ? (PROF && PROF.tg_handle ? '@' + PROF.tg_handle + ' · ' : '') + 'Plan: ' + pname(PROF.plan) : 'Sign in or create a free account'; }
   const na = $('navAdmin'); if(na) na.style.display = PROF && PROF.is_admin ? '' : 'none';
   applyGates();
