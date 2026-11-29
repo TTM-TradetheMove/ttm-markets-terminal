@@ -203,9 +203,9 @@ let S = null, timer = null, tick = null, cv, cx, dpr = 1, logo = new Image();
 function fxInit(m, o){
   if(!(o.embedded && !o.pane)) return;
   const mq = window.matchMedia('(max-width:700px)'); if(!mq.matches) return;
-  let on = true; try{ localStorage.removeItem('ttm_lens_fx'); on = sessionStorage.getItem('ttm_lens_fx') !== '0'; }catch(e){}
+  let on = true; try{ localStorage.removeItem('ttm_lens_fx'); on = true; }catch(e){}
   const mini = document.createElement('div'); mini.className = 'mini';
-  mini.innerHTML = '<button id="mxBack" title="Back to the TTM terminal">←</button><button id="mxSym"></button><button id="mxTf" title="Timeframe and chart options" style="color:#dba118;border-color:#dba118"></button><button id="mxTl" title="Drawing tools">✎</button><button id="mxMn" title="All chart options">⚙</button><button id="mxRl" title="Chart, Watchlist, Portfolio, Orders, Alerts, Paper">▦</button><button id="mxFx" title="Switch between full-screen chart and the full toolbar">⛶</button>';
+  mini.innerHTML = '<button id="mxBack" title="Back to the TTM terminal">←</button><button id="mxSym"></button><button id="mxTf" title="Timeframe and chart options" style="color:#dba118;border-color:#dba118"></button><button id="mxTl" title="Drawing tools">✎</button><button id="mxMn" title="All chart options">⚙</button><button id="mxRl" title="Chart, Watchlist, Portfolio, Orders, Alerts, Paper">▦</button>';
   m.insertBefore(mini, m.firstChild);
   const q = i => m.querySelector(i), sync = () => { const s = q('#tcSym'), t = m.querySelector('.tb [data-tf].on'); q('#mxSym').textContent = s ? s.textContent : ''; q('#mxTf').textContent = t ? t.textContent : 'TF'; q('#mxTl').classList.toggle('on', m.classList.contains('tl')); q('#mxMn').classList.toggle('on', m.classList.contains('mx')); q('#mxRl').classList.toggle('on', m.classList.contains('rl')); };
   const redraw = () => { try{ window.dispatchEvent(new Event('resize')); }catch(e){} sync(); };
@@ -216,7 +216,7 @@ function fxInit(m, o){
   q('#mxMn').onclick = () => { m.classList.toggle('mx'); redraw(); };
   q('#mxTl').onclick = () => { m.classList.toggle('tl'); m.classList.remove('mx'); redraw(); };
   q('#mxRl').onclick = () => { m.classList.toggle('rl'); m.classList.remove('mx'); redraw(); };
-  q('#mxFx').onclick = () => { on = !on; try{ sessionStorage.setItem('ttm_lens_fx', on ? '1' : '0'); }catch(e){} set(); };
+  
   // picking a timeframe, indicator or symbol closes the options panel so the chart is back in view
   const tb = m.querySelector('.tb'); tb.addEventListener('click', e => { const b = e.target.closest('button'); if(b && (b.dataset.tf || b.id === 'tcFit' || b.id === 'tcPng' || b.id === 'tcInd' || b.id === 'tcAl' || b.id === 'tcLay')) setTimeout(() => { m.classList.remove('mx'); redraw(); }, 120); });
   const cw = q('#tcCw'); if(cw) cw.addEventListener('touchstart', () => { if(m.classList.contains('mx') || m.classList.contains('rl') || m.classList.contains('tl')){ m.classList.remove('mx', 'rl', 'tl'); redraw(); } }, {passive: true});
