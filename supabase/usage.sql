@@ -91,6 +91,14 @@ begin
               'members', count(distinct uid), 'anon', count(distinct vid) filter (where uid is null and vid not in (select vid from e where uid is not null)), 'views', count(*) filter (where ev = 'view'),
               'first', min(ts), 'last', max(ts)) from e),
     'avg_dur', (select round(avg((p->>'dur')::numeric)) from e where ev = 'end' and (p->>'dur') ~ '^[0-9]+$'),
+    'member_stats', (select jsonb_build_object(
+        'active', (select count(distinct uid) from e),
+        'returning', (select count(*) from (select uid from e where uid is not null group by uid having count(distinct sid) > 1) x),
+        'multiday', (select count(*) from (select uid from e where uid is not null group by uid having count(distinct (ts at time zone p_tz)::date) > 1) y),
+        'new', (select count(*) from public.ttm_profiles where created_at >= p_from and created_at < p_to),
+        'total', (select count(*) from public.ttm_profiles),
+        'lapsed', (select count(*) from public.ttm_profiles pr where pr.created_at < now() - interval '14 days'
+                     and not exists (select 1 from public.ttm_events x where x.uid = pr.id and x.ts > now() - interval '14 days')))),
     'returning', (select count(*) from (select vid from e where ev = 'start' group by vid
                   having max(case when (p->>'n') ~ '^[0-9]+$' then (p->>'n')::int else 1 end) > 1) x),
     'daily', (select coalesce(jsonb_agg(d order by day), '[]') from (
