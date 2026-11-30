@@ -4,8 +4,8 @@
 
 -- STEP 1: test on just yourself. Run this alone first.
 insert into public.ttm_announce (title, body, url, audience) values
- ('📈 More indicators on TTM LENS', 'New: Stoch RSI, MACD, Bollinger Bands, ATR, Supertrend, Ichimoku, Volume Profile, Open Interest and Funding. Plus editable settings, indicator alerts and Compare v BTC.', './crypto/index.html#ttmcharts', 'admin');
+ ('📈 More indicators on TTM LENS', 'New: market structure (HH HL LH LL), Fair Value Gaps, Order Blocks, Pivots, VWAP, MACD, Stoch RSI, Ichimoku, Open Interest, Funding and more. Plus favourites, editable settings, alerts and Compare v BTC.', './crypto/index.html#ttmcharts', 'admin');
 
 -- STEP 2: when the test looks right, send to everyone with alerts on. Run this separately, once.
 -- insert into public.ttm_announce (title, body, url, audience) values
---  ('📈 More indicators on TTM LENS', 'New: Stoch RSI, MACD, Bollinger Bands, ATR, Supertrend, Ichimoku, Volume Profile, Open Interest and Funding. Plus editable settings, indicator alerts and Compare v BTC.', './crypto/index.html#ttmcharts', 'all');
+--  ('📈 More indicators on TTM LENS', 'New: market structure (HH HL LH LL), Fair Value Gaps, Order Blocks, Pivots, VWAP, MACD, Stoch RSI, Ichimoku, Open Interest, Funding and more. Plus favourites, editable settings, alerts and Compare v BTC.', './crypto/index.html#ttmcharts', 'all');
