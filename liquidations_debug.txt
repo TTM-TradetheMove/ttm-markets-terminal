@@ -1,24 +1,23 @@
-Run at 2026-11-30T04:36:34.342645+00:00
+Run at 2026-11-30T16:09:54.624371+00:00
 
-OKX: 554 swap contract sizes loaded
-HTX: connected + subscribed
-Binance: connected (wss://fstream.binance.com/market/ws/!forceOrder@arr)
+OKX: 558 swap contract sizes loaded
 Bybit: connected
+Binance: connected (wss://fstream.binance.com/market/ws/!forceOrder@arr)
+Binance: first raw message sample: {"e":"forceOrder","E":1796054714168,"o":{"s":"ICNTUSDT","S":"SELL","o":"LIMIT","f":"IOC","q":"96","p":"0.3006000","ap":"0.3048000","X":"FILLED","l":"55","z":"96","T":1796054713163,"ps":"ICNTUSDT","st":1}}
+HTX: connected + subscribed
 OKX: connected + subscribed
-OKX: raw message #1: {"event":"notice","msg":"WebSocket port 8443 will be retired soon. Please migrate to port 443.","code":"64010","connId":"68445b5d"}
-HTX: message #1: {"status":"error","ts":1796013115089,"id":"ttm","err-code":"bad-request","err-msg":"invalid topic public.*.liquidation_orders"}
-Bybit: raw message #1 sample: {"success":true,"ret_msg":"","conn_id":"dbqqmp0ivbp8uvqtkh20-77shn","req_id":"","op":"subscribe"}
+OKX: raw message #1: {"event":"notice","msg":"WebSocket port 8443 will be retired soon. Please migrate to port 443.","code":"64010","connId":"3bb5cffb"}
+Bybit: raw message #1 sample: {"success":true,"ret_msg":"","conn_id":"dbqqljtnot67nils74bg-7ekkf","req_id":"","op":"subscribe"}
 Bybit: subscribe ack -- success=True ret_msg=
-Bybit: raw message #2 sample: {"success":true,"ret_msg":"","conn_id":"dbqqmp0ivbp8uvqtkh20-77shn","req_id":"","op":"subscribe"}
+Bybit: raw message #2 sample: {"success":true,"ret_msg":"","conn_id":"dbqqljtnot67nils74bg-7ekkf","req_id":"","op":"subscribe"}
 Bybit: subscribe ack -- success=True ret_msg=
-Bybit: raw message #3 sample: {"success":true,"ret_msg":"","conn_id":"dbqqmp0ivbp8uvqtkh20-77shn","req_id":"","op":"subscribe"}
+Bybit: raw message #3 sample: {"success":true,"ret_msg":"","conn_id":"dbqqljtnot67nils74bg-7ekkf","req_id":"","op":"subscribe"}
 Bybit: subscribe ack -- success=True ret_msg=
-Bybit: raw message #4 sample: {"success":true,"ret_msg":"","conn_id":"dbqqmp0ivbp8uvqtkh20-77shn","req_id":"","op":"subscribe"}
+Bybit: raw message #4 sample: {"success":true,"ret_msg":"","conn_id":"dbqqljtnot67nils74bg-7ekkf","req_id":"","op":"subscribe"}
 Bybit: subscribe ack -- success=True ret_msg=
-Bybit: raw message #5 sample: {"success":true,"ret_msg":"","conn_id":"dbqqmp0ivbp8uvqtkh20-77shn","req_id":"","op":"subscribe"}
+Bybit: raw message #5 sample: {"success":true,"ret_msg":"","conn_id":"dbqqljtnot67nils74bg-7ekkf","req_id":"","op":"subscribe"}
 Bybit: subscribe ack -- success=True ret_msg=
-Bybit: raw message #6 sample: {"success":true,"ret_msg":"","conn_id":"dbqqmp0ivbp8uvqtkh20-77shn","req_id":"","op":"subscribe"}
-Bybit: subscribe ack -- success=True ret_msg=
+Bybit: raw message #6 sample: {"success":true,"ret_msg":"","conn_id":"dbqqljtnot67nils74bg-7ekkf","req_id":"","op":"subscribe"}
 Bybit: subscribe ack -- success=True ret_msg=
 Bybit: subscribe ack -- success=True ret_msg=
 Bybit: subscribe ack -- success=True ret_msg=
@@ -32,7 +31,7 @@ Bybit: subscribe ack -- success=True ret_msg=
 Bybit: subscribe ack -- success=True ret_msg=
 Bybit: subscribe ack -- success=True ret_msg=
 Bybit: subscribe ack -- success=True ret_msg=
-OKX: raw message #2: {"event":"subscribe","arg":{"channel":"liquidation-orders","instType":"SWAP"},"connId":"68445b5d"}
+Bybit: subscribe ack -- success=True ret_msg=
 Bybit: subscribe ack -- success=True ret_msg=
 Bybit: subscribe ack -- success=False ret_msg=error:handler not found,topic:allLiquidation.PEPEUSDT
 Bybit: subscribe ack -- success=True ret_msg=
@@ -44,16 +43,17 @@ Bybit: subscribe ack -- success=True ret_msg=
 Bybit: subscribe ack -- success=True ret_msg=
 Bybit: subscribe ack -- success=True ret_msg=
 Bybit: subscribe ack -- success=True ret_msg=
-Binance: first raw message sample: {"e":"forceOrder","E":1796013121083,"o":{"s":"ETHFIUSDT","S":"BUY","o":"LIMIT","f":"IOC","q":"15.5","p":"0.4224000","ap":"0.4179000","X":"FILLED","l":"15.5","z":"15.5","T":1796013120077,"ps":"ETHFIUSDT","st":1}}
-OKX: raw message #3: {"arg":{"channel":"liquidation-orders","instType":"SWAP"},"data":[{"details":[{"bkLoss":"0","bkPx":"0.0134","ccy":"","posSide":"short","side":"buy","sz":"2623","ts":"1796013242232"}],"instFamily":"WLFI-USDT","instId":"WLFI-USDT-SWAP","instType":"SWAP","uly":"WLFI-USDT"}]}
+OKX: raw message #2: {"event":"subscribe","arg":{"channel":"liquidation-orders","instType":"SWAP"},"connId":"3bb5cffb"}
+HTX: message #1: {"status":"error","ts":1796054714371,"id":"ttm","err-code":"bad-request","err-msg":"invalid topic public.*.liquidation_orders"}
+OKX: raw message #3: {"arg":{"channel":"liquidation-orders","instType":"SWAP"},"data":[{"details":[{"bkLoss":"0","bkPx":"150.12","ccy":"","posSide":"short","side":"buy","sz":"1.45","ts":"1796054717732"}],"instFamily":"NVDA-USDT","instId":"NVDA-USDT-SWAP","instType":"SWAP","uly":"NVDA-USDT"}]}
+Bybit: capture window closed, 31 raw messages received, 1 events parsed
+OKX: capture window closed, 23 raw messages, 21 liquidations parsed
 HTX: capture window closed, 55 raw messages, 0 liquidations parsed
-Bybit: capture window closed, 30 raw messages received, 0 events parsed
-OKX: capture window closed, 18 raw messages, 16 liquidations parsed
-Binance: capture window closed, 77 raw messages received, 0 events parsed
-Gate: 235 rows returned, 235 new liquidations counted
+Binance: capture window closed, 92 raw messages received, 10 events parsed
+Gate: 1000 rows returned, 1000 new liquidations counted
 Deribit: 12000 trades scanned, 0 liquidation entries counted
-Totals: 328 liquidations seen this run across 70 symbols; 131 5-min buckets kept
-Captured 0 new liquidation events this run
-Rolling log: 15 existing + 0 new -> 15 after dedupe/trim
-Mark prices: {'BTCUSDT': 60190.32, 'ETHUSDT': 1669.87}
+Totals: 1114 liquidations seen this run across 136 symbols; 130 5-min buckets kept
+Captured 11 new liquidation events this run
+Rolling log: 15 existing + 11 new -> 24 after dedupe/trim
+Mark prices: {'BTCUSDT': 58826.41, 'ETHUSDT': 1631.56}
 Price history points: BTC=4 ETH=4
