@@ -968,10 +968,19 @@ function cmpPop(){ if(document.querySelector('#ttc .cmp')){ popClose(); return; 
   p.addEventListener('keydown', e => { if(e.key === 'Enter' && e.target.id === 'cmSym') setC(e.target.value, true); }); }
 function indPop(){
   if(document.querySelector('#ttc .ind')){ popClose(); return; } popClose();
-  const p = document.createElement('div'); p.className = 'pop ind'; const all = allInd().filter(i => !i.always), row = i => `<label><input type="checkbox" data-i="${i.id}" ${S.inds[i.id] ? 'checked' : ''}> ${esc(i.name)}${i.settings ? ` <button type="button" data-set="${i.id}" title="Colours, thickness and line style" style="margin-left:6px;padding:0 7px">⚙</button>` : ''}</label>`;
-  p.style.width = '290px'; p.style.maxHeight = '78vh'; p.style.overflow = 'auto';
-  p.innerHTML = `<b style="font-size:13px;color:#dba118">TTM indicators</b>` + all.filter(i => i.ttm).map(row).join('') + `<b style="font-size:13px;display:block;margin-top:8px">Standard</b>` + all.filter(i => !i.ttm).map(row).join('') + `<div style="font-size:11px;color:#6b6f7a;margin-top:6px">Sessions and weekends use UTC time.</div>`; $('ttc').appendChild(p);
-  p.onclick = e => { const b = e.target.closest('button[data-set]'); if(b){ e.preventDefault(); const ind = allInd().find(z => z.id === b.dataset.set); if(ind) setPop(ind); } };
+  const p = document.createElement('div'); p.className = 'pop ind'; p.style.width = '290px'; p.style.maxHeight = '78vh'; p.style.overflow = 'auto'; $('ttc').appendChild(p);
+  const all = allInd().filter(i => !i.always), favs = () => ls('indfav', []) || [], isF = id => favs().indexOf(id) >= 0;
+  const row = i => `<label style="display:flex;align-items:center;gap:4px"><span data-fav="${i.id}" title="${isF(i.id) ? 'Remove from' : 'Add to'} my favourites" style="cursor:pointer;font-size:17px;line-height:1;color:${isF(i.id) ? '#dba118' : '#6b6f7a'};padding:2px 4px 2px 0">${isF(i.id) ? '★' : '☆'}</span><input type="checkbox" data-i="${i.id}" ${S.inds[i.id] ? 'checked' : ''}> <span style="flex:1">${esc(i.name)}</span>${i.settings ? ` <button type="button" data-set="${i.id}" title="Settings" style="margin-left:6px;padding:0 7px">⚙</button>` : ''}</label>`;
+  const tab = (v, t) => `<button type="button" data-view="${v}" style="flex:1;padding:6px 8px;border-radius:8px;border:1px solid ${ls('indview', 'all') === v ? '#dba118' : '#3a3a42'};background:${ls('indview', 'all') === v ? '#dba118' : '#1c1c21'};color:${ls('indview', 'all') === v ? '#111' : '#d6d6dc'};font-weight:${ls('indview', 'all') === v ? 800 : 500};cursor:pointer">${t}</button>`;
+  const draw = () => { const top = p.scrollTop, fav = ls('indview', 'all') === 'fav', list = fav ? all.filter(i => isF(i.id)) : all;
+    p.innerHTML = `<div style="display:flex;gap:6px;margin-bottom:8px">${tab('all', 'All indicators')}${tab('fav', '★ My favourites (' + favs().filter(id => all.some(i => i.id === id)).length + ')')}</div>`
+      + (fav ? (list.length ? list.map(row).join('') : '<div style="font-size:12px;color:#8b8f9a;padding:8px 2px">No favourites yet. Switch to All indicators and tap the ☆ next to the ones you use most.</div>')
+        : `<b style="font-size:13px;color:#dba118">TTM indicators</b>` + list.filter(i => i.ttm).map(row).join('') + `<b style="font-size:13px;display:block;margin-top:8px">Standard</b>` + list.filter(i => !i.ttm).map(row).join(''))
+      + `<div style="font-size:11px;color:#6b6f7a;margin-top:6px">${fav ? 'Showing only your favourites. ' : ''}Sessions and weekends use UTC time.</div>`; p.scrollTop = top; };
+  draw();
+  p.onclick = e => { const b = e.target.closest('button[data-set]'); if(b){ e.preventDefault(); const ind = allInd().find(z => z.id === b.dataset.set); if(ind) setPop(ind); return; }
+    const v = e.target.closest('button[data-view]'); if(v){ lsSet('indview', v.dataset.view); draw(); return; }
+    const f = e.target.closest('[data-fav]'); if(f){ e.preventDefault(); const id = f.dataset.fav, a = favs(); const k = a.indexOf(id); if(k >= 0) a.splice(k, 1); else a.push(id); lsSet('indfav', a); draw(); } };
   p.onchange = e => { const id = e.target.dataset.i; if(!id) return; S.inds[id] = e.target.checked ? 1 : 0; lsSet('inds', S.inds); paint(); };
 }
 /* ---------- phone alerts (fire while a TTM Charts window is open on that coin and time frame) ---------- */
