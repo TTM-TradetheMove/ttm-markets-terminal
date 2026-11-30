@@ -75,10 +75,12 @@ def build():
             c = coins.get(k)
             if c:
                 lines.append(f"{arrow(c['c'])} {k} ${px(c['p'])} ({pct(c['c'])} 24h)")
-        big = [c for c in coins.values() if c.get("v24", 0) > 50e6 and c["s"] not in ("USDT", "USDC")]
+        # the 30 most-traded coins (a fixed volume cut-off left only 3 coins on quiet days, so the lists overlapped)
+        big = sorted((c for c in coins.values() if c["s"] not in ("USDT", "USDC", "USD1", "DAI", "FDUSD")), key=lambda c: c.get("v24", 0), reverse=True)[:30]
         big.sort(key=lambda c: c["c"], reverse=True)
-        if big:
-            lines.append("Top movers: " + ", ".join(f"{c['s']} {pct(c['c'])}" for c in big[:3]) + " · Weakest: " + ", ".join(f"{c['s']} {pct(c['c'])}" for c in big[-3:][::-1]))
+        if len(big) >= 6:
+            top, weak = big[:3], big[-3:][::-1]
+            lines.append("Top movers: " + ", ".join(f"{c['s']} {pct(c['c'])}" for c in top) + " · Weakest: " + ", ".join(f"{c['s']} {pct(c['c'])}" for c in weak))
         S.append({"h": "Crypto", "lines": lines})
         b = coins.get("BTC")
         if b:
@@ -147,7 +149,7 @@ def build():
             lines.append(f"TTM risk read: {tm['risk']['label']}")
         S.append({"h": "Traditional markets", "lines": lines})
         if tm.get("risk"):
-            head_bits.append(f"risk {tm['risk']['label'].lower()}")
+            head_bits.append(tm['risk']['label'].lower() if 'risk' in tm['risk']['label'].lower() else f"risk {tm['risk']['label'].lower()}")
 
     # ---- exchange holidays and early closes (from exchange_holidays.json, built by update_holidays.py)
     hd = load("exchange_holidays.json") or {}
