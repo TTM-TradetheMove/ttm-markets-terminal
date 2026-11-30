@@ -88,7 +88,7 @@ begin
     'ignored', (select count(*) from bad),
     'hourly', v_hour,
     'kpi', (select jsonb_build_object('events', count(*), 'visitors', count(distinct vid), 'sessions', count(distinct sid),
-              'members', count(distinct uid), 'views', count(*) filter (where ev = 'view'),
+              'members', count(distinct uid), 'anon', count(distinct vid) filter (where uid is null and vid not in (select vid from e where uid is not null)), 'views', count(*) filter (where ev = 'view'),
               'first', min(ts), 'last', max(ts)) from e),
     'avg_dur', (select round(avg((p->>'dur')::numeric)) from e where ev = 'end' and (p->>'dur') ~ '^[0-9]+$'),
     'returning', (select count(*) from (select vid from e where ev = 'start' group by vid
@@ -100,8 +100,8 @@ begin
                        count(*) filter (where ev = 'view') as views, count(*) filter (where ev in ('click','feat')) as actions
                 from e group by 1) d),
     'sections', (select coalesce(jsonb_agg(s order by views desc), '[]') from (
-                select v.tg, v.views, v.visitors, round(d.avg_s) as avg_s from
-                  (select tg, count(*) as views, count(distinct vid) as visitors from e where ev = 'view' and tg is not null group by tg) v
+                select v.tg, v.views, v.visitors, v.members, round(d.avg_s) as avg_s from
+                  (select tg, count(*) as views, count(distinct vid) as visitors, count(distinct uid) as members from e where ev = 'view' and tg is not null group by tg) v
                   left join (select tg, avg((p->>'s')::numeric) as avg_s from e where ev = 'dwell' and (p->>'s') ~ '^[0-9]+$' group by tg) d using (tg)
                   order by v.views desc limit 80) s),
     'clicks', (select coalesce(jsonb_agg(c order by n desc), '[]') from (
@@ -136,7 +136,7 @@ begin
                 select tg, count(*) as n, count(distinct vid) as visitors from e where ev = 'error' and tg is not null
                 group by tg order by n desc limit 10) c),
     'members', (select coalesce(jsonb_agg(m order by last desc), '[]') from (
-                select pr.email, pr.plan, count(distinct e.sid) as sessions, count(*) as events, max(e.ts) as last,
+                select pr.email, pr.plan, count(distinct e.sid) as sessions, count(*) as events, max(e.ts) as last, (select u.last_sign_in_at from auth.users u where u.id = e.uid) as last_login,
                        (select e2.tg from e e2 where e2.uid = e.uid and e2.ev = 'view' and e2.tg is not null
                           group by e2.tg order by count(*) desc limit 1) as top
                 from e join public.ttm_profiles pr on pr.id = e.uid group by pr.email, pr.plan, e.uid
