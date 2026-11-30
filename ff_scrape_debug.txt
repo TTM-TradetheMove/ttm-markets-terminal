@@ -1,4 +1,4 @@
-Run at 2026-11-29T20:56:08.524465+00:00
+Run at 2026-11-30T02:33:29.648562+00:00
 
 page title: 'Calendar | Forex Factory'
 page url after load: 'https://www.forexfactory.com/calendar'
@@ -6,15 +6,15 @@ row selector used: 'tr.calendar__row', rows found: 114
 sample row: date_el=False currency_el=False event_el=False actual_el=False raw_text='Sun Nov 29'
 sample row: date_el=True currency_el=True event_el=True actual_el=True raw_text='Sun\nNov 29\n\t\nAll Day\n\tAll\t\t\nOPEC-JMMC Meetings\n\t\t\n\t\t\t\t'
 sample row: date_el=False currency_el=True event_el=True actual_el=True raw_text='All Day\n\tAll\t\t\nOPEC Meetings\n\t\t\n\t\t\t\t'
-sample row: date_el=False currency_el=True event_el=True actual_el=True raw_text='5:50pm\n\tJPY\t\t\nPrelim Industrial Production m/m\n\t\n\t\n\t\t2.0%\t\n2.0%\n\t'
-sample row: date_el=False currency_el=True event_el=True actual_el=True raw_text='\tJPY\t\t\nRetail Sales y/y\n\t\n\t\n\t\t2.7%\t\n2.4%\n\t'
+sample row: date_el=False currency_el=True event_el=True actual_el=True raw_text='5:50pm\n\tJPY\t\t\nPrelim Industrial Production m/m\n\t\n\t\n\t-1.6%\t2.0%\t\n2.0%\n\t'
+sample row: date_el=False currency_el=True event_el=True actual_el=True raw_text='\tJPY\t\t\nRetail Sales y/y\n\t\n\t\n\t3.6%\t2.7%\t\n2.4%\n\t'
 TARGET ROW: date='Mon Nov 30' currency='JPY' title='Unemployment Rate' actual=''
 TARGET ROW: date='Thu Dec 3' currency='USD' title='Unemployment Claims' actual=''
 TARGET ROW: date='Fri Dec 4' currency='CAD' title='Unemployment Rate' actual=''
 TARGET ROW: date='Fri Dec 4' currency='USD' title='Unemployment Rate' actual=''
 TARGET ROW: date='Fri Dec 4' currency='USD' title='Prelim UoM Consumer Sentiment' actual=''
-matched-actuals by date: {}
-Scraped 0 live actual values from forexfactory.com
+matched-actuals by date: {'2026-11-29': 9}
+Scraped 9 live actual values from forexfactory.com
 Past events without actual (23): 2026-11-02 USD Loan Officer Survey; 2026-11-04 JPY Monetary Policy Meeting Minutes; 2026-11-05 GBP BOE Monetary Policy Report; 2026-11-05 GBP Monetary Policy Summary; 2026-11-09 EUR ECOFIN Meetings; 2026-11-09 EUR Eurogroup Meetings; 2026-11-09 JPY BOJ Summary of Opinions; 2026-11-10 USD API Weekly Statistical Bulletin; 2026-11-12 EUR ECB Economic Bulletin; 2026-11-13 USD FOMC Financial Stability Report; 2026-11-17 EUR EU Economic Forecasts; 2026-11-17 USD API Weekly Statistical Bulletin; 2026-11-18 EUR ECB Financial Stability Review; 2026-11-18 USD FOMC Meeting Minutes; 2026-11-19 EUR German Buba Monthly Report; 2026-11-24 USD API Weekly Statistical Bulletin; 2026-11-25 GBP Monetary Policy Report Hearings; 2026-11-25 USD Beige Book; 2026-11-26 EUR Euro Summit; 2026-11-26 GBP BOE Financial Stability Report; 2026-11-26 GBP FPC Meeting Minutes; 2026-11-26 GBP FPC Statement; 2026-11-26 EUR ECB Monetary Policy Meeting Accounts
 Scraped GBP keys: [('2026-11-02', 'GBP', 'finalmanufacturingpmi'), ('2026-11-04', 'GBP', 'finalservicespmi'), ('2026-11-05', 'GBP', 'constructionpmi'), ('2026-11-05', 'GBP', 'mpcofficialbankratevotes'), ('2026-11-05', 'GBP', 'officialbankrate'), ('2026-11-06', 'GBP', 'lloydshpimm'), ('2026-11-09', 'GBP', 'brcretailsalesmonitoryy'), ('2026-11-10', 'GBP', '30ybondauction'), ('2026-11-11', 'GBP', 'ricshousepricebalance'), ('2026-11-12', 'GBP', 'gdpmm'), ('2026-11-12', 'GBP', 'prelimgdpqq'), ('2026-11-12', 'GBP', 'constructionoutputmm'), ('2026-11-12', 'GBP', 'goodstradebalance'), ('2026-11-12', 'GBP', 'indexofservices3m3m'), ('2026-11-12', 'GBP', 'industrialproductionmm'), ('2026-11-12', 'GBP', 'manufacturingproductionmm'), ('2026-11-12', 'GBP', 'prelimbusinessinvestmentqq'), ('2026-11-13', 'GBP', 'cbleadingindexmm'), ('2026-11-15', 'GBP', 'rightmovehpimm'), ('2026-11-17', 'GBP', 'averageearningsindex3my'), ('2026-11-17', 'GBP', 'claimantcountchange'), ('2026-11-17', 'GBP', 'hmrcpayrollschange'), ('2026-11-17', 'GBP', 'unemploymentrate'), ('2026-11-18', 'GBP', 'cpiyy'), ('2026-11-18', 'GBP', 'corecpiyy'), ('2026-11-18', 'GBP', 'ppiinputmm'), ('2026-11-18', 'GBP', 'ppioutputmm'), ('2026-11-18', 'GBP', 'rpiyy'), ('2026-11-18', 'GBP', 'hpiyy'), ('2026-11-19', 'GBP', 'cbiindustrialorderexpectations')]
 
