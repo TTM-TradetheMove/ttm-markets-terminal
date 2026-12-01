@@ -348,6 +348,36 @@ IND.push(
   xSub('stabsh', 'Stablecoin share', 'stabsh', 'Stablecoin share of market (USDT+USDC) %', {col: '#26a69a'}, {nums: [], cols: [['col', 'Line colour']]}, {label: (res, i) => res.st !== 'ok' ? '' : pct(res[i]), subPaint: o => { const {c, g, X, yy, i0, i1, res, top} = o; if(res.st !== 'ok'){ noData(c, g, top, xdMsg(res.st, 'Stablecoin share')); return; } subLine(c, g, X, yy, res, i0, i1, ip('stabsh').col, 1.6); }}),
   xSub('stab', 'Stablecoin supply', 'stab', 'Total Stablecoin Supply (DefiLlama)', {col: '#4fd1c5'}, {nums: [], cols: [['col', 'Line colour']]}, {label: (res, i) => res.st !== 'ok' || res[i] == null ? '' : '  $' + fbig(res[i]), subPaint: o => { const {c, g, X, yy, i0, i1, res, top} = o; if(res.st !== 'ok'){ noData(c, g, top, xdMsg(res.st, 'Stablecoin supply')); return; } subLine(c, g, X, yy, res, i0, i1, ip('stab').col, 1.6); }})
 );
+// ---- Order Blocks Pro: volume-aware order blocks + breaker blocks, retests, combine, ATR cap, wick/close invalidation ----
+const obpCalc = (r, q) => { const st = structCalc(r, q.L), at = atrCalc(r, 50), n = r.length, zs = [], hits = [], pv = [0]; r.forEach(x => pv.push(pv[pv.length - 1] + (x.v || 0)));
+  const avgV = (i, m) => { const a = Math.max(0, i - m), c = i - a; return c ? (pv[i] - pv[a]) / c : 0; }, evBy = {}; st.ev.forEach(e => { (evBy[e.i] = evBy[e.i] || []).push(e); });
+  const body = q.basis === 'body';
+  for(let j = 0; j < n; j++){ const c = r[j], hiT = q.inv === 'wick' ? c.h : c.c, loT = q.inv === 'wick' ? c.l : c.c;
+    zs.forEach(z => { if(z.dead || z.f >= j) return; const mdp = (z.top + z.bot) / 2, broke = q.inv === 'mid' ? (z.k === 'b' ? c.c < mdp : c.c > mdp) : (z.k === 'b' ? loT < z.bot : hiT > z.top);
+      if(broke){ if(z.kind === 'ob'){ z.end = j; z.kind = 'brk'; z.k = z.k === 'b' ? 's' : 'b'; z.bs = j; z.rt = 0; z.inz = true; hits.push({i: j, k: 'x' + z.k}); } else { z.dead = true; z.bend = j; } return; }
+      const touch = c.l <= z.top && c.h >= z.bot; if(touch && !z.inz){ z.rt++; hits.push({i: j, k: 'r' + z.k}); } z.inz = touch; });
+    (evBy[j] || []).forEach(e => { const bull = e.k === 'bu' || e.k === 'cu'; let k = -1; if(bull){ let lo = 1e30; for(let m = e.a; m < e.i; m++) if(r[m].l < lo){ lo = r[m].l; k = m; } } else { let hi = -1e30; for(let m = e.a; m < e.i; m++) if(r[m].h > hi){ hi = r[m].h; k = m; } } if(k < 0) return;
+      const top = body ? Math.max(r[k].o, r[k].c) : r[k].h, bot = body ? Math.min(r[k].o, r[k].c) : r[k].l; if(top <= bot) return; if(at[e.i] != null && top - bot > at[e.i] * q.maxAtr) return;
+      let bv = 0, sv = 0; for(let m = k; m <= Math.min(k + 2, e.i); m++){ if(r[m].c >= r[m].o) bv += r[m].v || 0; else sv += r[m].v || 0; } const tv = bv + sv, av = avgV(k, 100), str = av > 0 ? Math.min(250, tv / (av * 3) * 100) : 100; if(str < q.minStr) return;
+      const side = bull ? 'b' : 's', ov = zs.find(z => !z.dead && z.kind === 'ob' && z.k === side && z.bot <= top && z.top >= bot);
+      if(ov){ if(q.comb){ ov.top = Math.max(ov.top, top); ov.bot = Math.min(ov.bot, bot); ov.bv += bv; ov.sv += sv; ov.tv += tv; ov.str = Math.max(ov.str, str); } return; }
+      zs.push({k: side, kind: 'ob', a: k, f: e.i, top, bot, bv, sv, tv, str, end: -1, rt: 0, inz: false}); hits.push({i: e.i, k: side}); }); }
+  const last = n ? r[n - 1].c : 0, act = zs.filter(z => !z.dead && (z.kind === 'ob' || q.brk)), pick = side => act.filter(z => z.k === side).sort((a, b) => Math.abs((a.top + a.bot) / 2 - last) - Math.abs((b.top + b.bot) / 2 - last)).slice(0, q.keep),
+    hist = q.hist ? zs.filter(z => z.end >= 0 && z.kind === 'brk' ? false : false) : [], oldOb = q.hist ? zs.filter(z => z.kind === 'brk' || z.dead).slice(-q.keep) : [];
+  const res = pick('b').concat(pick('s')); res.all = zs; res.hits = hits; res.old = oldOb; return res; };
+const OBP_AL = [{k: 'b', name: 'New bullish order block'}, {k: 's', name: 'New bearish order block'}, {k: 'rb', name: 'Price retested a bullish zone (support)'}, {k: 'rs', name: 'Price retested a bearish zone (resistance)'}, {k: 'xb', name: 'Bearish order block broken: new bullish breaker'}, {k: 'xs', name: 'Bullish order block broken: new bearish breaker'}];
+IND.push(withP({id: 'obp', pane: 'overlay', calc: r => obpCalc(r, ip('obp')), alerts: OBP_AL, alertHits: (r, res) => res.hits,
+  under: a => { const {c, g, X, Y, res} = a; if(!res) return; const q = ip('obp'), w = g.w / 2; c.save();
+    const draw = (z, ghost) => { const x1 = X(z.a) - w, x2 = ghost ? X(z.bend >= 0 ? z.bend : z.end) : g.pw; if(x2 < 0 || x1 > g.pw) return; const col = z.k === 'b' ? q.col : q.col2, y1 = Y(z.top), y2 = Y(z.bot), xl = Math.max(0, x1), h = Math.max(2, y2 - y1), brk = z.kind === 'brk';
+      c.globalAlpha = ghost ? .06 : brk ? .12 : .2; c.fillStyle = col; c.fillRect(xl, y1, x2 - xl, h); c.globalAlpha = ghost ? .3 : .9; c.strokeStyle = col; c.lineWidth = 1; c.setLineDash(brk ? [5, 3] : []); c.strokeRect(xl + .5, y1 + .5, x2 - xl - 1, h - 1); c.setLineDash([]); c.globalAlpha = 1;
+      if(q.mid && !ghost){ hl(c, xl, x2, (y1 + y2) / 2, col, [3, 4], 1); }
+      if(ghost) return; const lab = (brk ? 'Breaker' : (z.k === 'b' ? 'Bull OB' : 'Bear OB')) + (q.vol ? '  ' + fbig(z.tv) + ' · ' + Math.round(z.str) + '%' : '') + (z.rt ? '  ↻' + z.rt : '');
+      txt(c, lab, Math.max(5, x1 + 4), y1 + 9, col, 'left', '600 10px system-ui,sans-serif');
+      if(q.vol && z.tv > 0 && h > 14){ const bw = 60, bx = Math.max(xl + 4, x2 - bw - 6), by = y2 - 9, bp = z.bv / z.tv; c.fillStyle = 'rgba(0,0,0,.45)'; c.fillRect(bx - 1, by - 1, bw + 2, 7); c.fillStyle = '#26a69a'; c.fillRect(bx, by, bw * bp, 5); c.fillStyle = '#ef5350'; c.fillRect(bx + bw * bp, by, bw * (1 - bp), 5); } };
+    (res.old || []).forEach(z => draw(z, true)); res.forEach(z => draw(z, false)); c.restore(); }},
+  {L: 5, keep: 5, maxAtr: 3.5, minStr: 0, inv: 'close', basis: 'full', comb: 1, brk: 1, hist: 0, mid: 0, vol: 1, col: '#26a69a', col2: '#ef5350'}, v => 'Order Blocks Pro ' + v.L,
+  {nums: [NUM('L', 'Swing length (bars each side)', 2, 50), NUM('keep', 'Zones to show per side (nearest to price)', 1, 30), NUM('maxAtr', 'Biggest zone (x ATR)', .5, 10, .1), NUM('minStr', 'Smallest strength (%)', 0, 200), NUM('comb', 'Combine overlapping zones (1 = yes)', 0, 1), NUM('brk', 'Show breaker blocks (1 = yes)', 0, 1), NUM('hist', 'Show broken zones faintly (1 = yes)', 0, 1), NUM('mid', 'Show 50% line (1 = yes)', 0, 1), NUM('vol', 'Show volume and strength (1 = yes)', 0, 1)],
+   sels: [['inv', 'Zone broken by', [['close', 'A candle close'], ['wick', 'Any wick'], ['mid', 'Close past the 50% line']]], ['basis', 'Zone drawn from', [['full', 'Whole candle'], ['body', 'Candle body only']]]], cols: [['col', 'Bullish colour'], ['col2', 'Bearish colour']]}));
 window.TTM_INDICATORS = window.TTM_INDICATORS || [];   // push {id, name, pane: 'price'|'sub', color, calc(rows) -> array, range?: [lo, hi], lines?: [..]} here for TTM's own indicators
 const allInd = () => IND.concat(window.TTM_INDICATORS).filter(i => !i.gate || i.gate());
 // coin categories for the symbol search (Layer 1, DeFi, Gaming ...). Simple lists kept by TTM; coins not listed just have no category.
