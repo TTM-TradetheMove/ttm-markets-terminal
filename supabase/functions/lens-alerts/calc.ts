@@ -1,0 +1,81 @@
+// Indicator maths + alert rules for the closed-app LENS alerts.
+// Ported 1:1 from ttmcharts.js (ema, sma, rsi, macdCalc, stochRsiCalc, atrCalc, bbCalc, stCalc, ichiCalc and the alertHits of each).
+// Keep this file in step with ttmcharts.js. supabase/functions/lens-alerts/test_parity.mjs checks the two give the same hits.
+export type Row = {t: number, o: number, h: number, l: number, c: number, v: number};
+type Arr = (number | null)[] & any;
+
+export const ema = (rows: Row[], n: number): Arr => { const k = 2 / (n + 1), out: any[] = []; let e: number | null = null; rows.forEach((r, i) => { e = i === 0 ? r.c : r.c * k + (e as number) * (1 - k); out.push(i >= n - 1 ? e : null); }); return out; };
+export const sma = (rows: Row[], n: number): Arr => rows.map((_r, i) => i < n - 1 ? null : rows.slice(i - n + 1, i + 1).reduce((s, x) => s + x.c, 0) / n);
+export const rsi = (rows: Row[], n: number): Arr => { const out: any[] = rows.map(() => null); let g = 0, l = 0; for (let i = 1; i < rows.length; i++) { const d = rows[i].c - rows[i - 1].c; if (i <= n) { g += Math.max(d, 0); l += Math.max(-d, 0); if (i === n) { g /= n; l /= n; out[i] = 100 - 100 / (1 + (l ? g / l : 1e9)); } } else { g = (g * (n - 1) + Math.max(d, 0)) / n; l = (l * (n - 1) + Math.max(-d, 0)) / n; out[i] = 100 - 100 / (1 + (l ? g / l : 1e9)); } } return out; };
+export const macdCalc = (rows: Row[], f: number, sl: number, sg: number): Arr => { const e = (arr: any[], n: number) => { const k = 2 / (n + 1), out: any[] = []; let p: number | null = null; arr.forEach((v) => { if (v == null) { out.push(null); return; } p = p == null ? v : v * k + p * (1 - k); out.push(p); }); return out; }, cl = rows.map((r) => r.c), ef = e(cl, f), es = e(cl, sl), mac = cl.map((_, i) => i >= sl - 1 ? ef[i] - es[i] : null), sig = e(mac, sg), hist = mac.map((v, i) => v != null && i >= sl + sg - 2 ? v - sig[i] : null), out: any = hist.slice(); out.macd = mac.map((v, i) => i >= sl + sg - 2 ? v : null); out.sig = sig.map((v, i) => i >= sl + sg - 2 ? v : null); return out; };
+export const stochRsiCalc = (rows: Row[], rl: number, sl: number, ks: number, ds: number): Arr => { const r = rsi(rows, rl), raw = r.map((v: any, i: number) => { if (v == null || i < rl + sl - 1) return null; let lo = 1e9, hi = -1e9; for (let j = i - sl + 1; j <= i; j++) { if (r[j] == null) return null; lo = Math.min(lo, r[j]); hi = Math.max(hi, r[j]); } return hi === lo ? 50 : (v - lo) / (hi - lo) * 100; }), sm = (a: any[], n: number) => a.map((_v, i) => { if (i < n - 1) return null; let t = 0; for (let j = i - n + 1; j <= i; j++) { if (a[j] == null) return null; t += a[j]; } return t / n; }), k = sm(raw, ks), d = sm(k, ds), out: any = k.slice(); out.k = k; out.d = d; return out; };
+export const atrCalc = (rows: Row[], n: number): Arr => { const o: any[] = []; let a: number | null = null; rows.forEach((x, i) => { const tr = i ? Math.max(x.h - x.l, Math.abs(x.h - rows[i - 1].c), Math.abs(x.l - rows[i - 1].c)) : x.h - x.l; a = i === 0 ? tr : ((a as number) * (n - 1) + tr) / n; o.push(i >= n - 1 ? a : null); }); return o; };
+export const bbCalc = (rows: Row[], n: number, m: number): Arr => { const mid = sma(rows, n), up: any[] = [], lo: any[] = []; rows.forEach((_r, i) => { if (mid[i] == null) { up.push(null); lo.push(null); return; } let q = 0; for (let j = i - n + 1; j <= i; j++) q += Math.pow(rows[j].c - mid[i], 2); const sd = Math.sqrt(q / n); up.push(mid[i] + m * sd); lo.push(mid[i] - m * sd); }); const out: any = mid.slice(); out.up = up; out.lo = lo; return out; };
+export const stCalc = (rows: Row[], n: number, m: number): Arr => { const at = atrCalc(rows, n), line: any[] = [], dir: number[] = []; let fu: number | null = null, fl: number | null = null, dr = 1; rows.forEach((r, i) => { if (at[i] == null) { line.push(null); dir.push(0); return; } const hl = (r.h + r.l) / 2, bu = hl + m * at[i], bl = hl - m * at[i], pc = i ? rows[i - 1].c : r.c; fu = fu == null || bu < fu || pc > fu ? bu : fu; fl = fl == null || bl > fl || pc < fl ? bl : fl; if (dr === 1 && r.c < (fl as number)) dr = -1; else if (dr === -1 && r.c > (fu as number)) dr = 1; line.push(dr === 1 ? fl : fu); dir.push(dr); }); const out: any = line.slice(); out.dir = dir; return out; };
+export const ichiCalc = (rows: Row[], cv: number, bs: number, sb: number, ds: number): Arr => { const mid = (i: number, n: number) => { if (i < n - 1) return null; let h = -1e30, l = 1e30; for (let j = i - n + 1; j <= i; j++) { h = Math.max(h, rows[j].h); l = Math.min(l, rows[j].l); } return (h + l) / 2; }, t = rows.map((_, i) => mid(i, cv)), k = rows.map((_, i) => mid(i, bs)), A: any[] = [], B: any[] = []; for (let i = 0; i < rows.length + ds; i++) { const j = i - ds; A[i] = j >= 0 && t[j] != null && k[j] != null ? ((t[j] as number) + (k[j] as number)) / 2 : null; B[i] = j >= 0 ? mid(j, sb) : null; } const out: any = t.slice(); out.t = t; out.k = k; out.A = A; out.B = B; out.ds = ds; return out; };
+const cross = (a: any, b: any, i: number) => a[i] != null && b[i] != null && a[i - 1] != null && b[i - 1] != null && a[i - 1] <= b[i - 1] && a[i] > b[i];
+const crossN = (a: any, lvl: number, i: number, up: boolean) => a[i] != null && a[i - 1] != null && (up ? a[i - 1] <= lvl && a[i] > lvl : a[i - 1] >= lvl && a[i] < lvl);
+
+// default settings, same as DEFP in ttmcharts.js. A member's own edits (indp) are merged over these.
+export const DEF: Record<string, any> = {
+  ema13: {len: 13}, ema21: {len: 21}, ema50: {len: 50}, ema100: {len: 100}, ema200: {len: 200}, sma20: {len: 20},
+  rsi: {len: 14, hi: 70, lo: 30}, stochrsi: {rl: 14, sl: 14, ks: 3, ds: 3, hi: 80, lo: 20}, macd: {f: 12, sl: 26, sg: 9},
+  bb: {len: 20, m: 2}, st: {len: 10, m: 3}, ichi: {cv: 9, bs: 26, sb: 52, ds: 26},
+};
+export const NAMES: Record<string, string> = {ema13: 'EMA 13', ema21: 'EMA 21', ema50: 'EMA 50', ema100: 'EMA 100', ema200: 'EMA 200', sma20: 'SMA 20', rsi: 'RSI', stochrsi: 'Stoch RSI', macd: 'MACD', bb: 'Bollinger Bands', st: 'Supertrend', ichi: 'Ichimoku'};
+export const ALERT_NAME: Record<string, string> = {
+  pu: 'Price closed above the line', pd: 'Price closed below the line', gc: 'Golden cross: EMA 50 crossed above EMA 200', dc: 'Death cross: EMA 50 crossed below EMA 200',
+  'rsi.ob': 'RSI crossed above overbought', 'rsi.os': 'RSI crossed below oversold', 'rsi.rl': 'RSI came back up out of oversold', 'rsi.rh': 'RSI came back down out of overbought',
+  'stochrsi.bx': 'Stoch RSI: %K crossed above %D (bullish)', 'stochrsi.sx': 'Stoch RSI: %K crossed below %D (bearish)', 'stochrsi.ob': 'Stoch RSI crossed above overbought', 'stochrsi.os': 'Stoch RSI crossed below oversold',
+  'macd.cu': 'MACD crossed above its signal line (bullish)', 'macd.cd': 'MACD crossed below its signal line (bearish)', 'macd.zu': 'MACD crossed above zero', 'macd.zd': 'MACD crossed below zero',
+  'bb.au': 'Price closed above the upper band', 'bb.bl': 'Price closed below the lower band', 'bb.mu': 'Price crossed above the middle line', 'bb.md': 'Price crossed below the middle line',
+  'st.bu': 'Supertrend flipped to bullish (price above the line)', 'st.bd': 'Supertrend flipped to bearish (price below the line)',
+  'ichi.tu': 'Tenkan crossed above Kijun (bullish)', 'ichi.td': 'Tenkan crossed below Kijun (bearish)', 'ichi.ca': 'Price closed above the cloud', 'ichi.cb': 'Price closed below the cloud',
+};
+export const SUPPORTED = new Set(Object.keys(DEF));
+
+// returns the hits [{i, k}] for one indicator id over the candles. `p` = that indicator's merged settings; `P(id)` fetches another's (ema50 needs ema200).
+export function hits(id: string, r: Row[], P: (id: string) => any): {i: number, k: string}[] {
+  const h: {i: number, k: string}[] = [], q = P(id);
+  if (/^(ema|sma)/.test(id)) {
+    const res = (id.startsWith('sma') ? sma : ema)(r, q.len), e2 = id === 'ema50' ? ema(r, P('ema200').len) : null;
+    for (let i = 1; i < r.length; i++) {
+      if (res[i] != null && res[i - 1] != null) { if (r[i - 1].c <= res[i - 1] && r[i].c > res[i]) h.push({i, k: 'pu'}); if (r[i - 1].c >= res[i - 1] && r[i].c < res[i]) h.push({i, k: 'pd'}); }
+      if (e2 && res[i] != null && e2[i] != null && res[i - 1] != null && e2[i - 1] != null) { if (res[i - 1] <= e2[i - 1] && res[i] > e2[i]) h.push({i, k: 'gc'}); if (res[i - 1] >= e2[i - 1] && res[i] < e2[i]) h.push({i, k: 'dc'}); }
+    }
+  } else if (id === 'rsi') {
+    const res = rsi(r, q.len);
+    for (let i = 1; i < res.length; i++) { if (crossN(res, q.hi, i, true)) h.push({i, k: 'ob'}); if (crossN(res, q.lo, i, false)) h.push({i, k: 'os'}); if (crossN(res, q.lo, i, true)) h.push({i, k: 'rl'}); if (crossN(res, q.hi, i, false)) h.push({i, k: 'rh'}); }
+  } else if (id === 'stochrsi') {
+    const res = stochRsiCalc(r, q.rl, q.sl, q.ks, q.ds);
+    for (let i = 1; i < res.length; i++) { if (cross(res.k, res.d, i)) h.push({i, k: 'bx'}); if (cross(res.d, res.k, i)) h.push({i, k: 'sx'}); if (crossN(res.k, q.hi, i, true)) h.push({i, k: 'ob'}); if (crossN(res.k, q.lo, i, false)) h.push({i, k: 'os'}); }
+  } else if (id === 'macd') {
+    const res = macdCalc(r, q.f, q.sl, q.sg);
+    for (let i = 1; i < res.length; i++) { if (cross(res.macd, res.sig, i)) h.push({i, k: 'cu'}); if (cross(res.sig, res.macd, i)) h.push({i, k: 'cd'}); if (crossN(res.macd, 0, i, true)) h.push({i, k: 'zu'}); if (crossN(res.macd, 0, i, false)) h.push({i, k: 'zd'}); }
+  } else if (id === 'bb') {
+    const res = bbCalc(r, q.len, q.m);
+    for (let i = 1; i < r.length; i++) { if (res.up[i] == null) continue; if (r[i - 1].c <= res.up[i - 1] && r[i].c > res.up[i]) h.push({i, k: 'au'}); if (r[i - 1].c >= res.lo[i - 1] && r[i].c < res.lo[i]) h.push({i, k: 'bl'}); if (r[i - 1].c <= res[i - 1] && r[i].c > res[i]) h.push({i, k: 'mu'}); if (r[i - 1].c >= res[i - 1] && r[i].c < res[i]) h.push({i, k: 'md'}); }
+  } else if (id === 'st') {
+    const res = stCalc(r, q.len, q.m);
+    for (let i = 1; i < res.length; i++) { if (res.dir[i] === 1 && res.dir[i - 1] === -1) h.push({i, k: 'bu'}); if (res.dir[i] === -1 && res.dir[i - 1] === 1) h.push({i, k: 'bd'}); }
+  } else if (id === 'ichi') {
+    const res = ichiCalc(r, q.cv, q.bs, q.sb, q.ds);
+    for (let i = 1; i < r.length; i++) {
+      if (cross(res.t, res.k, i)) h.push({i, k: 'tu'}); if (cross(res.k, res.t, i)) h.push({i, k: 'td'});
+      const a1 = res.A[i], b1 = res.B[i], a0 = res.A[i - 1], b0 = res.B[i - 1];
+      if (a1 != null && b1 != null && a0 != null && b0 != null) { const t1 = Math.max(a1, b1), t0 = Math.max(a0, b0), l1 = Math.min(a1, b1), l0 = Math.min(a0, b0); if (r[i - 1].c <= t0 && r[i].c > t1) h.push({i, k: 'ca'}); if (r[i - 1].c >= l0 && r[i].c < l1) h.push({i, k: 'cb'}); }
+    }
+  }
+  return h;
+}
+
+// ---- drawing alerts (same maths as linePriceAt / inZone / drawVal in ttmcharts.js) ----
+const AL_LINE = ['tl', 'ray', 'hl', 'hr', 'cl'], AL_ZONE = ['rc', 'tri', 'el'];
+export const alKind = (s: any) => AL_LINE.indexOf(s.k) >= 0 ? 'line' : AL_ZONE.indexOf(s.k) >= 0 ? 'zone' : null;
+function linePriceAt(s: any, t: number) { const a = s.a, b = s.b || a; if (s.k === 'hl' || s.k === 'cl') return a.p; if (s.k === 'hr') return t >= a.t ? a.p : null; if (b.t === a.t) return null; const m = (b.p - a.p) / (b.t - a.t), lo = Math.min(a.t, b.t), hi = Math.max(a.t, b.t); if (s.k === 'tl' && (t < lo || t > hi)) return null; if (s.k === 'ray' && (b.t > a.t ? t < a.t : t > a.t)) return null; return a.p + m * (t - a.t); }
+function inZone(s: any, t: number, p: number) {
+  if (s.k === 'tri') { const q = s.pts || []; if (q.length < 3) return false; let ins = false; for (let i = 0, j = q.length - 1; i < q.length; j = i++) { const xi = q[i].t, yi = q[i].p, xj = q[j].t, yj = q[j].p; if ((yi > p) !== (yj > p) && t < (xj - xi) * (p - yi) / (yj - yi) + xi) ins = !ins; } return ins; }
+  const a = s.a, b = s.b || a; if (s.k === 'rc') return t >= Math.min(a.t, b.t) && t <= Math.max(a.t, b.t) && p >= Math.min(a.p, b.p) && p <= Math.max(a.p, b.p);
+  const rx = Math.abs(b.t - a.t) / 2 || 1, ry = Math.abs(b.p - a.p) / 2 || 1; return Math.hypot((t - (a.t + b.t) / 2) / rx, (p - (a.p + b.p) / 2) / ry) <= 1;
+}
+export function drawVal(s: any, t: number, p: number): number | null { if (alKind(s) === 'line') { const lp = linePriceAt(s, t); return lp == null ? null : p - lp; } return inZone(s, t, p) ? 1 : -1; }
