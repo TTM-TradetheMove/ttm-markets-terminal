@@ -1,32 +1,29 @@
-Run at 2026-11-30T12:16:50.201253+00:00
+Run at 2026-12-01T02:39:03.803170+00:00
 
 page title: 'Calendar | Forex Factory'
 page url after load: 'https://www.forexfactory.com/calendar'
-row selector used: 'tr.calendar__row', rows found: 114
+row selector used: 'tr.calendar__row', rows found: 115
 sample row: date_el=False currency_el=False event_el=False actual_el=False raw_text='Sun Nov 29'
 sample row: date_el=True currency_el=True event_el=True actual_el=True raw_text='Sun\nNov 29\n\t\nAll Day\n\tAll\t\t\nOPEC-JMMC Meetings\n\t\t\n\t\t\t\t'
 sample row: date_el=False currency_el=True event_el=True actual_el=True raw_text='All Day\n\tAll\t\t\nOPEC Meetings\n\t\t\n\t\t\t\t'
-sample row: date_el=False currency_el=True event_el=True actual_el=True raw_text='11:50pm\n\tJPY\t\t\nPrelim Industrial Production m/m\n\t\n\t\n\t-1.6%\t2.0%\t\n2.0%\n\t'
-sample row: date_el=False currency_el=True event_el=True actual_el=True raw_text='\tJPY\t\t\nRetail Sales y/y\n\t\n\t\n\t3.6%\t2.7%\t\n2.4%\n\t'
-TARGET ROW: date='Mon Nov 30' currency='JPY' title='Unemployment Rate' actual=''
-TARGET ROW: date='Wed Dec 2' currency='EUR' title='Spanish Unemployment Change' actual=''
-TARGET ROW: date='Wed Dec 2' currency='EUR' title='Italian Monthly Unemployment Rate' actual=''
-TARGET ROW: date='Wed Dec 2' currency='EUR' title='Unemployment Rate' actual=''
+sample row: date_el=False currency_el=True event_el=True actual_el=True raw_text='All Day\n\tEUR\t\t\nSpanish Parliamentary Election\n\t\t\n\t\t\t\t'
+sample row: date_el=False currency_el=True event_el=True actual_el=True raw_text='6:50pm\n\tJPY\t\t\nPrelim Industrial Production m/m\n\t\n\t\n\t-1.6%\t2.0%\t\n2.0%\n\t'
+TARGET ROW: date='Mon Nov 30' currency='JPY' title='Unemployment Rate' actual='2.4%'
 TARGET ROW: date='Thu Dec 3' currency='USD' title='Unemployment Claims' actual=''
 TARGET ROW: date='Fri Dec 4' currency='CAD' title='Unemployment Rate' actual=''
 TARGET ROW: date='Fri Dec 4' currency='USD' title='Unemployment Rate' actual=''
 TARGET ROW: date='Fri Dec 4' currency='USD' title='Prelim UoM Consumer Sentiment' actual=''
-matched-actuals by date: {'2026-11-29': 2, '2026-11-30': 16}
-Scraped 18 live actual values from forexfactory.com
-Past events without actual (27): 2026-11-30 EUR German Prelim CPI m/m; 2026-11-02 USD Loan Officer Survey; 2026-11-02 USD Congressional Elections; 2026-11-03 USD API Weekly Statistical Bulletin; 2026-11-04 JPY Monetary Policy Meeting Minutes; 2026-11-05 GBP BOE Monetary Policy Report; 2026-11-05 GBP Monetary Policy Summary; 2026-11-08 EUR ECOFIN Meetings; 2026-11-08 EUR Eurogroup Meetings; 2026-11-09 JPY BOJ Summary of Opinions; 2026-11-10 USD API Weekly Statistical Bulletin; 2026-11-12 EUR ECB Economic Bulletin; 2026-11-13 USD FOMC Financial Stability Report; 2026-11-17 EUR EU Economic Forecasts; 2026-11-17 USD API Weekly Statistical Bulletin; 2026-11-18 EUR ECB Financial Stability Review; 2026-11-18 USD FOMC Meeting Minutes; 2026-11-19 EUR German Buba Monthly Report; 2026-11-24 USD API Weekly Statistical Bulletin; 2026-11-25 GBP Monetary Policy Report Hearings; 2026-11-25 USD Beige Book; 2026-11-25 EUR Euro Summit; 2026-11-26 GBP BOE Financial Stability Report; 2026-11-26 GBP FPC Meeting Minutes; 2026-11-26 GBP FPC Statement
-Scraped GBP keys: [('2026-11-02', 'GBP', 'finalmanufacturingpmi'), ('2026-11-03', 'GBP', '10ybondauction'), ('2026-11-04', 'GBP', 'finalservicespmi'), ('2026-11-05', 'GBP', 'constructionpmi'), ('2026-11-05', 'GBP', 'mpcofficialbankratevotes'), ('2026-11-05', 'GBP', 'officialbankrate'), ('2026-11-06', 'GBP', 'lloydshpimm'), ('2026-11-09', 'GBP', 'brcretailsalesmonitoryy'), ('2026-11-10', 'GBP', '30ybondauction'), ('2026-11-11', 'GBP', 'ricshousepricebalance'), ('2026-11-12', 'GBP', 'gdpmm'), ('2026-11-12', 'GBP', 'prelimgdpqq'), ('2026-11-12', 'GBP', 'constructionoutputmm'), ('2026-11-12', 'GBP', 'goodstradebalance'), ('2026-11-12', 'GBP', 'indexofservices3m3m'), ('2026-11-12', 'GBP', 'industrialproductionmm'), ('2026-11-12', 'GBP', 'manufacturingproductionmm'), ('2026-11-12', 'GBP', 'prelimbusinessinvestmentqq'), ('2026-11-13', 'GBP', 'cbleadingindexmm'), ('2026-11-15', 'GBP', 'rightmovehpimm'), ('2026-11-17', 'GBP', 'averageearningsindex3my'), ('2026-11-17', 'GBP', 'claimantcountchange'), ('2026-11-17', 'GBP', 'hmrcpayrollschange'), ('2026-11-17', 'GBP', 'unemploymentrate'), ('2026-11-18', 'GBP', 'cpiyy'), ('2026-11-18', 'GBP', 'corecpiyy'), ('2026-11-18', 'GBP', 'ppiinputmm'), ('2026-11-18', 'GBP', 'ppioutputmm'), ('2026-11-18', 'GBP', 'rpiyy'), ('2026-11-18', 'GBP', 'hpiyy')]
+matched-actuals by date: {'2026-11-29': 9, '2026-11-30': 19}
+Scraped 28 live actual values from forexfactory.com
+Past events without actual (1): 2026-11-29 EUR Spanish Parliamentary Election
+Scraped GBP keys: [('2026-11-30', 'GBP', 'm4moneysupplymm'), ('2026-11-30', 'GBP', 'mortgageapprovals'), ('2026-11-30', 'GBP', 'netlendingtoindividualsmm'), ('2026-11-30', 'GBP', 'brcshoppriceindexyy')]
 
 -- month scrape --
-month nov.2026: title='Calendar | Forex Factory' url='https://www.forexfactory.com/calendar?month=nov.2026' rows=487 tracked=331
-month nov.2026: 331 rows for tracked currencies; sample: [{'date': 'Sun Nov 1', 'time': '7:00am', 'cur': 'USD', 'impact': 'icon icon--ff-impact-gra', 'title': 'Daylight Saving Time Shift', 'actual': '', 'forecast': '', 'previous': ''}, {'date': 'Mon Nov 2', 'time': '12:30am', 'cur': 'JPY', 'impact': 'icon icon--ff-impact-yel', 'title': 'Final Manufacturing PMI', 'actual': '53.3', 'forecast': '53.3', 'previous': '53.3'}]
-month nov.2026: page timezone calibrated to UTC (15 matching rows)
-month nov.2026: added 310 events not already in the weekly feeds
-month dec.2026: title='Just a moment...' url='https://www.forexfactory.com/calendar?month=dec.2026' rows=0 tracked=0
-month dec.2026: first rows: []
-month dec.2026: 0 rows for tracked currencies; sample: []
+month dec.2026: title='Calendar | Forex Factory' url='https://www.forexfactory.com/calendar?month=dec.2026' rows=411 tracked=245
+month dec.2026: 245 rows for tracked currencies; sample: [{'date': 'Tue Dec 1', 'time': '2:00am', 'cur': 'GBP', 'impact': 'icon icon--ff-impact-yel', 'title': 'Nationwide HPI m/m', 'actual': '', 'forecast': '-0.2%', 'previous': '0.0%'}, {'date': 'Tue Dec 1', 'time': '3:15am', 'cur': 'EUR', 'impact': 'icon icon--ff-impact-yel', 'title': 'Spanish Manufacturing PMI', 'actual': '', 'forecast': '52.5', 'previous': '52.2'}]
+month dec.2026: page timezone calibrated to America/New_York (43 matching rows)
+month dec.2026: added 192 events not already in the weekly feeds
+month jan.2027: title='Just a moment...' url='https://www.forexfactory.com/calendar?month=jan.2027' rows=0 tracked=0
+month jan.2027: first rows: []
+month jan.2027: 0 rows for tracked currencies; sample: []
 month-ahead fallback failed: HTTPError: HTTP Error 401: Unauthorized
