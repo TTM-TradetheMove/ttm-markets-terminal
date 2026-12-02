@@ -36,7 +36,12 @@
   function parseVid(v, prov){ v = (v || '').trim(); if(!v) return ''; if(prov === 'zoom') return /^https:\/\/([a-z0-9-]+\.)*(zoom\.us|zoomgov\.com)\//i.test(v) ? v : ''; if(prov === 'stream'){ var m = v.match(/([a-f0-9]{32})/i); return m ? m[1] : v; }
     var r = v.match(/(?:youtu\.be\/|v=|embed\/|shorts\/|live\/)([A-Za-z0-9_-]{11})/); if(r) return r[1]; return /^[A-Za-z0-9_-]{11}$/.test(v) ? v : ''; }
   function save(){ try{ localStorage.setItem('ttm_edu_seen', JSON.stringify(seen)); }catch(_){} }
-  function closeModal(){ modal.style.display = 'none'; modal.innerHTML = ''; }
+  var vw = {id: null, secs: 0, t: null};
+  function vwPing(){ if(vw.id) api('/rest/v1/rpc/ttm_lesson_ping', {method: 'POST', body: JSON.stringify({p_view: vw.id, p_secs: vw.secs}), keepalive: true}); }
+  function vwStop(){ if(vw.t){ clearInterval(vw.t); vw.t = null; } if(vw.id && vw.secs){ vwPing(); } vw.id = null; vw.secs = 0; }
+  function vwStart(lessonId){ vwStop(); api('/rest/v1/rpc/ttm_lesson_open', {method: 'POST', body: JSON.stringify({p_id: +lessonId})}).then(function(r){ var id = r && r.ok ? r.json : null; if(id && typeof id === 'object') id = id.ttm_lesson_open; if(!id) return; vw.id = id; vw.secs = 0; vw.t = setInterval(function(){ if(!document.hidden) vw.secs += 15; if(vw.secs && vw.secs % 30 === 0) vwPing(); }, 15000); }).catch(function(){}); }
+  window.addEventListener('pagehide', function(){ vwStop(); });
+  function closeModal(){ vwStop(); modal.style.display = 'none'; modal.innerHTML = ''; }
   function say(html){ modal.innerHTML = '<div class="ed-in" style="max-width:460px">' + html + '</div>'; modal.style.display = 'flex'; }
 
   async function load(){
@@ -85,15 +90,24 @@
     var r = await api('/rest/v1/rpc/ttm_lesson_video', {method: 'POST', body: JSON.stringify({p_id: +x.id})}), v = r.ok ? r.json : null;
     if(v && typeof v === 'object' && !v.vid && v.ttm_lesson_video) v = v.ttm_lesson_video;
     if(!v || !v.vid){ say('<h3>Not available</h3><p style="color:var(--mute)">This lesson could not be opened with your current plan.</p><div class="rr-acts"><button class="rr-btn ghost" data-close="1">Close</button></div>'); return; }
-    if(v.provider === 'zoom'){ modal.innerHTML = '<div class="ed-in" style="max-width:460px"><h3 style="margin:4px 0 6px">' + esc(x.title) + '</h3>' + (x.descr ? '<p style="color:var(--mute);font-size:13px">' + esc(x.descr) + '</p>' : '') + '<p style="color:var(--mute);font-size:13px">This lesson opens in Zoom in a new tab. If Zoom asks for a passcode, ask TTM. Please do not share the link.</p><div class="rr-acts"><a class="rr-btn" href="' + esc(v.vid) + '" target="_blank" rel="noopener noreferrer" data-zoomgo="1">▶ Watch on Zoom</a><button class="rr-btn sm" data-seen="' + x.id + '">' + (seen[x.id] ? '✓ Watched (tap to undo)' : 'Mark as watched') + '</button><button class="rr-btn ghost sm" data-close="1">Close</button></div></div>'; modal.style.display = 'flex'; return; }
+    if(v.provider === 'zoom'){ modal.innerHTML = '<div class="ed-in" style="max-width:460px"><h3 style="margin:4px 0 6px">' + esc(x.title) + '</h3>' + (x.descr ? '<p style="color:var(--mute);font-size:13px">' + esc(x.descr) + '</p>' : '') + '<p style="color:var(--mute);font-size:13px">This lesson opens in Zoom in a new tab. If Zoom asks for a passcode, ask TTM. Please do not share the link.</p><div class="rr-acts"><a class="rr-btn" href="' + esc(v.vid) + '" target="_blank" rel="noopener noreferrer" data-zoomgo="1">▶ Watch on Zoom</a><button class="rr-btn sm" data-seen="' + x.id + '">' + (seen[x.id] ? '✓ Watched (tap to undo)' : 'Mark as watched') + '</button><button class="rr-btn ghost sm" data-close="1">Close</button></div></div>'; modal.style.display = 'flex'; vwStart(x.id); return; }
     var src = v.provider === 'stream' ? 'https://iframe.videodelivery.net/' + encodeURIComponent(v.vid) : 'https://www.youtube-nocookie.com/embed/' + encodeURIComponent(v.vid) + '?rel=0&modestbranding=1&playsinline=1';
     modal.innerHTML = '<div class="ed-in"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin:0 2px 8px"><b style="font-size:15px">' + esc(x.title) + '</b><button class="rr-btn ghost sm" data-close="1">Close ✕</button></div><div class="ed-vid"><iframe src="' + src + '" allow="accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>' +
       (x.descr ? '<p style="color:var(--mute);font-size:13px;margin:10px 4px 0">' + esc(x.descr) + '</p>' : '') + '<div class="rr-acts" style="margin-top:10px"><button class="rr-btn sm" data-seen="' + x.id + '">' + (seen[x.id] ? '✓ Watched (tap to undo)' : 'Mark as watched') + '</button>' + (nextAfter(x.id) && nextAfter(x.id).id !== x.id ? '<button class="rr-btn ghost sm" data-next="' + x.id + '">Next lesson →</button>' : '') + '</div></div>';
-    modal.style.display = 'flex';
+    modal.style.display = 'flex'; vwStart(x.id);
   }
 
   // ---------- admin: add / edit / hide / delete lessons ----------
-  function adminHtml(){ return '<div class="rr-card" style="margin-top:22px"><h3 style="margin:0 0 4px">Manage lessons <small style="color:var(--mute);font-weight:400">(only you see this)</small></h3>' +
+  function fmtT(s){ s = +s || 0; return s >= 3600 ? Math.floor(s / 3600) + 'h ' + Math.round(s % 3600 / 60) + 'm' : Math.round(s / 60) + ' min'; }
+  async function whoLoad(){ var o = document.getElementById('edWho'); if(!o) return; o.innerHTML = '<p class="calendar-note">Loading…</p>';
+    var r = await api('/rest/v1/rpc/ttm_lesson_stats', {method: 'POST', body: '{}'}), m = await api('/rest/v1/rpc/ttm_lesson_marks_all', {method: 'POST', body: '{}'});
+    if(!r.ok){ o.innerHTML = '<div class="rr-warn y"><b>One database step is missing.</b> Run <code>supabase/lesson_views.sql</code> in the Supabase SQL editor, then refresh.</div>'; return; }
+    var rows = r.json || [], by = {}, seenKey = {}; rows.forEach(function(x){ (by[x.lesson_id] = by[x.lesson_id] || {t: x.title, r: []}).r.push(x); seenKey[x.lesson_id + '|' + x.user_id] = 1; });
+    (m.ok && m.json || []).forEach(function(x){ if(!seenKey[x.lesson_id + '|' + x.user_id]){ var L0 = L.find(function(z){ return String(z.id) === String(x.lesson_id); }); (by[x.lesson_id] = by[x.lesson_id] || {t: L0 ? L0.title : 'Lesson ' + x.lesson_id, r: []}).r.push({user_id: x.user_id, email: '(member)', opens: 0, secs: 0, marked: true}); } });
+    var ids = Object.keys(by); if(!ids.length){ o.innerHTML = '<p class="calendar-note">Nobody has opened a lesson yet.</p>'; return; }
+    o.innerHTML = ids.map(function(id){ var g = by[id]; return '<h4 style="margin:14px 0 4px">' + esc(g.t) + ' <small style="color:var(--mute);font-weight:400">' + g.r.length + ' member' + (g.r.length === 1 ? '' : 's') + '</small></h4><div class="rr-wrap"><table class="rr-tbl"><thead><tr><th>Member</th><th>Opened</th><th>Time open</th><th>Last</th><th>Marked watched</th></tr></thead><tbody>' + g.r.map(function(x){ return '<tr><td>' + esc(x.handle || x.email || x.user_id) + '</td><td>' + x.opens + '×</td><td>' + fmtT(x.secs) + '</td><td>' + (x.last_at ? new Date(x.last_at).toLocaleString() : '') + '</td><td>' + (x.marked ? '✓' : '') + '</td></tr>'; }).join('') + '</tbody></table></div>'; }).join(''); }
+  function adminHtml(){ return '<div class="rr-card" style="margin-top:22px"><h3 style="margin:0 0 4px">Who has watched <small style="color:var(--mute);font-weight:400">(only you see this)</small></h3><p class="calendar-note" style="margin:0 0 8px">Members are counted when they open a lesson while signed in. Time open is how long the lesson window stayed open on a visible tab, not exact play time.</p><button class="rr-btn sm" id="edWhoBtn">Show who watched</button><div id="edWho"></div></div>' +
+    '<div class="rr-card" style="margin-top:22px"><h3 style="margin:0 0 4px">Manage lessons <small style="color:var(--mute);font-weight:400">(only you see this)</small></h3>' +
     '<p class="calendar-note" style="margin:0 0 10px">Paste a YouTube link (set the video to <b>Unlisted</b> on YouTube). Choose who can watch. Lessons show in Order, smallest first. A YouTube link can be shared by someone who has it; for fully locked video later, switch Video host to Cloudflare Stream and paste the Stream video id.</p>' +
     '<div class="ed-f"><input id="edT" placeholder="Lesson title"><input id="edC" placeholder="Category, e.g. Basics, Trading, Macro" value="General"><input id="edV" placeholder="Video link (YouTube / Zoom) or Stream video id"><select id="edP"><option value="youtube">Video host: YouTube (unlisted)</option><option value="stream">Video host: Cloudflare Stream</option><option value="zoom">Video host: Zoom recording link</option></select>' +
     '<select id="edM"><option value="free">Who can watch: Free (all members)</option><option value="premium">Premium and Pro</option><option value="pro">Pro only</option></select><input id="edS" type="number" placeholder="Order (1 = first)" value="100"><input id="edD" placeholder="Length, e.g. 12 min"><label style="display:flex;gap:8px;align-items:center"><input id="edU" type="checkbox" checked style="width:auto"> Published</label></div>' +
@@ -113,7 +127,7 @@
     m.textContent = 'Saving…'; var r = editId ? await api('/rest/v1/ttm_lessons?id=eq.' + editId, {method: 'PATCH', headers: {Prefer: 'return=minimal'}, body: JSON.stringify(body)}) : await api('/rest/v1/ttm_lessons', {method: 'POST', headers: {Prefer: 'return=minimal'}, body: JSON.stringify(body)});
     if(r.ok){ reset(); await load(); var m2 = document.getElementById('edMsg'); if(m2) m2.textContent = 'Saved.'; } else m.textContent = 'Could not save. Run supabase/education.sql first, and make sure you are signed in as admin.'; }
 
-  function wire(){
+  function wire(){ var wb = document.getElementById('edWhoBtn'); if(wb) wb.onclick = whoLoad;
     if(box.dataset.w) return; box.dataset.w = '1';
     box.addEventListener('click', function(ev){ var t = ev.target;
       var vw = t.closest('[data-view]'); if(vw){ view = vw.dataset.view; render(); return; }
@@ -128,7 +142,7 @@
       if(t === modal || t.closest('[data-close]')){ closeModal(); return; }
       var b = t.closest('[data-buy]'); if(b){ closeModal(); if(window.ttmBuy) window.ttmBuy(b.dataset.buy); return; }
       var nt = t.closest('[data-next]'); if(nt){ var nn = nextAfter(nt.dataset.next); if(nn) open(nn.id); return; }
-      var s = t.closest('[data-seen]'); if(s){ var id = s.dataset.seen; if(seen[id]) delete seen[id]; else seen[id] = 1; save(); s.textContent = seen[id] ? '✓ Watched (tap to undo)' : 'Mark as watched'; render(); } });
+      var s = t.closest('[data-seen]'); if(s){ var id = s.dataset.seen; if(seen[id]) delete seen[id]; else seen[id] = 1; save(); api('/rest/v1/rpc/ttm_lesson_mark', {method: 'POST', body: JSON.stringify({p_id: +id, p_on: !!seen[id]})}); s.textContent = seen[id] ? '✓ Watched (tap to undo)' : 'Mark as watched'; render(); } });
     document.addEventListener('keydown', function(ev){ if(ev.key === 'Escape') closeModal(); });
   }
   // load when the Education page is opened, and again once sign-in finishes
