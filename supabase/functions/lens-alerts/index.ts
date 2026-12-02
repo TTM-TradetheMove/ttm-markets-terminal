@@ -24,7 +24,7 @@ const DEF: Record<string, any> = {
   rsi: {len: 14, hi: 70, lo: 30}, stochrsi: {rl: 14, sl: 14, ks: 3, ds: 3, hi: 80, lo: 20}, macd: {f: 12, sl: 26, sg: 9},
   bb: {len: 20, m: 2}, st: {len: 10, m: 3}, ichi: {cv: 9, bs: 26, sb: 52, ds: 26}, rsic: {}, bbfade: {},
 };
-const NAMES: Record<string, string> = {ema13: 'EMA 13', ema21: 'EMA 21', ema50: 'EMA 50', ema100: 'EMA 100', ema200: 'EMA 200', sma20: 'SMA 20', rsi: 'RSI', stochrsi: 'Stoch RSI', macd: 'MACD', bb: 'Bollinger Bands', st: 'Supertrend', ichi: 'Ichimoku', rsic: 'Trade with Confluence', bbfade: 'Bollinger fade (experimental)'};
+const NAMES: Record<string, string> = {ema13: 'EMA 13', ema21: 'EMA 21', ema50: 'EMA 50', ema100: 'EMA 100', ema200: 'EMA 200', sma20: 'SMA 20', rsi: 'RSI', stochrsi: 'Stoch RSI', macd: 'MACD', bb: 'Bollinger Bands', st: 'Supertrend', ichi: 'Ichimoku', rsic: 'Trade with Confluence', bbfade: 'TTM Mid-Low TF Calls (experimental)'};
 const ALERT_NAME: Record<string, string> = {
   pu: 'Price closed above the line', pd: 'Price closed below the line', gc: 'Golden cross: EMA 50 crossed above EMA 200', dc: 'Death cross: EMA 50 crossed below EMA 200',
   'rsi.ob': 'RSI crossed above overbought', 'rsi.os': 'RSI crossed below oversold', 'rsi.rl': 'RSI came back up out of oversold', 'rsi.rh': 'RSI came back down out of overbought',
