@@ -28,3 +28,76 @@ Past results, not a promise. Sorted by account return. 'Out' = last 40% of the d
 | OP | 729 | 201 | 70 | 75 (88) | -0.07 | 0.78 | 70 | 27 | -48% | 58% | -6% | -46% |
 | DOT | 729 | 203 | 67 | 64 (88) | -0.10 | 0.72 | 67 | 28 | -57% | 58% | -19% | -47% |
 | APT | 729 | 204 | 67 | 72 (83) | -0.10 | 0.68 | 67 | 32 | -59% | 62% | -15% | -52% |
+
+## Honest test: pick coins on the first 60%, trade them on the last 40%
+
+Cut date 2026-02-13. A coin is picked if it made money in the first part. The second part was never used for choosing. One shared balance, $1,000, 4% risk, 5x max leverage.
+
+### both
+
+Picked (7 of 22): LDO, LINK, XLM, NEAR, INJ, SUI, AAVE
+
+- Picked coins, first part (chosen on this, so flattering): +80%
+- Picked coins, last 40% (unseen): **-30%**, max drawdown 70%
+- Top 5 of the first part (SUI, AAVE, INJ, LINK, XLM), last 40% (unseen): **-31%**, max drawdown 64%
+- All 22 coins together, last 40%: -100%, max drawdown 100%
+
+| Coin | First 60% | Last 40% | DD last 40% |
+|---|---|---|---|
+| SUI | +42% | -22% | 30% |
+| AAVE | +23% | +18% | 17% |
+| INJ | +23% | +7% | 16% |
+| LINK | +20% | +0% | 25% |
+| XLM | +12% | -23% | 36% |
+| LDO | +10% | +23% | 15% |
+| NEAR | +1% | -9% | 28% |
+| ICP | -1% | -1% | 24% |
+| UNI | -3% | -10% | 30% |
+| DOGE | -10% | +3% | 25% |
+| ETH | -11% | +12% | 19% |
+| AVAX | -11% | +2% | 18% |
+| SOL | -12% | +0% | 26% |
+| ADA | -13% | -25% | 34% |
+| XRP | -14% | -32% | 40% |
+| JUP | -20% | -15% | 23% |
+| DOT | -27% | -41% | 49% |
+| FET | -31% | +1% | 13% |
+| BTC | -34% | -10% | 27% |
+| ARB | -38% | +7% | 15% |
+| OP | -40% | -14% | 28% |
+| APT | -52% | -15% | 30% |
+
+### shorts
+
+Picked (15 of 22): ETH, XRP, AVAX, LDO, LINK, DOGE, ADA, FET, ICP, XLM, NEAR, INJ, SUI, AAVE, UNI
+
+- Picked coins, first part (chosen on this, so flattering): +52%
+- Picked coins, last 40% (unseen): **-43%**, max drawdown 90%
+- Top 5 of the first part (UNI, LINK, AAVE, SUI, LDO), last 40% (unseen): **+17%**, max drawdown 63%
+- All 22 coins together, last 40%: -84%, max drawdown 99%
+
+| Coin | First 60% | Last 40% | DD last 40% |
+|---|---|---|---|
+| UNI | +33% | -8% | 24% |
+| LINK | +29% | -10% | 31% |
+| AAVE | +26% | +16% | 17% |
+| SUI | +23% | +3% | 15% |
+| LDO | +19% | +27% | 11% |
+| INJ | +16% | -0% | 14% |
+| XLM | +16% | -9% | 25% |
+| ADA | +15% | -4% | 19% |
+| ICP | +15% | +4% | 17% |
+| FET | +13% | -7% | 12% |
+| XRP | +6% | -11% | 21% |
+| AVAX | +5% | +5% | 14% |
+| NEAR | +4% | -16% | 24% |
+| ETH | +3% | +24% | 10% |
+| DOGE | +0% | +21% | 13% |
+| DOT | -1% | -18% | 32% |
+| JUP | -2% | -12% | 20% |
+| SOL | -5% | +17% | 19% |
+| OP | -8% | +3% | 15% |
+| ARB | -8% | +17% | 10% |
+| BTC | -15% | +6% | 20% |
+| APT | -21% | +8% | 17% |
+
