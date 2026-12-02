@@ -530,4 +530,24 @@ push({id: 'earn', name: 'Earnings: dates and results, US stocks (TTM)', pane: 'o
       html += '<div style="color:#8b8f9a;font-size:10px;margin-top:8px">Dates and estimates can change. Educational only, not financial advice.</div>'; S.evR.push({x: k.x - 10, y: y - 10, w: 20, h: 20, html}); }); c.restore(); },
   panel: a => { if(a.S.ex !== 'stocks_us') return null; const e = eFind(jget('tradfi_earnings_hist.json', a), a.S.sym); if(!e || !e.n) return null; const days = Math.ceil((eMs(e.n.d, e.n.t) - Date.now()) / 864e5); return {pos: 'bl', title: 'Next earnings', rows: [[[eDay(e.n.d) + (e.n.t === 'bmo' ? ' · before open' : e.n.t === 'amc' ? ' · after close' : ''), '#c040e0']], [[(days >= 0 ? 'In ' + days + ' day' + (days === 1 ? '' : 's') : 'Reported') + (e.n.est ? ' (estimated)' : ''), '#e8e8ea']]]}; }});
 
+/* 100. Bollinger fade, 4h shorts (TTM, EXPERIMENTAL, admin only). Backtest rule: close back inside the upper Bollinger band (20, 2) after closing above it -> SELL at the next open, stop 3x ATR above, target 1.5x ATR below, max 48 bars.
+   Backtested on BTC, ETH, XRP, SOL and gold (4h): win 65-80%, but the edge is small (about break-even to +0.17R per trade) and not proven. Shorts only: the long side lost money in testing. Educational, not financial advice. */
+push({id: 'bbfade', name: 'Bollinger fade, 4h shorts (TTM, experimental)', pane: 'overlay', gate: () => !!(window.ttmIsAdmin && window.ttmIsAdmin()),
+  calc: r => { const n = r.length, SLK = 3, TPK = 1.5, MAXB = 48; if(n < 40) return {t: [], w: 0, l: 0, tm: 0}; const A = atrA(r, 14), up = [];
+    for(let i = 19; i < n; i++){ let m = 0; for(let k = i - 19; k <= i; k++) m += r[k].c; m /= 20; let v = 0; for(let k = i - 19; k <= i; k++) v += (r[k].c - m) * (r[k].c - m); up[i] = m + 2 * Math.sqrt(v / 20); }
+    const T = []; let busy = -1;
+    for(let i = 20; i < n; i++){ if(up[i - 1] == null || up[i] == null || !(r[i - 1].c > up[i - 1] && r[i].c <= up[i]) || A[i] == null) continue; const j = i + 1;
+      if(j <= busy) continue; const live = j >= n, e = live ? r[i].c : r[j].o, sl = e + SLK * A[i], tp = e - TPK * A[i]; let end = -1, res = null;
+      if(!live){ for(let k = j; k < Math.min(n, j + MAXB); k++){ if(r[k].h >= sl){ end = k; res = 'sl'; break; } if(r[k].l <= tp){ end = k; res = 'tp'; break; } if(k === j + MAXB - 1){ end = k; res = (r[k].c < e) ? 'tw' : 'tl'; } } if(!res && j + MAXB > n) res = 'open'; }
+      else res = 'new'; busy = end >= 0 ? end : n; T.push({i, j, e, sl, tp, end: end >= 0 ? end : n - 1, res}); }
+    const cl = T.filter(t => t.res === 'tp' || t.res === 'sl' || t.res === 'tw' || t.res === 'tl'), w = cl.filter(t => t.res === 'tp' || t.res === 'tw').length; return {t: T, w, n: cl.length}; },
+  over: a => { const {c, g, X, Y, d, i0, i1, res} = a; if(!res || !res.t) return; c.save(); c.beginPath(); c.rect(0, g.mT, g.pw, g.mB - g.mT); c.clip(); c.textBaseline = 'middle';
+    res.t.forEach(t => { if(t.end < i0 - 2 || t.i > i1 + 2) return; const xs = X(t.i), x2 = X(t.end) + 4, ok = t.res === 'tp' || t.res === 'tw', bad = t.res === 'sl' || t.res === 'tl', col = ok ? '#3fb97a' : bad ? '#e5534b' : '#dba118';
+      c.globalAlpha = (t.res === 'new' || t.res === 'open') ? 1 : .75; c.setLineDash([4, 3]); c.lineWidth = 1; [[t.e, '#8b8f9a'], [t.sl, '#e5534b'], [t.tp, '#3fb97a']].forEach(q => { c.strokeStyle = q[1]; c.beginPath(); c.moveTo(xs, Y(q[0])); c.lineTo(Math.max(x2, xs + 14), Y(q[0])); c.stroke(); }); c.setLineDash([]);
+      c.fillStyle = col; const yy = Y(d[t.i].h) - 12; c.beginPath(); c.moveTo(xs - 6, yy - 7); c.lineTo(xs + 6, yy - 7); c.lineTo(xs, yy + 3); c.closePath(); c.fill();
+      c.font = '700 9px system-ui,sans-serif'; c.textAlign = 'left'; c.fillText('SELL' + (t.res === 'sl' || t.res === 'tl' ? ' ✗' : t.res === 'tp' || t.res === 'tw' ? ' ✓' : ' · live'), xs + 8, yy - 3);
+      if(t.res === 'new' || t.res === 'open'){ c.textAlign = 'right'; c.font = '700 9px system-ui,sans-serif'; c.fillStyle = '#e5534b'; c.fillText('SL ' + t.sl.toPrecision(5), g.pw - 6, Y(t.sl) - 6); c.fillStyle = '#3fb97a'; c.fillText('TP ' + t.tp.toPrecision(5), g.pw - 6, Y(t.tp) + 8); } c.globalAlpha = 1; }); c.restore(); },
+  panel: a => { const r = a.res; if(!r) return null; const off = a.S.tf !== '4h', rows = []; if(off) rows.push([['Tested on 4h only. Other time frames lost money in testing.', '#e5534b']]);
+    rows.push([[r.n ? 'On this chart: ' + r.n + ' trades, ' + Math.round(r.w / r.n * 100) + '% won' : 'No closed trades on this chart yet', '#e8e8ea']]); rows.push([['Experimental: stop 3x ATR, target 1.5x ATR. Win rate is not a promise.', '#8b8f9a']]); return {pos: 'bl', title: 'Bollinger fade (shorts)', rows}; }});
+
 })();

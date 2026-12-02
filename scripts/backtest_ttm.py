@@ -7,7 +7,7 @@ Honest scoring: parameters are ranked on the first 60% of the data (in-sample) a
 import os, sys, json, time, itertools, urllib.request
 import numpy as np, pandas as pd
 
-ASSETS = {"BTC": "BTC-USD", "ETH": "ETH-USD", "XRP": "XRP-USD", "SOL": "SOL-USD", "GOLD": "GC=F"}
+ASSETS = {"BTC": "BTC-USD", "ETH": "ETH-USD", "XRP": "XRP-USD", "SOL": "SOL-USD", "GOLD": "GC=F", "LDO": "LDO-USD", "JUP": "JUP29210-USD", "LINK": "LINK-USD", "DOGE": "DOGE-USD", "ADA": "ADA-USD", "AVAX": "AVAX-USD"}
 FEE = 0.0006
 SL_GRID = [1.0, 1.5, 2.0, 3.0]
 TP_GRID = [0.5, 0.75, 1.0, 1.5, 2.0, 3.0]
@@ -118,6 +118,9 @@ def main():
     f = lambda r: f"| {r['asset']} | {r['tf']} | {r['signal']} | {r['side']} | {r['sl_atr']}x | {r['tp_atr']}x | {r['in']['n']}/{r['out']['n']} | {r['in']['win']}% / {r['out']['win']}% | {r['in']['avgR']} / {r['out']['avgR']} | {r['out']['pf']} | {r['out']['maxDD_R']}R |"
     H = "| Asset | TF | Signal | Side | SL | TP | Trades in/out | Win in / out | Avg R in / out | PF out | Max DD out |\n|---|---|---|---|---|---|---|---|---|---|---|\n"
     md = f"# TTM backtest\n\n{out['rules']}\n\nCombos tested: {len(R)}. Win >=70% in BOTH halves and profitable: {len(good)}. Out-of-sample win >=75% (any expectancy): {out['summary']['oos_win75_any']}.\n\n## Robust (win >=70% both halves, profitable both halves)\n\n{H}" + "\n".join(f(r) for r in out["robust"]) + f"\n\n## Best out-of-sample expectancy\n\n{H}" + "\n".join(f(r) for r in best_oos) + f"\n\n## Highest win rate out-of-sample (>=75%)\n\n{H}" + "\n".join(f(r) for r in hiwin) + "\n"
+    rule = [r for r in R if r["signal"] == "boll_fade" and r["side"] == "short" and r["sl_atr"] == 3.0 and r["tp_atr"] == 1.5]
+    md += "\n## The shipped rule: Bollinger fade short, SL 3x ATR, TP 1.5x ATR, every asset and time frame\n\n" + H + "\n".join(f(r) for r in sorted(rule, key=lambda r: (r["tf"] != "4h", r["asset"], r["tf"]))) + "\n"
+    out["rule"] = rule; json.dump(out, open("backtest_results.json", "w"), separators=(",", ":"))
     open("backtest_results.md", "w").write(md); print(md[:1500])
 
 
