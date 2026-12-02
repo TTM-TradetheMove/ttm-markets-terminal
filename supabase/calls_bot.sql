@@ -93,10 +93,21 @@ begin
 end $$;
 grant execute on function public.ttm_cbot_reset() to authenticated;
 
--- Schedule: every 5 minutes. Replace PASTE_ENGINE_KEY with the same text as your ENGINE_KEY secret, then run this part.
+-- Schedule: every 5 minutes. This copies the ENGINE_KEY from your existing engine schedule (ttm-engine-tick), so you do not need to remember it.
+-- If it says "no engine schedule found", replace PASTE_ENGINE_KEY below with the same text as your ENGINE_KEY secret and run the second block instead.
 create extension if not exists pg_cron with schema pg_catalog;
 create extension if not exists pg_net;
-do $$ begin perform cron.unschedule('ttm-cbot-tick'); exception when others then null; end $$;
-select cron.schedule('ttm-cbot-tick', '*/5 * * * *', $$
-  select net.http_post(url := 'https://zqolxnufjsseylzgfztz.supabase.co/functions/v1/calls-bot',
-    headers := '{"Content-Type":"application/json","x-engine-key":"PASTE_ENGINE_KEY"}'::jsonb, body := '{}'::jsonb) $$);
+do $do$
+declare k text;
+begin
+  select substring(command from '"x-engine-key"\s*:\s*"([^"]+)"') into k from cron.job where jobname in ('ttm-engine-tick', 'ttm-lens-alerts', 'lens-alerts') and command like '%x-engine-key%' limit 1;
+  if k is null or k = 'PASTE_ENGINE_KEY' then raise exception 'no engine schedule found: use the manual block below'; end if;
+  begin perform cron.unschedule('ttm-cbot-tick'); exception when others then null; end;
+  perform cron.schedule('ttm-cbot-tick', '*/5 * * * *', format($c$ select net.http_post(url := 'https://zqolxnufjsseylzgfztz.supabase.co/functions/v1/calls-bot', headers := jsonb_build_object('Content-Type', 'application/json', 'x-engine-key', %L), body := '{}'::jsonb) $c$, k));
+end $do$;
+
+-- MANUAL BLOCK (only if the block above failed): replace PASTE_ENGINE_KEY, select these lines and run them.
+-- do $$ begin perform cron.unschedule('ttm-cbot-tick'); exception when others then null; end $$;
+-- select cron.schedule('ttm-cbot-tick', '*/5 * * * *', $$
+--   select net.http_post(url := 'https://zqolxnufjsseylzgfztz.supabase.co/functions/v1/calls-bot',
+--     headers := '{"Content-Type":"application/json","x-engine-key":"PASTE_ENGINE_KEY"}'::jsonb, body := '{}'::jsonb) $$);
