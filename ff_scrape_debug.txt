@@ -1,28 +1,23 @@
-Run at 2026-12-01T20:00:23.110008+00:00
+Run at 2026-12-02T16:01:47.688492+00:00
 
-page title: 'Calendar | Forex Factory'
+page title: 'Just a moment...'
 page url after load: 'https://www.forexfactory.com/calendar'
-row selector used: 'tr.calendar__row', rows found: 115
-sample row: date_el=False currency_el=False event_el=False actual_el=False raw_text='Sun Nov 29'
-sample row: date_el=True currency_el=True event_el=True actual_el=True raw_text='Sun\nNov 29\n\t\nAll Day\n\tAll\t\t\nOPEC-JMMC Meetings\n\t\t\n\t\t\t\t'
-sample row: date_el=False currency_el=True event_el=True actual_el=True raw_text='All Day\n\tAll\t\t\nOPEC Meetings\n\t\t\n\t\t\t\t'
-sample row: date_el=False currency_el=True event_el=True actual_el=True raw_text='All Day\n\tEUR\t\t\nSpanish Parliamentary Election\n\t\t\n\t\t\t\t'
-sample row: date_el=False currency_el=True event_el=True actual_el=True raw_text='5:50pm\n\tJPY\t\t\nPrelim Industrial Production m/m\n\t\n\t\n\t-1.6%\t2.0%\t\n2.0%\n\t'
-TARGET ROW: date='Mon Nov 30' currency='JPY' title='Unemployment Rate' actual='2.4%'
-TARGET ROW: date='Thu Dec 3' currency='USD' title='Unemployment Claims' actual=''
-TARGET ROW: date='Fri Dec 4' currency='CAD' title='Unemployment Rate' actual=''
-TARGET ROW: date='Fri Dec 4' currency='USD' title='Unemployment Rate' actual=''
-TARGET ROW: date='Fri Dec 4' currency='USD' title='Prelim UoM Consumer Sentiment' actual=''
-matched-actuals by date: {'2026-11-29': 10, '2026-11-30': 19, '2026-12-01': 19}
-Scraped 48 live actual values from forexfactory.com
-Past events without actual (3): 2026-11-29 EUR Spanish Parliamentary Election; 2026-12-01 USD Omdia Total Vehicle Sales; 2026-12-01 USD Omdia Total Vehicle Sales
-Scraped GBP keys: [('2026-11-30', 'GBP', 'm4moneysupplymm'), ('2026-11-30', 'GBP', 'mortgageapprovals'), ('2026-11-30', 'GBP', 'netlendingtoindividualsmm'), ('2026-11-30', 'GBP', 'brcshoppriceindexyy'), ('2026-12-01', 'GBP', 'nationwidehpimm'), ('2026-12-01', 'GBP', 'finalmanufacturingpmi')]
+row selector used: None, rows found: 0
+no rows found -- body text snippet:
+www.forexfactory.com
+Performing security verification
 
+This website uses a security service to protect against malicious bots. This page is displayed while the website verifies you are not a bot.
+
+Ray ID: a63b8d313f512939
+Performance and Security by Cloudflare
+Privacy
+matched-actuals by date: {}
+Scraped 0 live actual values from forexfactory.com
 -- month scrape --
-month dec.2026: title='Calendar | Forex Factory' url='https://www.forexfactory.com/calendar?month=dec.2026' rows=410 tracked=245
-month dec.2026: 245 rows for tracked currencies; sample: [{'date': 'Tue Dec 1', 'time': '1:00am', 'cur': 'GBP', 'impact': 'icon icon--ff-impact-yel', 'title': 'Nationwide HPI m/m', 'actual': '-0.2%', 'forecast': '-0.2%', 'previous': '-0.1%'}, {'date': 'Tue Dec 1', 'time': '2:15am', 'cur': 'EUR', 'impact': 'icon icon--ff-impact-yel', 'title': 'Spanish Manufacturing PMI', 'actual': '52.3', 'forecast': '52.5', 'previous': '52.2'}]
-month dec.2026: page timezone calibrated to America/Chicago (45 matching rows)
-month dec.2026: added 190 events not already in the weekly feeds
+month dec.2026: title='Just a moment...' url='https://www.forexfactory.com/calendar?month=dec.2026' rows=0 tracked=0
+month dec.2026: first rows: []
+month dec.2026: 0 rows for tracked currencies; sample: []
 month jan.2027: title='Just a moment...' url='https://www.forexfactory.com/calendar?month=jan.2027' rows=0 tracked=0
 month jan.2027: first rows: []
 month jan.2027: 0 rows for tracked currencies; sample: []
