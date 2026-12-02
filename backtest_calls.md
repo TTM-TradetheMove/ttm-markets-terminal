@@ -101,3 +101,20 @@ Picked (15 of 22): ETH, XRP, AVAX, LDO, LINK, DOGE, ADA, FET, ICP, XLM, NEAR, IN
 | BTC | -15% | +6% | 20% |
 | APT | -21% | +8% | 17% |
 
+
+## Basket test (coins that were positive in both halves)
+
+| Basket | Direction | Risk per trade | Full period | Last 40% only | Max DD full | Max DD last 40% |
+|---|---|---|---|---|---|---|
+| AAVE+LDO+INJ | both | 1% | +30% | +13% | 7% | 7% |
+| AAVE+LDO+INJ | both | 2% | +65% | +27% | 15% | 15% |
+| AAVE+LDO+INJ | both | 4% | +142% | +54% | 28% | 28% |
+| AAVE+LDO+INJ | shorts | 1% | +28% | +11% | 10% | 10% |
+| AAVE+LDO+INJ | shorts | 2% | +62% | +22% | 18% | 18% |
+| AAVE+LDO+INJ | shorts | 4% | +148% | +45% | 34% | 34% |
+| AAVE+LDO+INJ+LINK | both | 1% | +37% | +13% | 12% | 12% |
+| AAVE+LDO+INJ+LINK | both | 2% | +78% | +26% | 23% | 23% |
+| AAVE+LDO+INJ+LINK | both | 4% | +159% | +48% | 42% | 42% |
+| AAVE+LDO+INJ+LINK | shorts | 1% | +34% | +8% | 14% | 14% |
+| AAVE+LDO+INJ+LINK | shorts | 2% | +74% | +16% | 27% | 27% |
+| AAVE+LDO+INJ+LINK | shorts | 4% | +177% | +28% | 47% | 47% |
