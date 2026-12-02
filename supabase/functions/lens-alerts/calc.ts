@@ -33,6 +33,7 @@ export const ALERT_NAME: Record<string, string> = {
   'st.bu': 'Supertrend flipped to bullish (price above the line)', 'st.bd': 'Supertrend flipped to bearish (price below the line)',
   'rsic.rB': 'Bullish momentum reversal', 'rsic.rS': 'Bearish momentum reversal', 'rsic.dB': 'Bullish divergence', 'rsic.dS': 'Bearish divergence', 'rsic.vB': 'Bullish volume divergence', 'rsic.vS': 'Bearish volume divergence', 'rsic.exB': 'Oversold exhaustion', 'rsic.exS': 'Overbought exhaustion', 'rsic.ob': 'Overbought (RSI crossed 70)', 'rsic.os': 'Oversold (RSI crossed 30)', 'rsic.wB': 'Bullish exhaustion warning', 'rsic.wS': 'Bearish exhaustion warning',
   'bbfade.s': 'SELL signal: closed back inside the upper Bollinger band (experimental)', 'bbfade.b': 'BUY signal: closed back inside the lower Bollinger band (experimental)',
+  'bbfade.t1': 'TP1 hit: take 40% profit and move your stop loss to entry (experimental)', 'bbfade.t2': 'TP2 hit: take 30% profit (experimental)', 'bbfade.t3': 'TP3 hit: last target, trade complete (experimental)', 'bbfade.sl': 'Stop hit (or stopped out at entry after TP1) (experimental)',
   'ichi.tu': 'Tenkan crossed above Kijun (bullish)', 'ichi.td': 'Tenkan crossed below Kijun (bearish)', 'ichi.ca': 'Price closed above the cloud', 'ichi.cb': 'Price closed below the cloud',
 };
 export const SUPPORTED = new Set(Object.keys(DEF));
@@ -64,21 +65,30 @@ export function hits(id: string, r: Row[], P: (id: string) => any): {i: number, 
   } else if (id === 'rsic') {
     rsicCalc(r).ev.forEach((e: any) => h.push({i: e.i, k: e.k}));
   } else if (id === 'bbfade') {
-    // same rule as the bbfade indicator in ttmind.js: re-entry into the Bollinger band (20, 2), one trade at a time per side (stop 3x ATR, target 1.5x ATR, 48 bars max)
+    // same rule as the bbfade indicator in ttmind.js: re-entry into the Bollinger band (20, 2) = entry signal; then each trade is followed so TP1 / TP2 / TP3 / stop hits can alert.
+    // stop 3x ATR; targets 1x / 1.5x / 2.5x ATR close 40 / 30 / 30 %; stop moves to entry after TP1; 48 bars max; stop is checked first inside a bar.
     const n = r.length; if (n < 40) return h;
-    const A = atrCalc(r, 14), bb = bbCalc(r, 20, 2), up = bb.up, lw = bb.lo;
+    const A = atrCalc(r, 14), bb = bbCalc(r, 20, 2), up = bb.up, lw = bb.lo, TM = [1, 1.5, 2.5];
     for (const side of ['s', 'b']) {
       const sd = side === 's' ? -1 : 1; let busy = -1;
       for (let i = 20; i < n; i++) {
         if (up[i - 1] == null || A[i] == null) continue;
         const hit = side === 's' ? (r[i - 1].c > up[i - 1] && r[i].c <= up[i]) : (r[i - 1].c < lw[i - 1] && r[i].c >= lw[i]); if (!hit) continue;
         const j = i + 1; if (j <= busy) continue;
-        const live = j >= n, e = live ? r[i].c : r[j].o, sl = e - sd * 3 * A[i], tp = e + sd * 1.5 * A[i]; let end = -1;
-        if (!live) { for (let k = j; k < Math.min(n, j + 48); k++) { const hs = side === 's' ? r[k].h >= sl : r[k].l <= sl, ht = side === 's' ? r[k].l <= tp : r[k].h >= tp; if (hs || ht) { end = k; break; } if (k === j + 47) end = k; } }
-        busy = end >= 0 ? end : n; h.push({i, k: side});
+        h.push({i, k: side});
+        const live = j >= n, e = live ? r[i].c : r[j].o; let sl = e - sd * 3 * A[i], end = -1; const tp = TM.map((m) => e + sd * m * A[i]), done = [false, false, false]; let nh = 0;
+        if (!live) {
+          for (let k = j; k < Math.min(n, j + 48); k++) {
+            if (side === 's' ? r[k].h >= sl : r[k].l <= sl) { h.push({i: k, k: 'sl'}); end = k; break; }
+            tp.forEach((p, q) => { if (!done[q] && (side === 's' ? r[k].l <= p : r[k].h >= p)) { done[q] = true; nh++; h.push({i: k, k: 't' + (q + 1)}); if (q === 0) sl = e; } });
+            if (nh === 3) { end = k; break; }
+            if (k === j + 47) end = k;
+          }
+        }
+        busy = end >= 0 ? end : n;
       }
     }
-    h.sort((a, b) => a.i - b.i);
+    h.sort((a, b) => a.i - b.i || (a.k < b.k ? -1 : a.k > b.k ? 1 : 0));
   } else if (id === 'ichi') {
     const res = ichiCalc(r, q.cv, q.bs, q.sb, q.ds);
     for (let i = 1; i < r.length; i++) {
