@@ -585,6 +585,41 @@ def merge_actuals(events, actuals):
     return events
 
 
+def load_scheduled(events, now, horizon_days=150):
+    """Official release dates (scripts/scheduled_events.json) used ONLY where the live feeds have no matching event."""
+    import os
+    path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "scheduled_events.json")
+    try:
+        data = json.load(open(path)).get("events", [])
+    except Exception as exc:
+        print(f"scheduled events unavailable: {exc}")
+        return []
+    from zoneinfo import ZoneInfo
+    have = {}
+    for e in events:
+        have.setdefault((e.get("_currency"), e.get("_title_norm")), []).append(e.get("_ny_date"))
+    raw = []
+    lo, hi = now.timestamp() - 86400, now.timestamp() + horizon_days * 86400
+    for s in data:
+        try:
+            dt = datetime.fromisoformat(s["date"] + "T" + s["time"]).replace(tzinfo=ZoneInfo(s["tz"]))
+        except Exception:
+            continue
+        if not (lo < dt.timestamp() < hi):
+            continue
+        ny = dt.astimezone(NEW_YORK)
+        dup = False
+        for off in (-1, 0, 1):
+            d = (ny + timedelta(days=off)).strftime("%Y-%m-%d")
+            if d in have.get((s["currency"], _norm(s["title"])), []):
+                dup = True
+        if dup:
+            continue
+        raw.append({"title": s["title"], "country": s["currency"], "date": dt.isoformat(),
+                    "impact": s["impact"], "forecast": "", "previous": ""})
+    return raw
+
+
 def main():
     raw = fetch_feed()
     raw_next = fetch_next_feed()
@@ -640,6 +675,15 @@ def main():
             events += transform(extra)
     except Exception as exc:
         mdebug.append(f"month-ahead fallback step failed: {exc}")
+
+    # Official scheduled dates (central banks, key US data) for anything still missing
+    try:
+        sched = transform(load_scheduled(events, now))
+        if sched:
+            print(f"scheduled fallback added {len(sched)} events")
+            events += sched
+    except Exception as exc:
+        mdebug.append(f"scheduled fallback failed: {exc}")
 
     actuals = {}
     try:
