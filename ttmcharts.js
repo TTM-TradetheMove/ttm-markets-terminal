@@ -889,7 +889,7 @@ function fibPop(){ popClose(); const q = sel => document.querySelector('#ttc ' +
 }
 /* ---------- pointer ---------- */
 /* ---------- cloud alerts: the server keeps watching a coin + time frame (and your drawing alerts) when LENS is closed ---------- */
-const CL_EX = {bybit_perp: 1, bybit_spot: 1, binance_perp: 1, binance_spot: 1}, CL_TF = {'1m': 1, '5m': 1, '15m': 1, '30m': 1, '1h': 1, '4h': 1, '1d': 1, '1w': 1}, CL_IND = {ema13: 1, ema21: 1, ema50: 1, ema100: 1, ema200: 1, sma20: 1, rsi: 1, stochrsi: 1, macd: 1, bb: 1, st: 1, ichi: 1, rsic: 1}, CL_MAX = 15;
+const CL_EX = {bybit_perp: 1, bybit_spot: 1, binance_perp: 1, binance_spot: 1}, CL_TF = {'1m': 1, '5m': 1, '15m': 1, '30m': 1, '1h': 1, '4h': 1, '1d': 1, '1w': 1}, CL_IND = {ema13: 1, ema21: 1, ema50: 1, ema100: 1, ema200: 1, sma20: 1, rsi: 1, stochrsi: 1, macd: 1, bb: 1, st: 1, ichi: 1, rsic: 1, bbfade: 1}, CL_MAX = 15;
 const clOk = () => !!S && !!CL_EX[S.ex] && !!CL_TF[S.tf] && !curOn() && !ratOn() && !PANE;
 const clGet = () => { const a = ls('srvw', []); return Array.isArray(a) ? a : []; };
 const clOn = () => { const o = {}, on = (S && S.alerts && S.alerts.on) || {}; Object.keys(on).forEach(k => { if(on[k] && CL_IND[k.split('.')[0]]) o[k] = 1; }); return o; };

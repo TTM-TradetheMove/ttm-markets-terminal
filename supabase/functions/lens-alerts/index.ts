@@ -22,9 +22,9 @@ const crossN = (a: any, lvl: number, i: number, up: boolean) => a[i] != null && 
 const DEF: Record<string, any> = {
   ema13: {len: 13}, ema21: {len: 21}, ema50: {len: 50}, ema100: {len: 100}, ema200: {len: 200}, sma20: {len: 20},
   rsi: {len: 14, hi: 70, lo: 30}, stochrsi: {rl: 14, sl: 14, ks: 3, ds: 3, hi: 80, lo: 20}, macd: {f: 12, sl: 26, sg: 9},
-  bb: {len: 20, m: 2}, st: {len: 10, m: 3}, ichi: {cv: 9, bs: 26, sb: 52, ds: 26}, rsic: {},
+  bb: {len: 20, m: 2}, st: {len: 10, m: 3}, ichi: {cv: 9, bs: 26, sb: 52, ds: 26}, rsic: {}, bbfade: {},
 };
-const NAMES: Record<string, string> = {ema13: 'EMA 13', ema21: 'EMA 21', ema50: 'EMA 50', ema100: 'EMA 100', ema200: 'EMA 200', sma20: 'SMA 20', rsi: 'RSI', stochrsi: 'Stoch RSI', macd: 'MACD', bb: 'Bollinger Bands', st: 'Supertrend', ichi: 'Ichimoku', rsic: 'Trade with Confluence'};
+const NAMES: Record<string, string> = {ema13: 'EMA 13', ema21: 'EMA 21', ema50: 'EMA 50', ema100: 'EMA 100', ema200: 'EMA 200', sma20: 'SMA 20', rsi: 'RSI', stochrsi: 'Stoch RSI', macd: 'MACD', bb: 'Bollinger Bands', st: 'Supertrend', ichi: 'Ichimoku', rsic: 'Trade with Confluence', bbfade: 'Bollinger fade (experimental)'};
 const ALERT_NAME: Record<string, string> = {
   pu: 'Price closed above the line', pd: 'Price closed below the line', gc: 'Golden cross: EMA 50 crossed above EMA 200', dc: 'Death cross: EMA 50 crossed below EMA 200',
   'rsi.ob': 'RSI crossed above overbought', 'rsi.os': 'RSI crossed below oversold', 'rsi.rl': 'RSI came back up out of oversold', 'rsi.rh': 'RSI came back down out of overbought',
@@ -33,6 +33,7 @@ const ALERT_NAME: Record<string, string> = {
   'bb.au': 'Price closed above the upper band', 'bb.bl': 'Price closed below the lower band', 'bb.mu': 'Price crossed above the middle line', 'bb.md': 'Price crossed below the middle line',
   'st.bu': 'Supertrend flipped to bullish (price above the line)', 'st.bd': 'Supertrend flipped to bearish (price below the line)',
   'rsic.rB': 'Bullish momentum reversal', 'rsic.rS': 'Bearish momentum reversal', 'rsic.dB': 'Bullish divergence', 'rsic.dS': 'Bearish divergence', 'rsic.vB': 'Bullish volume divergence', 'rsic.vS': 'Bearish volume divergence', 'rsic.exB': 'Oversold exhaustion', 'rsic.exS': 'Overbought exhaustion', 'rsic.ob': 'Overbought (RSI crossed 70)', 'rsic.os': 'Oversold (RSI crossed 30)', 'rsic.wB': 'Bullish exhaustion warning', 'rsic.wS': 'Bearish exhaustion warning',
+  'bbfade.s': 'SELL signal: closed back inside the upper Bollinger band (experimental)', 'bbfade.b': 'BUY signal: closed back inside the lower Bollinger band (experimental)',
   'ichi.tu': 'Tenkan crossed above Kijun (bullish)', 'ichi.td': 'Tenkan crossed below Kijun (bearish)', 'ichi.ca': 'Price closed above the cloud', 'ichi.cb': 'Price closed below the cloud',
 };
 const SUPPORTED = new Set(Object.keys(DEF));
@@ -63,6 +64,22 @@ function hits(id: string, r: Row[], P: (id: string) => any): {i: number, k: stri
     for (let i = 1; i < res.length; i++) { if (res.dir[i] === 1 && res.dir[i - 1] === -1) h.push({i, k: 'bu'}); if (res.dir[i] === -1 && res.dir[i - 1] === 1) h.push({i, k: 'bd'}); }
   } else if (id === 'rsic') {
     rsicCalc(r).ev.forEach((e: any) => h.push({i: e.i, k: e.k}));
+  } else if (id === 'bbfade') {
+    // same rule as the bbfade indicator in ttmind.js: re-entry into the Bollinger band (20, 2), one trade at a time per side (stop 3x ATR, target 1.5x ATR, 48 bars max)
+    const n = r.length; if (n < 40) return h;
+    const A = atrCalc(r, 14), bb = bbCalc(r, 20, 2), up = bb.up, lw = bb.lo;
+    for (const side of ['s', 'b']) {
+      const sd = side === 's' ? -1 : 1; let busy = -1;
+      for (let i = 20; i < n; i++) {
+        if (up[i - 1] == null || A[i] == null) continue;
+        const hit = side === 's' ? (r[i - 1].c > up[i - 1] && r[i].c <= up[i]) : (r[i - 1].c < lw[i - 1] && r[i].c >= lw[i]); if (!hit) continue;
+        const j = i + 1; if (j <= busy) continue;
+        const live = j >= n, e = live ? r[i].c : r[j].o, sl = e - sd * 3 * A[i], tp = e + sd * 1.5 * A[i]; let end = -1;
+        if (!live) { for (let k = j; k < Math.min(n, j + 48); k++) { const hs = side === 's' ? r[k].h >= sl : r[k].l <= sl, ht = side === 's' ? r[k].l <= tp : r[k].h >= tp; if (hs || ht) { end = k; break; } if (k === j + 47) end = k; } }
+        busy = end >= 0 ? end : n; h.push({i, k: side});
+      }
+    }
+    h.sort((a, b) => a.i - b.i);
   } else if (id === 'ichi') {
     const res = ichiCalc(r, q.cv, q.bs, q.sb, q.ds);
     for (let i = 1; i < r.length; i++) {
