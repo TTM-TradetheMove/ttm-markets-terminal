@@ -1,0 +1,36 @@
+name: TTM Mid-Low TF Calls backtest
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - scripts/backtest_calls.py
+
+permissions:
+  contents: write
+
+concurrency:
+  group: backtest-calls
+  cancel-in-progress: false
+
+jobs:
+  backtest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install numpy pandas
+      - name: Run backtest
+        run: timeout 35m python3 -u scripts/backtest_calls.py
+      - name: Commit
+        run: |
+          git config user.name "ttm-calendar-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add backtest_calls.json backtest_calls.md
+          if git diff --cached --quiet; then echo "No changes"; else
+            git commit -m "TTM Mid-Low TF Calls backtest results"
+            for i in 1 2 3 4; do git pull --rebase -X theirs origin main && git push && break; sleep 5; done
+          fi
