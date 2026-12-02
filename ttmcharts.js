@@ -603,6 +603,7 @@ async function loadAll(first){
 async function more(){ if(S.loading || S.done || !S.data.length || S.rp.on) return; S.loading = true; const tok = S.tok, first = S.data[0].t;
   try{ const d = (await cand(S.sym, S.tf, 500, first - 1)).filter(x => x.t < first); if(!S || tok !== S.tok) return; if(!d.length) S.done = true; else { S.data = d.concat(S.data); S.v0 += d.length; } }catch(e){ if(S) S.done = true; }
   if(S) S.loading = false; paint(); }
+window.ttmChartsMore = () => { try{ if(S) return more(); }catch(e){} };
 async function poll(){ if(!S || S.rp.on || !S.data.length || document.hidden) return; const tok = S.tok; try{ const d = await cand(S.sym, S.tf, 3); if(!S || tok !== S.tok || S.rp.on) return;
   d.forEach(c => { const L = S.data[S.data.length - 1]; if(c.t === L.t) S.data[S.data.length - 1] = c; else if(c.t > L.t) S.data.push(c); }); paint(); checkAlerts(); checkDrawAlerts(); }catch(e){} }
 function fit(){ const n = vd().length; S.vn = Math.min(Math.max(n, 20), 90); S.v0 = n - S.vn + 4; S.pv = null; }
