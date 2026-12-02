@@ -133,6 +133,15 @@ def main():
                f"- Picked coins, first part (chosen on this, so flattering): {o['picked_is_ret']:+.0f}%", f"- Picked coins, last 40% (unseen): **{o['picked_oos_ret']:+.0f}%**, max drawdown {o['picked_oos_dd']:.0f}%",
                f"- Top 5 of the first part ({', '.join(o['top5'])}), last 40% (unseen): **{o['top5_oos_ret']:+.0f}%**, max drawdown {o['top5_oos_dd']:.0f}%", f"- All {len(o['rows'])} coins together, last 40%: {o['all_oos_ret']:+.0f}%, max drawdown {o['all_oos_dd']:.0f}%", "",
                "| Coin | First 60% | Last 40% | DD last 40% |", "|---|---|---|---|"] + [f"| {r[0]} | {r[1]:+.0f}% | {r[2]:+.0f}% | {r[3]:.0f}% |" for r in sorted(o['rows'], key=lambda r: -r[1])] + [""]
+    # candidate baskets that were positive in BOTH halves, at different risk per trade (shared balance)
+    md += ["", "## Basket test (coins that were positive in both halves)", "", "| Basket | Direction | Risk per trade | Full period | Last 40% only | Max DD full | Max DD last 40% |", "|---|---|---|---|---|---|---|"]
+    for bname, grp in (("AAVE+LDO+INJ", ["AAVE", "LDO", "INJ"]), ("AAVE+LDO+INJ+LINK", ["AAVE", "LDO", "INJ", "LINK"])):
+        grp = [g for g in grp if g in ALLT]
+        for dname, sides in (("both", ("s", "b")), ("shorts", ("s",))):
+            for rk in (0.01, 0.02, 0.04):
+                full = [x for g in grp for x in ALLT[g] if x["side"] in sides]; last = [x for x in full if x["t0"] >= cutT]
+                f = portfolio(full, rk); l = portfolio(last, rk)
+                md.append(f"| {bname} | {dname} | {rk*100:.0f}% | {(f[0]/START-1)*100:+.0f}% | {(l[0]/START-1)*100:+.0f}% | {f[1]*100:.0f}% | {l[1]*100:.0f}% |")
     open("backtest_calls.md", "w").write("\n".join(md) + "\n"); print("\n".join(md))
 
 
