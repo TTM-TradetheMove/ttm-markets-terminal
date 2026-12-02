@@ -14,7 +14,7 @@ with sync_playwright() as p:
         else: r.abort()
     pg.route('**/*', h); pg.goto('http://localhost:8765/charts/index.html'); pg.wait_for_timeout(800)
     pg.evaluate("ttmChartsOpen({embedded: true, sym: 'BTC', ex: 'bybit_perp', tf: '1h'})"); pg.wait_for_timeout(1500)
-    cl = pg.evaluate("rows => { const o = {}; (window.__IND || []).forEach(ind => { if(ind.alertHits && ind.calc){ try{ o[ind.id] = ind.alertHits(rows, ind.calc(rows)).map(h => h.i + ':' + h.k); }catch(e){ o[ind.id] = 'ERR ' + e.message; } } }); return o; }", rows)
+    cl = pg.evaluate("rows => { const o = {}; (window.__IND || []).concat(window.TTM_INDICATORS || []).forEach(ind => { if(ind.alertHits && ind.calc){ try{ o[ind.id] = ind.alertHits(rows, ind.calc(rows)).map(h => h.i + ':' + h.k); }catch(e){ o[ind.id] = 'ERR ' + e.message; } } }); return o; }", rows)
     b.close()
 bad = 0
 for id, s in sv.items():

@@ -886,7 +886,7 @@ function fibPop(){ popClose(); const q = sel => document.querySelector('#ttc ' +
 }
 /* ---------- pointer ---------- */
 /* ---------- cloud alerts: the server keeps watching a coin + time frame (and your drawing alerts) when LENS is closed ---------- */
-const CL_EX = {bybit_perp: 1, bybit_spot: 1, binance_perp: 1, binance_spot: 1}, CL_TF = {'1m': 1, '5m': 1, '15m': 1, '30m': 1, '1h': 1, '4h': 1, '1d': 1, '1w': 1}, CL_IND = {ema13: 1, ema21: 1, ema50: 1, ema100: 1, ema200: 1, sma20: 1, rsi: 1, stochrsi: 1, macd: 1, bb: 1, st: 1, ichi: 1}, CL_MAX = 15;
+const CL_EX = {bybit_perp: 1, bybit_spot: 1, binance_perp: 1, binance_spot: 1}, CL_TF = {'1m': 1, '5m': 1, '15m': 1, '30m': 1, '1h': 1, '4h': 1, '1d': 1, '1w': 1}, CL_IND = {ema13: 1, ema21: 1, ema50: 1, ema100: 1, ema200: 1, sma20: 1, rsi: 1, stochrsi: 1, macd: 1, bb: 1, st: 1, ichi: 1, rsic: 1}, CL_MAX = 15;
 const clOk = () => !!S && !!CL_EX[S.ex] && !!CL_TF[S.tf] && !curOn() && !ratOn() && !PANE;
 const clGet = () => { const a = ls('srvw', []); return Array.isArray(a) ? a : []; };
 const clOn = () => { const o = {}, on = (S && S.alerts && S.alerts.on) || {}; Object.keys(on).forEach(k => { if(on[k] && CL_IND[k.split('.')[0]]) o[k] = 1; }); return o; };
@@ -1272,7 +1272,7 @@ function alClick(t){ const V = ALV, a = t.dataset.al, w = $('tcView'), r = (w._r
   else if(a === 'pause' && !r){ all.filter(x => x.st === 'Active').forEach(x => alSet(x, 'Paused')); V.menu = false; }
   else if(a === 'delin'){ const k = all.filter(x => x.st !== 'Active'); if(k.length && confirm('Delete ' + k.length + ' inactive alert(s)?')) k.forEach(x => alSet(x, 'del')); V.menu = false; }
   else if(a === 'clog'){ lsSet('allog', []); V.menu = false; }
-  else if(a === 'new'){ viewSet('chart'); const last = S.data.length ? S.data[S.data.length - 1].c : 0, v = prompt('Alert when ' + S.sym + ' crosses this price:', fx(last)); if(v == null) return; const px = parseFloat(String(v).replace(/,/g, '')); if(!(px > 0)) return toast('Enter a price'); const t0 = S.data.length ? S.data[S.data.length - 1].t : Date.now(); S.draw.push({k: 'hl', a: {t: t0, p: px}, b: {t: t0, p: px}, col: '#e8e4d8', al: {on: true, cond: 'x', trig: 'once', msg: '', phone: true, snd: 'bell', id: Math.random().toString(36).slice(2, 8), done: false}}); delete S.alPrev; saveDraw(); paint(); return toast('Price alert set at ' + fx(px)); }
+  else if(a === 'new'){ viewSet('chart'); const last = S.data.length ? S.data[S.data.length - 1].c : 0, v = prompt('Alert when ' + S.sym + ' crosses this price:', fx(last)); if(v == null) return; const px = parseFloat(String(v).replace(/,/g, '')); if(!(px > 0)) return toast('Enter a price'); const t0 = S.data.length ? S.data[S.data.length - 1].t : Date.now(); S.draw.push({k: 'hl', a: {t: t0, p: px}, b: {t: t0, p: px}, col: '#e8e4d8', al: {on: true, cond: 'x', trig: 'once', msg: '', phone: true, snd: 'bell', id: Math.random().toString(36).slice(2, 8), done: false, ex: S.ex, t0: Date.now()}}); delete S.alPrev; saveDraw(); paint(); return toast('Price alert set at ' + fx(px)); }
   else if((a === 'go' || a === 'edit') && r){ const open1 = () => { if(r.kind === 'draw' && a === 'edit'){ const s = S.draw.find(d => d.al && d.al.id === r.id); if(s){ S.sel = s; selBar(); paint(); drawAlertPop(); } } }; viewSet('chart'); if(r.sym !== S.sym){ openAny(r.sym).then(() => setTimeout(open1, 400)); } else open1(); return; }
   else if(a === 'ind'){ viewSet('chart'); alPop(); return; }
   viewAlr(); }
