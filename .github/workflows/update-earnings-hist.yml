@@ -1,0 +1,37 @@
+name: Update TradFi earnings history
+
+on:
+  schedule:
+    - cron: "40 21 * * 1-5"
+  workflow_dispatch:
+  push:
+    paths:
+      - scripts/update_earnings_hist.py
+
+permissions:
+  contents: write
+
+concurrency:
+  group: update-earnings-hist
+  cancel-in-progress: false
+
+jobs:
+  earnings-hist:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Build earnings history
+        run: timeout 25m python3 -u scripts/update_earnings_hist.py || echo "failed; keeping previous"
+      - name: Commit
+        run: |
+          git config user.name "ttm-calendar-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add tradfi_earnings_hist.json tradfi_earnings_hist_status.json 2>/dev/null || true
+          if git diff --cached --quiet; then echo "No changes"; else
+            git commit -m "Auto-update TradFi earnings history"
+            for i in 1 2 3 4; do git pull --rebase -X theirs origin main && git push && break; sleep 5; done
+          fi

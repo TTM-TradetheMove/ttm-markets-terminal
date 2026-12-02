@@ -638,6 +638,7 @@ function paint0(){
   c.textAlign = 'center'; for(let i = Math.ceil(S.v0 / every) * every; i < S.v0 + S.vn; i += every){ const x = X(i); c.fillStyle = i >= d.length ? '#7f88b0' : '#8b8f9a'; c.fillText(fmtT(i >= 0 && i < d.length ? d[i].t : tOfIdx(i)), x, g.H - 10); c.strokeStyle = '#17171c'; c.beginPath(); c.moveTo(x, g.mT); c.lineTo(x, g.mB); c.stroke(); }
   c.textAlign = 'left'; c.fillStyle = '#6f7380'; c.font = '10px system-ui,sans-serif'; c.fillText(TZ === 'local' ? tzAbbr() : (TZS.find(z => z[0] === TZ)[1] + ' ' + tzAbbr()), g.pw + 4, g.H - 10); c.font = '11px system-ui,sans-serif'; c.textAlign = 'center';
   c.save(); c.beginPath(); c.rect(0, g.mT - 2, g.pw, g.mB - g.mT + 4); c.clip();
+  S.evR = [];
   act.filter(i => i.under).forEach(i => { try{ i.under(A(i)); }catch(e){} });
   if(S.inds.vol){ const mv = Math.max.apply(null, vis.map(x => x.v)) || 1, vh = (g.mB - g.mT) * .16; vis.forEach((r, k) => { const i = i0 + k, x = X(i), h = r.v / mv * vh; if(cols && cols[i]){ c.globalAlpha = .45; c.fillStyle = cols[i]; } else c.fillStyle = r.c >= r.o ? ccA('up', .35) : ccA('dn', .35); c.fillRect(x - Math.max(1, g.w * .31), g.mB - h, Math.max(1, g.w * .62), h); c.globalAlpha = 1; }); }
   const bw = Math.max(1, g.w * .62);
@@ -930,6 +931,7 @@ function wire(m){
   cv.addEventListener('pointerdown', e => { if(!S.data.length) return; if(e.button === 2) return; e.preventDefault(); ptrs[e.pointerId] = {x: e.clientX, y: e.clientY}; const np = Object.keys(ptrs).length;
     if(np === 2){ const k = Object.values(ptrs); pinch = {d: Math.hypot(k[0].x - k[1].x, k[0].y - k[1].y), vn: S.vn, v0: S.v0}; drag = null; return; }
     const p = ptr(e);
+    if(!S.tool && !S.pickCb && !S.rp.pick){ const eh = evHit(p.x, p.y); if(eh){ e.preventDefault(); e.stopPropagation(); evPop(eh, e); return; } }
     if(S.pickCb){ const i = Math.max(0, Math.min(S.data.length - 1, Math.round(p.i))), f = S.pickCb, cd = S.data[i]; S.pickCb = null; f(cd.t, (p.p != null && Math.abs(p.p - cd.h) < Math.abs(p.p - cd.l)) ? 'h' : 'l'); paint(); return; }
     if(S.rp.pick){ const i = Math.max(1, Math.min(S.data.length - 1, Math.round(p.i))); S.rp.pick = false; S.rp.idx = i; setStatus(''); fit(); paint(); return; }
     if(!S.tool){ const th = trkHit(p.x, p.y); if(th && th.cancel){ e.preventDefault(); trkCancel(th.id, th.idx); return; } if(th){ S.pd = {trk: true, id: th.id, kind: th.kind, idx: th.idx, px: null, add: !!th.add, y0: e.clientY}; cv.setPointerCapture(e.pointerId); return; } const ph = papHit(p.x, p.y); if(ph){ if(ph.part === 'x'){ try{ window.TTM_PAPER.chartX(ph.id, ph.kind); }catch(x){} return; } S.pd = {id: ph.id, kind: ph.kind, px: null, add: !!ph.add, y0: e.clientY}; cv.setPointerCapture(e.pointerId); return; } }
@@ -956,7 +958,7 @@ function wire(m){
     if(S.brush){ const q = ptr(e); S.brush.push({t: q.t, p: q.p}); paint(); return; }
     if(rs){ S.subH[rs.id] = Math.round(rs.h + (rs.y - e.clientY)); lsSet('subh', S.subH); paint(); return; }
     if(tx){ const nv = Math.max(12, Math.min(Math.max(vd().length + 20, 60), tx.vn * Math.exp((e.clientX - tx.x) / 180))); S.vn = nv; S.v0 = tx.v0 + tx.vn - nv; clampV(); paint(); return; }
-    if(!drag && !S.tool) cv.style.cursor = divAt(S.cross.y) >= 0 ? 'ns-resize' : (S.cross.y > S.g.H - P.B ? 'ew-resize' : ((papHit(S.cross.x, S.cross.y) || trkHit(S.cross.x, S.cross.y)) ? 'ns-resize' : hitHandle(S.cross.x, S.cross.y) >= 0 ? 'crosshair' : hitDraw(S.cross.x, S.cross.y) ? 'move' : ''));
+    if(!drag && !S.tool) cv.style.cursor = evHit(S.cross.x, S.cross.y) ? 'pointer' : divAt(S.cross.y) >= 0 ? 'ns-resize' : (S.cross.y > S.g.H - P.B ? 'ew-resize' : ((papHit(S.cross.x, S.cross.y) || trkHit(S.cross.x, S.cross.y)) ? 'ns-resize' : hitHandle(S.cross.x, S.cross.y) >= 0 ? 'crosshair' : hitDraw(S.cross.x, S.cross.y) ? 'move' : ''));
     if(drag){ const dx = e.clientX - drag.x, dy = e.clientY - drag.y, ph = S.g.mB - S.g.mT;
       if(drag.axis){ const c0 = (drag.hi + drag.lo) / 2, h = (drag.hi - drag.lo) / 2 * Math.exp(dy / 160); S.pv = {lo: c0 - h, hi: c0 + h}; } else { S.v0 = drag.v0 - dx / S.g.w; const sh = dy / ph * (drag.hi - drag.lo); S.pv = {lo: drag.lo + sh, hi: drag.hi + sh}; clampV(); if(S.v0 < 15) more(); }
       paint(); return; }
@@ -1241,6 +1243,10 @@ const trkCancel = (id, idx) => { let all = []; try{ all = JSON.parse(localStorag
   S.orders = []; S.ordLab = []; try{ if(n.acc === 'tradfi' && window.ttmIsAdmin && ttmIsAdmin()) (window.tfPanelRefresh ? window.tfPanelRefresh() : window.tfPublish && window.tfPublish()); }catch(x){}
   toast('Limit order cancelled' + (gone ? ' and removed from your trade tracker.' : '.')); try{ paint(); }catch(x){} };
 const trkAdd = (id, kind) => { const t = trkTrades().find(x => x.id === id); if(!t) return; const last = S.data[S.data.length - 1].c, up = (kind === 'tp') === !!t.snap.long; trkSave(id, kind, 0, last * (up ? 1.02 : .98)); };
+const evHit = (x, y) => { const R = S.evR || []; for(let i = R.length - 1; i >= 0; i--){ const r = R[i]; if(x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h) return r; } return null; };
+const evPop = (r, e) => { popClose(); const p = document.createElement('div'); p.className = 'pop'; const W = Math.min(300, window.innerWidth - 20), L = Math.max(10, Math.min(e.clientX + 14, window.innerWidth - W - 10)), T = Math.max(10, Math.min(e.clientY - 180, window.innerHeight - 330));
+  p.style.cssText = 'position:fixed;z-index:99999;left:' + L + 'px;top:' + T + 'px;width:' + W + 'px;max-height:' + Math.max(220, window.innerHeight - T - 14) + 'px;overflow:auto;background:#141417;border:1px solid #2a2b31;border-radius:10px;padding:12px;color:#e8e8ea;font:12px system-ui,sans-serif;box-shadow:0 8px 30px rgba(0,0,0,.65)';
+  p.innerHTML = r.html; p.addEventListener('pointerdown', ev => ev.stopPropagation()); (document.getElementById('ttc') || document.body).appendChild(p); };
 const trkHit = (x, y) => { const R = S.trkR || []; for(let i = R.length - 1; i >= 0; i--){ const r = R[i]; if(x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h) return r; } return null; };
 const myBals = () => { try{ return JSON.parse(localStorage.getItem('ttm_rr_bals_v1') || '{}') || {}; }catch(x){ return {}; } };
 const accSel = (id, cur) => '<select id="' + id + '" style="margin:0 0 10px;padding:8px 10px;background:#121216;color:#e8e8ec;border:1px solid #dba118;border-radius:8px;font:inherit">' + ACCN.map(o => '<option value="' + o[0] + '"' + (o[0] === cur ? ' selected' : '') + '>' + o[1] + '</option>').join('') + '</select>';
