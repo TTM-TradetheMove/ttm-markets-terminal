@@ -300,9 +300,18 @@ async function renderWhale(box){
     const o = $('wmBTC');
     try{
       const since = new Date(Date.now() - DAY).toISOString().slice(0, 19).replace('T', ' ');
-      const r = await fetch('https://api.blockchair.com/bitcoin/transactions?s=output_total(desc)&limit=15&q=' + encodeURIComponent('time(' + since + '..)')); if(!r.ok) throw 0; const j = await r.json(), d = j.data || [];
+      let d = [], src = 'Blockchair';
+      try{ const r = await fetch('https://api.blockchair.com/bitcoin/transactions?s=output_total(desc)&limit=15&q=' + encodeURIComponent('time(' + since + '..)')); if(r.ok){ const j = await r.json(); d = j.data || []; } }catch(e){}
+      if(!d.length){
+        /* fallback: biggest outputs in the latest blocks, straight from mempool.space (no key needed) */
+        src = 'mempool.space';
+        const px = await fetch('https://mempool.space/api/v1/prices').then(r => r.json()).catch(() => null), usdPx = px && px.USD || 0;
+        const bl = await (await fetch('https://mempool.space/api/v1/blocks')).json(), tx = [];
+        await Promise.all(bl.slice(0, 6).map(async b => { try{ for(const off of [0, 25, 50]){ const a = await (await fetch('https://mempool.space/api/block/' + b.id + '/txs/' + off)).json(); a.forEach(t => { if(!t.vin || !t.vin[0] || t.vin[0].is_coinbase) return; const v = (t.vout || []).reduce((s, o) => s + (o.value || 0), 0); tx.push({time: new Date((b.timestamp || 0) * 1000).toISOString().slice(0, 19).replace('T', ' '), output_total: v, output_total_usd: v / 1e8 * usdPx, input_count: t.vin.length, output_count: (t.vout || []).length, hash: t.txid}); }); } }catch(e){} }));
+        d = tx.sort((x, y) => y.output_total - x.output_total).slice(0, 15);
+      }
       if(!d.length) throw 0;
-      o.innerHTML = '<table class="lb-t"><thead><tr><th>Time (UTC)</th><th>Value</th><th>BTC</th><th>Inputs / outputs</th><th></th></tr></thead><tbody>' + d.map(t => '<tr><td>' + esc(String(t.time).slice(5, 16)) + '</td><td><b>' + usd(+t.output_total_usd) + '</b></td><td>' + (+t.output_total / 1e8).toFixed(0) + '</td><td>' + t.input_count + ' / ' + t.output_count + '</td><td><a href="https://mempool.space/tx/' + esc(t.hash) + '" target="_blank" rel="noopener" style="color:#e8b038">view</a></td></tr>').join('') + '</tbody></table><p class="lb-n">Data from Blockchair. We cannot tell whether the coins moved to or from an exchange, only that they moved. Educational only, not financial advice.</p>';
+      o.innerHTML = '<table class="lb-t"><thead><tr><th>Time (UTC)</th><th>Value</th><th>BTC</th><th>Inputs / outputs</th><th></th></tr></thead><tbody>' + d.map(t => '<tr><td>' + esc(String(t.time).slice(5, 16)) + '</td><td><b>' + (t.output_total_usd ? usd(+t.output_total_usd) : '-') + '</b></td><td>' + (+t.output_total / 1e8).toFixed(0) + '</td><td>' + t.input_count + ' / ' + t.output_count + '</td><td><a href="https://mempool.space/tx/' + esc(t.hash) + '" target="_blank" rel="noopener" style="color:#e8b038">view</a></td></tr>').join('') + '</tbody></table><p class="lb-n">Data from ' + src + (src === 'mempool.space' ? ' (largest transfers in the most recent blocks)' : '') + '. We cannot tell whether the coins moved to or from an exchange, only that they moved. Educational only, not financial advice.</p>';
     }catch(e){ o.innerHTML = '<p class="lb-n">The transfer feed could not be reached from this browser right now. Try again later.</p>'; }
   })();
 }

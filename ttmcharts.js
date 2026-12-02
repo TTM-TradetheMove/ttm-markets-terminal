@@ -1334,3 +1334,14 @@ function rpToggle(){ if(!S.rp.on) return startReplay(); S.rp.pick = false; setSt
 function rpLoop(){ clearTimeout(S.rp.t); if(!S || !S.rp.play) return; if(S.rp.idx >= S.data.length - 1){ S.rp.play = false; rpBtn(); return; } rpStep(1); S.rp.t = setTimeout(rpLoop, 1000 / S.rp.speed); }
 window.ttmChartsOpen = open; window.ttmChartsRepaint = () => { try{ paint(); }catch(e){} };
 })();
+
+/* number fields: arrow keys and spinner step by the last digit of the price (787 -> 788, 0.3120 -> 0.3121) */
+(function(){ if(window.__ttmStep) return; window.__ttmStep=1;
+  const fit = el => { if(!el || el.tagName!=='INPUT' || el.type!=='number' || (el.getAttribute('step')!=='any' && el.dataset.ttmStep!=='1')) return;
+    const s = String(el.value || el.placeholder || '').replace(/,/g,''), m = /\.(\d+)/.exec(s), d = m ? Math.min(m[1].length, 10) : 0;
+    el.dataset.ttmStep = '1'; el.step = d ? (1 / Math.pow(10, d)).toFixed(d) : '1'; };
+  document.addEventListener('focusin', e => fit(e.target), true);
+  document.addEventListener('input', e => fit(e.target), true);
+  document.addEventListener('keydown', e => { if(e.key==='ArrowUp'||e.key==='ArrowDown') fit(e.target); }, true);
+  document.addEventListener('mousedown', e => fit(e.target), true);
+})();

@@ -252,3 +252,14 @@ P.start = function(getCtx){ const first = !ctx; ctx = getCtx; if(first) chartIni
     for(const acc of r.json){ const tr = await api('/rest/v1/ttm_paper_trades?account_id=eq.' + acc.id + '&status=in.(open,pending)&select=*'); if(!tr.ok || !tr.json.length) continue; const keep = ST.trades; ST.trades = tr.json; const ch = await settle(acc); await pushEquity(acc); if(ch && ST.cur && ST.cur.id === acc.id && ST.view === 'acc'){ await loadTrades(acc.id); Object.assign(ST.cur, acc); paint(); } else if(ST.cur && ST.cur.id === acc.id){ ST.trades = keep; } else ST.trades = keep; }
     if(ST.cur && !OVR){ await loadTrades(ST.cur.id); const cc = r.json.find(x => x.id === ST.cur.id); if(cc) Object.assign(ST.cur, cc); try{ ctx().repaint(); }catch(e){} if(ST.view === 'acc' && host && host.isConnected && !document.activeElement.closest('.pp input,.pp select')) paint(); } }catch(e){} }, 20000); };
 })();
+
+/* number fields: arrow keys and spinner step by the last digit of the price (787 -> 788, 0.3120 -> 0.3121) */
+(function(){ if(window.__ttmStep) return; window.__ttmStep=1;
+  const fit = el => { if(!el || el.tagName!=='INPUT' || el.type!=='number' || (el.getAttribute('step')!=='any' && el.dataset.ttmStep!=='1')) return;
+    const s = String(el.value || el.placeholder || '').replace(/,/g,''), m = /\.(\d+)/.exec(s), d = m ? Math.min(m[1].length, 10) : 0;
+    el.dataset.ttmStep = '1'; el.step = d ? (1 / Math.pow(10, d)).toFixed(d) : '1'; };
+  document.addEventListener('focusin', e => fit(e.target), true);
+  document.addEventListener('input', e => fit(e.target), true);
+  document.addEventListener('keydown', e => { if(e.key==='ArrowUp'||e.key==='ArrowDown') fit(e.target); }, true);
+  document.addEventListener('mousedown', e => fit(e.target), true);
+})();
