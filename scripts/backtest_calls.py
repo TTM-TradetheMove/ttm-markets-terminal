@@ -88,18 +88,38 @@ def stats(T):
     return {"n": len(T), "win": float((r > 0).mean() * 100), "avgR": float(R.mean()), "pf": float(pos / neg) if neg > 0 else None, "tp1": float(np.mean([x["tp1"] for x in T]) * 100), "alltp": float(np.mean([x["alltp"] for x in T]) * 100)}
 
 
+def portfolio(T, risk=RISK, lev=LEV):
+    """one shared balance across coins: each trade sized from the balance at its entry, both sides can overlap"""
+    return account(sorted(T, key=lambda x: x['t0']), risk, lev)
+
+
 def main():
-    res = {}
+    res = {}; ALLT = {}; spans = []
     for k, y in ASSETS.items():
         df = fetch(y)
         if df is None or len(df) < 600: print("skip", k); continue
-        d4 = to4h(df); T = trades(d4); cut = d4.index[int(len(d4) * 0.6)]
+        d4 = to4h(df); T = trades(d4); cut = d4.index[int(len(d4) * 0.6)]; ALLT[k] = T; spans.append((d4.index[0], d4.index[-1]))
         a, b = [x for x in T if x["t0"] < cut], [x for x in T if x["t0"] >= cut]
         bal, dd = account(T); balS, ddS = account([x for x in T if x["side"] == "s"]); balB, ddB = account([x for x in T if x["side"] == "b"])
         res[k] = {"days": int((d4.index[-1] - d4.index[0]).days), "all": stats(T), "in": stats(a), "out": stats(b), "short": stats([x for x in T if x["side"] == "s"]), "long": stats([x for x in T if x["side"] == "b"]),
                   "acct_ret": (bal / START - 1) * 100, "acct_dd": dd * 100, "acct_short_ret": (balS / START - 1) * 100, "acct_long_ret": (balB / START - 1) * 100}
         print(k, res[k]["all"], round(res[k]["acct_ret"], 1)); time.sleep(.5)
-    json.dump({"rule": "TTM Mid-Low TF Calls 4h, stop 3x ATR, targets 1/1.5/2.5 ATR at 40/30/30%, stop to entry after TP1", "risk": RISK, "lev": LEV, "start": START, "assets": res}, open("backtest_calls.json", "w"), separators=(",", ":"))
+    # walk-forward: choose coins using ONLY the first 60% of the time, then trade that choice on the last 40% (never seen when choosing)
+    t_lo = max(x[0] for x in spans); t_hi = min(x[1] for x in spans); cutT = t_lo + (t_hi - t_lo) * 0.6; wf = {}
+    for mode, sides in (("both", ("s", "b")), ("shorts", ("s",))):
+        first = {k: [x for x in T if x["t0"] < cutT and x["side"] in sides] for k, T in ALLT.items()}; second = {k: [x for x in T if x["t0"] >= cutT and x["side"] in sides] for k, T in ALLT.items()}
+        rows = []
+        for k in ALLT:
+            b1, _ = account(first[k]); b2, d2 = account(second[k]); rows.append((k, (b1 / START - 1) * 100, (b2 / START - 1) * 100, d2 * 100))
+        picked = [r[0] for r in rows if r[1] > 0]
+        top = [r[0] for r in sorted(rows, key=lambda r: -r[1])[:5]]
+        out = {"rows": rows, "picked": picked, "top5": top}
+        for name, group in (("picked", picked), ("top5", top)):
+            pf = portfolio([x for k in group for x in second[k]]); out[name + "_oos_ret"] = (pf[0] / START - 1) * 100; out[name + "_oos_dd"] = pf[1] * 100
+            pf1 = portfolio([x for k in group for x in first[k]]); out[name + "_is_ret"] = (pf1[0] / START - 1) * 100
+        allg = list(ALLT); pf = portfolio([x for k in allg for x in second[k]]); out["all_oos_ret"] = (pf[0] / START - 1) * 100; out["all_oos_dd"] = pf[1] * 100
+        wf[mode] = out
+    json.dump({"rule": "TTM Mid-Low TF Calls 4h, stop 3x ATR, targets 1/1.5/2.5 ATR at 40/30/30%, stop to entry after TP1", "risk": RISK, "lev": LEV, "start": START, "assets": res, "walkforward": wf, "cut": str(cutT)}, open("backtest_calls.json", "w"), separators=(",", ":"))
     f = lambda v, d=1: "-" if v is None else f"{v:.{d}f}"
     md = ["# TTM Mid-Low TF Calls: 4h backtest", "", "Exact rule from the LENS indicator (3 targets 40/30/30%, stop moves to entry after TP1). Fee 0.06%/side. Account test: $1,000 start, 4% risk, 5x max leverage, both ways, compounding.", "",
           "Past results, not a promise. Sorted by account return. 'Out' = last 40% of the data (not used to pick anything).", "",
@@ -107,6 +127,12 @@ def main():
     for k, v in sorted(res.items(), key=lambda kv: -kv[1]["acct_ret"]):
         s, o = v["all"], v["out"]
         md.append(f"| {k} | {v['days']} | {s['n']} | {f(s.get('win'),0)} | {f(o.get('win'),0)} ({o['n']}) | {f(s.get('avgR'),2)} | {f(s.get('pf'),2)} | {f(s.get('tp1'),0)} | {f(s.get('alltp'),0)} | {v['acct_ret']:+.0f}% | {v['acct_dd']:.0f}% | {v['acct_short_ret']:+.0f}% | {v['acct_long_ret']:+.0f}% |")
+    md += ["", "## Honest test: pick coins on the first 60%, trade them on the last 40%", "", f"Cut date {str(cutT)[:10]}. A coin is picked if it made money in the first part. The second part was never used for choosing. One shared balance, $1,000, 4% risk, 5x max leverage.", ""]
+    for mode, o in wf.items():
+        md += [f"### {mode}", "", f"Picked ({len(o['picked'])} of {len(o['rows'])}): {', '.join(o['picked']) or 'none'}", "",
+               f"- Picked coins, first part (chosen on this, so flattering): {o['picked_is_ret']:+.0f}%", f"- Picked coins, last 40% (unseen): **{o['picked_oos_ret']:+.0f}%**, max drawdown {o['picked_oos_dd']:.0f}%",
+               f"- Top 5 of the first part ({', '.join(o['top5'])}), last 40% (unseen): **{o['top5_oos_ret']:+.0f}%**, max drawdown {o['top5_oos_dd']:.0f}%", f"- All {len(o['rows'])} coins together, last 40%: {o['all_oos_ret']:+.0f}%, max drawdown {o['all_oos_dd']:.0f}%", "",
+               "| Coin | First 60% | Last 40% | DD last 40% |", "|---|---|---|---|"] + [f"| {r[0]} | {r[1]:+.0f}% | {r[2]:+.0f}% | {r[3]:.0f}% |" for r in sorted(o['rows'], key=lambda r: -r[1])] + [""]
     open("backtest_calls.md", "w").write("\n".join(md) + "\n"); print("\n".join(md))
 
 
