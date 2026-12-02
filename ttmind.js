@@ -541,9 +541,9 @@ push({id: 'earn', name: 'Earnings: dates and results, US stocks (TTM)', pane: 'o
 
 /* 100. Bollinger fade, 4h (TTM, EXPERIMENTAL, admin only). Rule: close back inside the upper Bollinger band (20, 2) after closing above it -> SELL at the next open; mirror for BUY at the lower band. Stop 3x ATR, target 1.5x ATR, max 48 bars.
    Backtested on 11 assets (4h): win 64-80% but the edge is tiny and not proven; shorts did better than longs. Includes a Strategy simulator (starting balance, risk, direction). Educational, not financial advice. */
-const BFK = {SL: 3, TP: 1.5, MAXB: 48}, BFD = {bal: 1000, risk: 2, lev: 1, dir: 's', fee: 0.06};
-const bfCfg = () => { try{ return Object.assign({}, BFD, JSON.parse(localStorage.getItem('ttm_bbf_cfg') || '{}')); }catch(e){ return Object.assign({}, BFD); } };
-const bfSave = o => { try{ localStorage.setItem('ttm_bbf_cfg', JSON.stringify(o)); }catch(e){} };
+const BFK = {SL: 3, TP: 1.5, MAXB: 48}, BFD = {bal: 1000, risk: 2, lev: 1, dir: 'both', fee: 0.06};
+const bfCfg = () => { try{ return Object.assign({}, BFD, JSON.parse(localStorage.getItem('ttm_bbf_cfg2') || '{}')); }catch(e){ return Object.assign({}, BFD); } };
+const bfSave = o => { try{ localStorage.setItem('ttm_bbf_cfg2', JSON.stringify(o)); }catch(e){} };
 const bfMoney = v => (v < 0 ? '-$' : '$') + Math.abs(v).toLocaleString('en-US', {maximumFractionDigits: 2, minimumFractionDigits: 2});
 const bfStrat = (T, cfg) => { const want = cfg.dir === 'both' ? ['s', 'b'] : [cfg.dir], cl = T.filter(t => want.indexOf(t.side) >= 0 && (t.res === 'tp' || t.res === 'sl' || t.res === 'tw' || t.res === 'tl')).sort((p, q) => p.j - q.j), tr = []; let busy = -1, bal = cfg.bal, peak = bal, dd = 0, gw = 0, gl = 0, wins = 0; const eq = [bal];
   cl.forEach(t => { if(t.j <= busy) return; busy = t.end; const sd = t.side === 's' ? -1 : 1, slD = BFK.SL * t.atr / t.e, notional = Math.min(bal * (cfg.risk / 100) / slD, bal * cfg.lev), ret = sd * (t.x - t.e) / t.e - 2 * cfg.fee / 100, pnl = notional * ret; bal += pnl; if(pnl > 0){ wins++; gw += pnl; } else gl += -pnl; peak = Math.max(peak, bal); dd = Math.max(dd, (peak - bal) / peak * 100); eq.push(bal); tr.push({t, pnl, bal}); });
@@ -561,7 +561,10 @@ push({id: 'bbfade', name: 'Bollinger fade + strategy test, 4h (TTM, experimental
     T.sort((p, q) => p.i - q.i); return {t: T}; },
   over: a => { const {c, g, X, Y, d, i0, i1, res, S} = a; if(!res || !res.t) return; const cfg = bfCfg(), want = cfg.dir === 'both' ? ['s', 'b'] : [cfg.dir]; c.save(); c.beginPath(); c.rect(0, g.mT, g.pw, g.mB - g.mT); c.clip(); c.textBaseline = 'middle';
     res.t.forEach(t => { if(want.indexOf(t.side) < 0 || t.end < i0 - 2 || t.i > i1 + 2) return; const xs = X(t.i), x2 = X(t.end) + 4, ok = t.res === 'tp' || t.res === 'tw', bad = t.res === 'sl' || t.res === 'tl', col = ok ? '#3fb97a' : bad ? '#e5534b' : '#dba118', sell = t.side === 's';
-      c.globalAlpha = (t.res === 'new' || t.res === 'open') ? 1 : .75; c.setLineDash([4, 3]); c.lineWidth = 1; [[t.e, '#8b8f9a'], [t.sl, '#e5534b'], [t.tp, '#3fb97a']].forEach(q => { c.strokeStyle = q[1]; c.beginPath(); c.moveTo(xs, Y(q[0])); c.lineTo(Math.max(x2, xs + 14), Y(q[0])); c.stroke(); }); c.setLineDash([]);
+      const xe = Math.max(x2, xs + 46); c.globalAlpha = (t.res === 'new' || t.res === 'open') ? 1 : .8;
+      c.fillStyle = 'rgba(229,83,75,.16)'; c.fillRect(xs, Math.min(Y(t.e), Y(t.sl)), xe - xs, Math.abs(Y(t.sl) - Y(t.e))); c.fillStyle = 'rgba(63,185,122,.16)'; c.fillRect(xs, Math.min(Y(t.e), Y(t.tp)), xe - xs, Math.abs(Y(t.tp) - Y(t.e)));
+      c.lineWidth = 1.6; [[t.e, '#9aa0ad', 1], [t.sl, '#e5534b', 0], [t.tp, '#3fb97a', 0]].forEach(q => { c.setLineDash(q[2] ? [4, 3] : []); c.strokeStyle = q[1]; c.beginPath(); c.moveTo(xs, Y(q[0])); c.lineTo(xe, Y(q[0])); c.stroke(); }); c.setLineDash([]);
+      c.font = '800 9px system-ui,sans-serif'; c.textAlign = 'left'; c.fillStyle = '#e5534b'; c.fillText('SL', xe + 3, Y(t.sl)); c.fillStyle = '#3fb97a'; c.fillText('TP', xe + 3, Y(t.tp));
       c.fillStyle = col; const yy = sell ? Y(d[t.i].h) - 12 : Y(d[t.i].l) + 12; c.beginPath(); if(sell){ c.moveTo(xs - 6, yy - 7); c.lineTo(xs + 6, yy - 7); c.lineTo(xs, yy + 3); } else { c.moveTo(xs - 6, yy + 7); c.lineTo(xs + 6, yy + 7); c.lineTo(xs, yy - 3); } c.closePath(); c.fill();
       c.font = '700 9px system-ui,sans-serif'; c.textAlign = 'left'; c.fillText((sell ? 'SELL' : 'BUY') + (bad ? ' ✗' : ok ? ' ✓' : ' · live'), xs + 8, sell ? yy - 3 : yy + 3);
       if(t.res === 'new' || t.res === 'open'){ c.textAlign = 'right'; c.fillStyle = '#e5534b'; c.fillText('SL ' + t.sl.toPrecision(5), g.pw - 6, Y(t.sl) - 6); c.fillStyle = '#3fb97a'; c.fillText('TP ' + t.tp.toPrecision(5), g.pw - 6, Y(t.tp) + 8); } c.globalAlpha = 1; });
