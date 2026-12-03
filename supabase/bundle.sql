@@ -18,6 +18,18 @@ begin
 end $$;
 grant execute on function public.ttm_bundle_price(text) to anon, authenticated;
 
+-- Spots: bundle.limit in the billing config (empty = unlimited). Sold = paid bundle orders since bundle.since (Admin can restart the count).
+create or replace function public.ttm_bundle_left() returns jsonb
+language plpgsql stable security definer set search_path = public as $$
+declare b jsonb; lim int; since timestamptz; sold int;
+begin
+  select cfg -> 'bundle' into b from public.ttm_billing where id = 'main';
+  lim := nullif(b ->> 'limit', '')::int; since := coalesce(nullif(b ->> 'since', '')::timestamptz, '-infinity');
+  select count(*) into sold from public.ttm_orders where bundle and status = 'paid' and paid_at >= since;
+  return jsonb_build_object('limit', lim, 'sold', sold, 'left', case when lim is null then null else greatest(0, lim - sold) end);
+end $$;
+grant execute on function public.ttm_bundle_left() to anon, authenticated;
+
 drop function if exists public.ttm_new_order(text, text);
 create or replace function public.ttm_new_order(p_plan text, p_term text, p_bundle boolean default false) returns public.ttm_orders
 language plpgsql security definer set search_path = public as $$
@@ -35,6 +47,13 @@ begin
   if p_bundle then
     lp := public.ttm_bundle_price(p_plan);
     if lp is null then raise exception 'That special has ended'; end if;
+    declare bl jsonb := public.ttm_bundle_left(); held int;
+    begin   -- spots held by other people's unpaid orders still inside their payment window count too, so it cannot be oversold
+      if (bl ->> 'limit') is not null then
+        select count(*) into held from public.ttm_orders where bundle and status = 'open' and expires_at > now() and user_id <> uid;
+        if (bl ->> 'left')::int - held <= 0 then raise exception 'Sorry, all the bundle spots have been taken'; end if;
+      end if;
+    end;
   else
     lp := public.ttm_price(p_plan, p_term);
   end if;
