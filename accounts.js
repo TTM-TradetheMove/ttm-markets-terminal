@@ -593,6 +593,7 @@ function payPaint(){
       <div class="pay-lab">To this address</div><div class="pay-addr"><code>${e(addr)}</code> <button type="button" class="pay-cp" data-pcopy="${e(addr)}">Copy</button></div>
       <div id="payQr" style="margin:12px 0 0;text-align:center"></div><div class="calendar-note" style="text-align:center;margin:4px 0 0">Scan with your wallet or exchange app to fill in the address. Then type the amount above yourself.</div>
       <div class="rr-warn y" style="margin:12px 0"><b>Use TRC20 only.</b> Sending on any other network (ERC20, BEP20…) loses the money. Make sure the amount that <b>arrives</b> is exactly ${money(o.amount)}: some exchanges take their fee out of what you send, so add the fee on top. The exact cents are how we know it is you.</div>
+      ${addr.length > 12 ? `<div class="rr-warn" style="margin:12px 0"><b>Check the address after you paste it.</b> It must start <b>${e(addr.slice(0, 6))}</b> and end <b>${e(addr.slice(-6))}</b>. If it doesn't, stop: something on your device changed it. TTM will never ask for your seed phrase or ask you to connect your wallet.</div>` : ''}
       <div class="pay-wait"><span class="pay-dot"></span> Waiting for your payment… <b id="payLeft">${mm}:${ss}</b> left</div>
       <div class="pay-acts"><button type="button" class="rr-btn ghost" data-pclose="1">Close (we keep watching)</button></div>`;
   }

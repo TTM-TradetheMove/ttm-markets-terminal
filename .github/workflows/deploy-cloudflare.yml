@@ -23,6 +23,9 @@ jobs:
           mkdir _site
           rsync -a --exclude '.git' --exclude '.github' --exclude '_site' --exclude 'scripts' --exclude 'node_modules' --exclude 'wrangler.jsonc' --exclude 'worker.js' --exclude '*_debug.txt' --exclude 'debug_ff.*' --exclude 'telegram_*state.json' --exclude 'tradfi_asx_test.json' --exclude 'tradfi_fund_test.json' --exclude 'token_sources_cache.json' ./ _site/
           printf '/*.json\n  Cache-Control: no-cache\n/*.html\n  Cache-Control: no-cache\n/*.js\n  Cache-Control: public, max-age=300\n' > _site/_headers
+          # member safety: the site can't be loaded inside someone else's page (clickjacking), browsers don't guess file types,
+          # HTTPS is always used, links don't leak full page addresses, and only the microphone (chat voice notes) can be asked for
+          printf '/*\n  X-Frame-Options: SAMEORIGIN\n  Content-Security-Policy: frame-ancestors '"'"'self'"'"'; base-uri '"'"'self'"'"'; object-src '"'"'none'"'"'; form-action '"'"'self'"'"'\n  X-Content-Type-Options: nosniff\n  Strict-Transport-Security: max-age=31536000; includeSubDomains\n  Referrer-Policy: strict-origin-when-cross-origin\n  Permissions-Policy: camera=(), geolocation=(), payment=(), usb=(), serial=(), bluetooth=(), microphone=(self)\n' >> _site/_headers
       - name: Shrink scripts (any file that fails a syntax check keeps its original)
         run: |
           for f in accounts.js ttmcharts.js ttmpaper.js tradfi_extra.js ttmind.js chartpro.js education.js; do
