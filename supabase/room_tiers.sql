@@ -3,7 +3,7 @@
 --   Premium -> Free + Premium rooms
 --   Pro    -> Free + Premium + Pro rooms
 -- The Admin tick boxes for a room now set the LOWEST plan that can enter it (higher plans always come with it).
--- An expired plan counts as Free. Admins and anyone with a badge (TTM Team, Alpha, etc.) can use every room.
+-- An expired plan counts as Free. Admins and anyone with a staff/tester badge (TTM Team, Alpha, etc.) can use every room. The Founding badge is cosmetic and gives no room access.
 -- Run once in the Supabase SQL editor. Safe to run again.
 create or replace function public.ttm_room_ok(rm text) returns boolean
 language sql stable security definer set search_path = public as $$
@@ -20,7 +20,7 @@ language sql stable security definer set search_path = public as $$
   need as (
     select coalesce((select min(case x when 'free' then 0 when 'premium' then 1 when 'pro' then 2 end)
                      from acc, jsonb_array_elements_text(acc.a) x where x in ('free', 'premium', 'pro')), 2) as n)
-  select coalesce((select me.is_admin or (cardinality(me.badges) > 0) or me.r >= need.n
+  select coalesce((select me.is_admin or exists (select 1 from unnest(me.badges) b where b <> 'founding') or me.r >= need.n
       or (me.beta and (acc.a ? 'beta')) from me, acc, need), false)
 $$;
 grant execute on function public.ttm_room_ok(text) to authenticated;
