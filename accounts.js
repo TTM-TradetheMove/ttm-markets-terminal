@@ -583,11 +583,20 @@ function payPaint(){
       <div class="pay-lab">Send exactly</div><div class="pay-big"><b id="payAmt">${money(o.amount)}</b> USDT <button type="button" class="pay-cp" data-pcopy="${money(o.amount)}">Copy</button></div>
       <div class="pay-lab">Network</div><div class="pay-net">TRON (TRC20)</div>
       <div class="pay-lab">To this address</div><div class="pay-addr"><code>${e(addr)}</code> <button type="button" class="pay-cp" data-pcopy="${e(addr)}">Copy</button></div>
+      <div id="payQr" style="margin:12px 0 0;text-align:center"></div><div class="calendar-note" style="text-align:center;margin:4px 0 0">Scan with your wallet or exchange app to fill in the address. Then type the amount above yourself.</div>
       <div class="rr-warn y" style="margin:12px 0"><b>Use TRC20 only.</b> Sending on any other network (ERC20, BEP20…) loses the money. Make sure the amount that <b>arrives</b> is exactly ${money(o.amount)}: some exchanges take their fee out of what you send, so add the fee on top. The exact cents are how we know it is you.</div>
       <div class="pay-wait"><span class="pay-dot"></span> Waiting for your payment… <b id="payLeft">${mm}:${ss}</b> left</div>
       <div class="pay-acts"><button type="button" class="rr-btn ghost" data-pclose="1">Close (we keep watching)</button></div>`;
   }
   m.innerHTML = `<div class="pay-box"><button type="button" class="pay-x" data-pclose="1" aria-label="Close">×</button>${body}</div>`;
+  payQr();
+}
+function payQr(){
+  const box = $('payQr'), addr = (BILL && BILL.address) || ''; if(!box || !addr) return;
+  const draw = () => { const b = $('payQr'); if(b && window.ttmQRsvg) b.innerHTML = window.ttmQRsvg(addr, 180); };
+  if(window.ttmQRsvg){ draw(); return; }
+  if(!window.__ttmQrLoading){ window.__ttmQrLoading = true; const sc = document.createElement('script'); sc.src = BASE + 'qr.js'; sc.onload = draw; sc.onerror = () => { window.__ttmQrLoading = false; }; document.head.appendChild(sc); }
+  else setTimeout(draw, 600);
 }
 async function payGo(){
   PAY.err = ''; const r = await api('/rest/v1/rpc/ttm_new_order', {method: 'POST', body: JSON.stringify(PAY.bundle ? {p_plan: PAY.plan, p_term: PAY.term, p_bundle: true} : {p_plan: PAY.plan, p_term: PAY.term})});
