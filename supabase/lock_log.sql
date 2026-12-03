@@ -29,3 +29,5 @@ begin
 end $$;
 revoke all on function public.ttm_lock_log(int) from public, anon;
 grant execute on function public.ttm_lock_log(int) to authenticated;
+
+notify pgrst, 'reload schema';

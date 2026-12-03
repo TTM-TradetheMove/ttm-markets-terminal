@@ -95,3 +95,6 @@ begin
 end $$;
 revoke all on function public.ttm_activate_order(uuid, text, text, numeric, timestamptz) from public, anon, authenticated;
 grant execute on function public.ttm_activate_order(uuid, text, text, numeric, timestamptz) to service_role;
+
+-- make the API see the new functions straight away
+notify pgrst, 'reload schema';
