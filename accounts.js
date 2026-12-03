@@ -590,7 +590,7 @@ function payPaint(){
   m.innerHTML = `<div class="pay-box"><button type="button" class="pay-x" data-pclose="1" aria-label="Close">×</button>${body}</div>`;
 }
 async function payGo(){
-  PAY.err = ''; const r = await api('/rest/v1/rpc/ttm_new_order', {method: 'POST', body: JSON.stringify({p_plan: PAY.plan, p_term: PAY.term, p_bundle: !!PAY.bundle})});
+  PAY.err = ''; const r = await api('/rest/v1/rpc/ttm_new_order', {method: 'POST', body: JSON.stringify(PAY.bundle ? {p_plan: PAY.plan, p_term: PAY.term, p_bundle: true} : {p_plan: PAY.plan, p_term: PAY.term})});
   if(r.ok && r.json && r.json.id) track('pay_order', PAY.plan + '|' + PAY.term + (PAY.bundle ? '|bundle' : ''), {amount: r.json.amount}); else track('pay_fail', PAY.plan + '|' + PAY.term);
   if(!r.ok || !r.json || !r.json.id){ PAY.err = r.json && r.json.message ? r.json.message : 'Could not start the payment. Run supabase/payments.sql first, or try again.'; payPaint(); return; }
   PAY.order = r.json; payPaint();
