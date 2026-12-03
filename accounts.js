@@ -279,6 +279,7 @@ document.addEventListener('click', async ev => {
   else if(t.id === 'rmPollBtn'){ pollForm(); }
   else if(t.id === 'rmPoAdd'){ const c = $('rmPopts'); if(c && c.children.length < 10){ const i = document.createElement('input'); i.placeholder = 'Option ' + (c.children.length + 1); i.maxLength = 100; i.autocomplete = 'off'; i.style.cssText = 'width:100%;box-sizing:border-box;margin-bottom:6px'; c.appendChild(i); } }
   else if(t.id === 'rmPoGo'){ await pollCreate(); }
+  else if(t.dataset && t.dataset.pwho){ await pollWho(t.dataset.pwho); RM.sig = ''; rmLoad(true); }
   else if(t.dataset && t.dataset.vote){ const t2 = t.closest('[data-vote]') || t, [mid, op] = t2.dataset.vote.split('|'), mine = (RM.votes[mid] || []).some(v => v.user_id === USER.id && v.opt === +op);
     if(mine) await api('/rest/v1/ttm_room_votes?msg_id=eq.' + mid + '&user_id=eq.' + USER.id + '&opt=eq.' + op, {method: 'DELETE'});
     else { const r = await api('/rest/v1/ttm_room_votes', {method: 'POST', headers: {Prefer: 'resolution=ignore-duplicates,return=minimal'}, body: JSON.stringify({msg_id: +mid, opt: +op})}); if(!r.ok){ const n = $('rmNote'); if(n) n.textContent = 'You cannot vote here (muted, or the polls step is missing).'; } }
@@ -1405,7 +1406,15 @@ function pollHtml(m){
   const p = m.poll || {}, opts = Array.isArray(p.opts) ? p.opts : [], vs = RM.votes[m.id] || [], voters = new Set(vs.map(v => v.user_id)).size, total = vs.length || 0;
   const mine = new Set(vs.filter(v => USER && v.user_id === USER.id).map(v => v.opt));
   return `<div class="rm-poll"><div class="rm-pq">📊 ${e(p.q || m.body || 'Poll')}</div><div class="rm-pm">${p.multi ? 'Pick one or more' : 'Pick one'} · ${voters} vote${voters === 1 ? '' : 'rs'}</div>` + opts.map((o, i) => { const c = vs.filter(v => v.opt === i).length, pc = total ? Math.round(c / total * 100) : 0;
-    return `<button class="rm-po${mine.has(i) ? ' me' : ''}" data-vote="${m.id}|${i}"><span class="rm-pb" style="width:${pc}%"></span><span class="rm-pt">${e(String(o))}</span><span class="rm-pn">${c ? pc + '% · ' + c : ''}</span></button>`; }).join('') + `</div>`;
+    return `<button class="rm-po${mine.has(i) ? ' me' : ''}" data-vote="${m.id}|${i}"><span class="rm-pb" style="width:${pc}%"></span><span class="rm-pt">${e(String(o))}</span><span class="rm-pn">${c ? pc + '% · ' + c : ''}</span></button>`; }).join('') + (PROF && PROF.is_admin ? `<button class="rr-btn ghost sm" data-pwho="${m.id}" style="margin-top:6px">${RM.pwho && RM.pwho[m.id] ? 'Hide who voted' : 'Who voted (admin)'}</button>${RM.pwho && RM.pwho[m.id] ? RM.pwho[m.id] : ''}` : '') + `</div>`;
+}
+async function pollWho(mid){
+  RM.pwho = RM.pwho || {}; if(RM.pwho[mid]){ delete RM.pwho[mid]; return; }
+  const m = (RM.rows || []).find(x => String(x.id) === String(mid)), opts = m && m.poll && Array.isArray(m.poll.opts) ? m.poll.opts : [];
+  const vr = await api('/rest/v1/ttm_room_votes?select=user_id,opt&msg_id=eq.' + mid + '&limit=2000'), vs = vr.ok && Array.isArray(vr.json) ? vr.json : [];
+  const ids = [...new Set(vs.map(v => v.user_id))], who = {};
+  if(ids.length){ const pr = await api('/rest/v1/ttm_profiles?select=id,email,tg_handle,plan&id=in.(' + ids.join(',') + ')'); (pr.ok && pr.json || []).forEach(x => { who[x.id] = (x.tg_handle ? '@' + String(x.tg_handle).replace(/^@/, '') + ' · ' : '') + (x.email || x.id) + ' (' + pname(x.plan) + ')'; }); }
+  RM.pwho[mid] = `<div class="calendar-note" style="margin-top:8px;text-align:left">${opts.map((o, i) => { const l = vs.filter(v => v.opt === i).map(v => e(who[v.user_id] || v.user_id)); return `<div style="margin:4px 0"><b>${e(String(o))}</b> (${l.length})${l.length ? '<br>' + l.join('<br>') : ''}</div>`; }).join('')}</div>`;
 }
 function gifPanel(){
   const box = $('rmGifBox'); if(!box) return; const key = CFG.giphy_key;
