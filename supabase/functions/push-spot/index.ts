@@ -24,12 +24,20 @@ const subsFor = async (ids: string | null) => ids === null ? await get("ttm_push
 // members who switched this kind of alert off in their settings
 const offFor = async (key: string) => new Set((await get(`ttm_prefs?select=user_id&prefs->>${key}=eq.false`)).map((x: any) => x.user_id));
 async function send(subs: any[], payload: object, key?: string) {
+  const before = subs.length;
   if (key) { const off = await offFor(key); subs = subs.filter((s: any) => !off.has(s.user_id)); }
-  const body = JSON.stringify(payload); let sent = 0;
+  const body = JSON.stringify(payload); let sent = 0, failed = 0, dead = 0;
   await Promise.all(subs.map(async (s: any) => {
     try { await webpush.sendNotification({endpoint: s.endpoint, keys: {p256dh: s.p256dh, auth: s.auth}}, body, {TTL: 3600, urgency: "high"}); sent++; }
-    catch (e: any) { if (e.statusCode === 404 || e.statusCode === 410) await rest("ttm_push_subs?endpoint=eq." + encodeURIComponent(s.endpoint), {method: "DELETE"}); }
+    catch (e: any) { if (e.statusCode === 404 || e.statusCode === 410) { dead++; await rest("ttm_push_subs?endpoint=eq." + encodeURIComponent(s.endpoint), {method: "DELETE"}); } else failed++; }
   }));
+  // alert log (Admin -> Insights): what went out and how many devices it reached. Never allowed to break a send.
+  if (before > 0) {
+    try {
+      const p: any = payload;
+      await rest("ttm_alert_log", {method: "POST", headers: {Prefer: "return=minimal"}, body: JSON.stringify({kind: key || String(p.tag || "").split("-")[0] || "other", title: String(p.title || "").slice(0, 120), devices: subs.length, sent, failed, dead, muted: before - subs.length})});
+    } catch (_) { /* log table not set up yet */ }
+  }
   return sent;
 }
 // same clock time in Sydney, a number of days later (so a weekly session stays at the same time across daylight saving)
@@ -292,6 +300,7 @@ const handler = async (req: Request): Promise<Response> => {
     return new Response("msg " + n);
   }
 
+  if (Math.floor(now / 60000) % 60 === 7) { try { await rest("ttm_alert_log?ts=lt." + new Date(now - 45 * 864e5).toISOString(), {method: "DELETE"}); } catch (_) { /* ignore */ } }
   try { await realizedAlert(now); } catch (e) { console.log("realized alert failed:", String(e)); }
   try { await cycleAlert(now); } catch (e) { console.log("cycle alert failed:", String(e)); }
   try { await briefAlert(now); } catch (e) { console.log("brief alert failed:", String(e)); }

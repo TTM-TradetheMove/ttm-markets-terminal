@@ -1082,6 +1082,17 @@ function lockCard(L){
     ${N.length ? `<p class="calendar-note" style="margin:10px 0 0"><b>Not signed in:</b> ${N.map(x => e(nm(x.area)) + ' ×' + x.tries).join(' · ')}</p>` : ''}`; })();
   return `<div class="rr-card" id="insLockCard"><h3>Locked areas: who tried what</h3>${body}</div>`;
 }
+function alertCard(A){
+  const t = d => d ? new Date(d).toLocaleString() : '–';
+  const body = !A ? '<p class="calendar-note">Loading…</p>' : A.err ? `<p class="calendar-note">${e(A.err)}</p>` : `<p class="calendar-note" style="margin:0 0 8px">Every phone alert TTM sends, and how many devices it reached. <b>Reached</b> = accepted by the phone's push service (it still depends on the phone being online, notifications allowed, and on iPhone the app added to the Home Screen). <b>Removed</b> = devices that were no longer registered and have been cleaned out. <b>Alerts off</b> = devices skipped because the member switched that alert off. Kept for 45 days.</p><div class="rr-wrap"><table class="rr-tbl"><thead><tr><th>When</th><th>Type</th><th>Alert</th><th>Aimed at</th><th>Reached</th><th>Failed</th><th>Removed</th><th>Alerts off</th></tr></thead><tbody>${A.rows.map(x => `<tr><td>${e(t(x.ts))}</td><td>${e(x.kind || '')}</td><td>${e(x.title || '')}</td><td data-l="Aimed at">${x.devices}</td><td data-l="Reached">${x.sent}</td><td data-l="Failed">${x.failed || '–'}</td><td data-l="Removed">${x.dead || '–'}</td><td data-l="Alerts off">${x.muted || '–'}</td></tr>`).join('') || '<tr><td colspan="8" style="color:var(--mute)">No alerts logged yet.</td></tr>'}</tbody></table></div>`;
+  return `<div class="rr-card" id="insAlertCard"><h3>Phone alerts sent</h3>${body}</div>`;
+}
+async function insAlertLoad(){
+  try{ const r = await api('/rest/v1/ttm_alert_log?select=*&order=ts.desc&limit=80');
+    INS.alog = r.ok && Array.isArray(r.json) ? {rows: r.json} : {err: 'Run supabase/alert_log.sql once in Supabase, and update the push function, to switch this on.'};
+  }catch(x){ INS.alog = {err: 'Could not load.'}; }
+  const c = $('insAlertCard'); if(c) c.outerHTML = alertCard(INS.alog);
+}
 async function insLockLoad(){
   try{ const r = await api('/rest/v1/rpc/ttm_lock_log', {method: 'POST', body: JSON.stringify({p_days: INS.days === 'all' ? null : +INS.days})});
     INS.lock = r.ok && r.json && r.json.areas ? r.json : {err: (r.json && r.json.message) || 'Run supabase/lock_log.sql once in Supabase to switch this on.'};
@@ -1109,6 +1120,7 @@ function uInsRender(D){
   const f = c.funnel || {}, ft = (l, v, s) => `<div><small>${l}</small><strong>${v}</strong>${s ? `<br><span class="ins-sub">${s}</span>` : ''}</div>`;
   h += `<div class="rr-card"><h3>Sign-up funnel (people)</h3><div class="rr-out c5">${ft('Visited', f.visitors || 0)}${ft('Saw a locked item', f.lock_seen || 0, uPct(f.lock_seen, f.visitors) + '% of visitors')}${ft('Opened sign-in', f.auth_open || 0, uPct(f.auth_open, f.visitors) + '%')}${ft('Asked for a link', f.auth_sent || 0, uPct(f.auth_sent, f.auth_open) + '% of those')}${ft('Signed in', f.auth_ok || 0, uPct(f.auth_ok, f.auth_sent) + '% of those')}</div></div>`;
   h += lockCard(INS.lock);
+  h += alertCard(INS.alog);
   h += `<div class="rr-card"><h3>Signed-in members</h3>${(c.members || []).length ? `<div class="rr-wrap"><table class="rr-tbl"><thead><tr><th>Member</th><th>Plan</th><th>Visits</th><th>Actions</th><th>Favourite section</th><th>Last seen</th><th>Last login</th></tr></thead><tbody>${c.members.map(m => `<tr><td>${e(m.email)}</td><td data-l="Plan">${e(pname(m.plan))}</td><td data-l="Visits">${m.sessions}</td><td data-l="Actions">${m.events}</td><td data-l="Favourite">${m.top ? uLabel(m.top) : '—'}</td><td data-l="Last seen">${new Date(m.last).toLocaleString()}</td><td data-l="Last login">${m.last_login ? new Date(m.last_login).toLocaleString() : '—'}</td></tr>`).join('')}</tbody></table></div>` : '<p class="calendar-note" style="margin:0">No signed-in activity in this range.</p>'}</div>`;
   if((c.errors || []).length) h += rrow('Page errors (things to fix)', c.errors, 'n', null, null);
   h += '<div class="rr-acts"><a class="rr-btn ghost sm" href="#admin" id="insBack2" style="text-decoration:none">← Back</a></div>';
@@ -1139,7 +1151,7 @@ async function insUi(force){
   root.innerHTML = head + '<p class="calendar-note">Loading…</p>'; INS.busy = true;
   let tz = 'UTC'; try{ tz = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'; }catch(err){}
   try{ const r = await api('/rest/v1/rpc/ttm_usage_report', {method: 'POST', body: JSON.stringify({p_days: INS.days === 'all' ? null : +INS.days, p_tz: tz})});
-    if(r.ok && r.json && r.json.cur){ INS.data = r.json; INS.head = head; root.dataset.ready = '1'; INS.lock = null; root.innerHTML = head + uInsRender(r.json) + '<div id="insPane"></div>'; insLockLoad(); }
+    if(r.ok && r.json && r.json.cur){ INS.data = r.json; INS.head = head; root.dataset.ready = '1'; INS.lock = null; INS.alog = null; root.innerHTML = head + uInsRender(r.json) + '<div id="insPane"></div>'; insLockLoad(); insAlertLoad(); }
     else root.innerHTML = head + `<div class="rr-warn y">Usage data is not set up yet (or this account is not an admin). In Supabase open SQL Editor, run supabase/usage.sql from the repo, then press Refresh.${r.json && r.json.message ? ' (' + e(r.json.message) + ')' : ''}</div>`;
   }catch(err){ root.innerHTML = head + '<div class="rr-warn y">Could not load usage data.</div>'; }
   INS.busy = false;
