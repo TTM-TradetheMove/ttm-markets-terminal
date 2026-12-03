@@ -82,6 +82,7 @@ const VISITS = (() => { try{ return +localStorage.getItem('ttm_visits_v1') || 1;
 const DEV = (() => { const w = Math.min(screen.width || 1024, window.innerWidth || 1024); return w < 700 ? 'mobile' : w < 1100 ? 'tablet' : 'desktop'; })();
 function track(ev, tg, p){
   if(!on() || trkOff()) return;
+  if(ev === 'lock' || ev === 'lock_click') p = Object.assign({plan: PROF ? (PROF.plan || 'free') : (USER ? '?' : 'anon')}, p || {});
   TRK.q.push({vid: VID, sid: SID, uid: USER ? USER.id : null, pg: TERM, ev, tg: tg == null ? null : String(tg).slice(0, 110), dv: DEV, p: p || {}});
   if(TRK.q.length > 300) TRK.q.shift();
 }
@@ -163,7 +164,7 @@ function can(key){
   if(PROF && PROF.team && a.indexOf('team') >= 0) return true;
   return a.indexOf(plan) >= 0 || a.indexOf('free') >= 0;
 }
-const buyBtn = key => { if(!USER && key === 'c:ttmcharts') return '<button class="ttm-btn" id="lockSignIn">Sign in to get TTM LENS</button> '; if(!USER || !BILL) return ''; const p = key === 'c:ttmcharts' ? 'lens' : (needText(key).split(' or ')[0] === 'Premium' ? 'premium' : 'pro'); return `<button class="ttm-btn" id="lockBuy" data-p="${p}">${p === 'lens' ? 'Get TTM LENS' : 'Upgrade to ' + (p === 'pro' ? 'Pro' : 'Premium')}</button> `; };
+const buyBtn = key => { if(!USER && key === 'c:ttmcharts') return '<button class="ttm-btn" id="lockSignIn" data-k="' + key + '">Sign in to get TTM LENS</button> '; if(!USER || !BILL) return ''; const p = key === 'c:ttmcharts' ? 'lens' : (needText(key).split(' or ')[0] === 'Premium' ? 'premium' : 'pro'); return `<button class="ttm-btn" id="lockBuy" data-k="${key}" data-p="${p}">${p === 'lens' ? 'Get TTM LENS' : 'Upgrade to ' + (p === 'pro' ? 'Pro' : 'Premium')}</button> `; };
 const needText = key => { const a = (SET.access[key] || []).filter(x => x === 'free' || x === 'premium'); const l = a.length ? a.map(pname) : []; return (l.length ? l.join(' or ') + ' or ' : '') + 'Pro'; };
 function upsell(key){
   track('lock', TERM + '|feat:' + key);
@@ -224,13 +225,14 @@ document.addEventListener('click', ev => { const a = ev.target && ev.target.clos
 function signInForm(){ return on() ? `<label for="authEmail"><small>Email</small></label><input id="authEmail" type="email" autocomplete="email" placeholder="you@example.com"><label for="authTg" style="display:block;margin-top:10px"><small>X (Twitter) name, shown as your name in the terminal. No X? Leave it blank and we create one for you.</small></label><input id="authTg" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="@yourXname"><label for="authRef" style="display:block;margin-top:10px"><small>Referral code (optional)</small></label><input id="authRef" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="e.g. K7M2QXB" value="${e(refStored())}"><small id="authRefNote" style="display:block;color:var(--mute);margin-top:3px">${refStored() ? 'Filled in from an invite link opened on this device. <a href="#" id="authRefClear" style="color:var(--gold2)">Clear it</a>' : ''}</small><label for="authPw" style="display:block;margin-top:10px"><small>Password (8 or more characters)</small></label><input id="authPw" type="password" autocomplete="current-password" placeholder="Password"><div class="row"><button class="ttm-btn" id="authPwIn">Sign in</button><button class="ttm-btn ghost" id="authPwUp">Create account</button><button class="ttm-btn ghost" id="authClose">Cancel</button></div><div class="row"><button class="ttm-btn ghost" id="authSend">Email me a sign-in link instead</button><button class="ttm-btn ghost" id="authForgot">Forgot password</button></div><p id="authNote" style="margin:12px 0 0"><small>Creating an account is free. Tip: on a phone Home Screen app, use your password.</small></p>` : '<p>Accounts are coming soon. The terminal stays free and open in the meantime.</p><div class="row"><button class="ttm-btn ghost" id="authClose">Close</button></div>'; }
 function openAuth(html){ track('auth_open', TERM); $('authBody').innerHTML = '<h3>TTM account</h3>' + (html || signInForm()); modal.classList.add('open'); }
 const closeAuth = () => modal.classList.remove('open');
+function lockClick(btn, t){ try{ const k = t && t.dataset && t.dataset.k; track('lock_click', TERM + '|' + (k ? 'feat:' + k : (TRK.sec || 'menu')), {btn, need: (t && t.dataset && t.dataset.p) || undefined}); }catch(x){} }
 document.addEventListener('click', async ev => {
   const t = ev.target; if(!t || !t.id && !t.closest) return;
   if(t.id === 'acctBtn'){ if(!USER) openAuth(); else if(TERM === 'home'){ const a = $('account'); if(a) a.scrollIntoView({behavior: 'smooth'}); } else location.href = BASE + 'index.html#account'; }
-  else if(t.id === 'lockBuy'){ closeAuth(); payOpen(t.dataset.p || 'premium'); }
-  else if(t.id === 'lockDm'){ closeAuth(); const cb = $('ttmChatBtn'); if(cb) cb.click(); }
+  else if(t.id === 'lockBuy'){ lockClick('upgrade', t); closeAuth(); payOpen(t.dataset.p || 'premium'); }
+  else if(t.id === 'lockDm'){ lockClick('dm', t); closeAuth(); const cb = $('ttmChatBtn'); if(cb) cb.click(); }
   else if(t.id === 'authClose' || t === modal) closeAuth();
-  else if(t.id === 'memSignIn' || t.id === 'lockSignIn' || t.id === 'wallSignIn') openAuth();
+  else if(t.id === 'memSignIn' || t.id === 'lockSignIn' || t.id === 'wallSignIn'){ if(t.id !== 'memSignIn') lockClick('signin', t); openAuth(); }
   else if(t.id === 'ttmChatBtn' || t.closest && t.closest('#ttmChatBtn')){ chatToggle(!CH.open); }
   else if(t.id === 'chX'){ chatToggle(false); }
   else if(t.id === 'chBack'){ if(CH.pick && !CH.sel){ CH.pick = false; CH.q = ''; } CH.sel = null; chatPaint(); }
@@ -1050,6 +1052,22 @@ function uScore(D){
     return {tg, name: uShort(x[1]), views, people, mem: +r.members || 0, avg: r.avg_s, pv, v}; }).sort((a, b) => b.people - a.people || b.views - a.views);
   return `<div class="rr-wrap"><table class="rr-tbl ins-cards"><thead><tr><th>Section or tool</th><th>Members</th><th>Devices</th><th>% of visitors</th><th>Views</th><th>Avg time</th><th>vs before</th><th>Verdict</th></tr></thead><tbody>${rows.map(r => `<tr class="ins-row" data-dev="view" data-dtg="${e(r.tg)}"><td>${e(r.name)}</td><td data-l="Members">${r.mem}</td><td data-l="Devices">${r.people}</td><td data-l="Of visitors">${uPct(r.people, V)}%</td><td data-l="Views">${r.views}</td><td data-l="Avg time">${r.avg != null ? uDur(+r.avg) : '—'}</td><td data-l="Trend">${uChg(r.views, r.pv, prevOn)}</td><td><span class="ins-tag ${r.v[1]}">${r.v[0]}</span></td></tr>`).join('')}</tbody></table></div>`;
 }
+function lockCard(L){
+  const body = !L ? '<p class="calendar-note">Loading…</p>' : L.err ? `<p class="calendar-note">${e(L.err)}</p>` : (() => {
+    const nm = tg => { const m = String(tg || '').match(/^feat:(.+)$/); if(m){ const c = CAT.find(x => x[0] === m[1]); return c ? uShort(c[1]) : m[1]; } try{ return uLabel((String(tg).indexOf('|') < 0 ? 'crypto|' : '') + tg); }catch(x){ return tg; } };
+    const A = L.areas || [], W = L.who || [], N = L.anon || [], t = d => d ? new Date(d).toLocaleString() : '–';
+    return `<p class="calendar-note" style="margin:0 0 8px">Every time someone opened a locked section or tapped a locked feature, and whether they then pressed Upgrade. Signed-in members are named; visitors not signed in are grouped.</p>
+    <div class="rr-wrap"><table class="rr-tbl"><thead><tr><th>Locked area</th><th>Tries</th><th>People</th><th>Members</th><th>Pressed Upgrade</th><th>Last</th></tr></thead><tbody>${A.map(a => `<tr><td>${e(nm(a.area))}</td><td data-l="Tries">${a.tries}</td><td data-l="People">${a.people}</td><td data-l="Members">${a.members}</td><td data-l="Upgrade">${a.upgrade_clicks}</td><td>${e(t(a.last))}</td></tr>`).join('') || '<tr><td colspan="6" style="color:var(--mute)">No locked areas tried in this period.</td></tr>'}</tbody></table></div>
+    <h4 style="margin:14px 0 6px">Who (members)</h4><div class="rr-wrap"><table class="rr-tbl"><thead><tr><th>Member</th><th>Plan then</th><th>Locked area</th><th>Tries</th><th>Upgrade</th><th>Sign-in</th><th>Message</th><th>Last</th></tr></thead><tbody>${W.map(x => `<tr><td>${e((x.tg_handle ? '@' + String(x.tg_handle).replace(/^@/, '') + ' · ' : '') + x.who)}</td><td data-l="Plan">${e(pname(x.plan))}</td><td>${e(nm(x.area))}</td><td data-l="Tries">${x.tries}</td><td data-l="Upgrade">${x.upgrade_clicks || '–'}</td><td data-l="Sign-in">${x.signin_clicks || '–'}</td><td data-l="Message">${x.dm_clicks || '–'}</td><td>${e(t(x.last))}</td></tr>`).join('') || '<tr><td colspan="8" style="color:var(--mute)">No signed-in members yet.</td></tr>'}</tbody></table></div>
+    ${N.length ? `<p class="calendar-note" style="margin:10px 0 0"><b>Not signed in:</b> ${N.map(x => e(nm(x.area)) + ' ×' + x.tries).join(' · ')}</p>` : ''}`; })();
+  return `<div class="rr-card" id="insLockCard"><h3>Locked areas: who tried what</h3>${body}</div>`;
+}
+async function insLockLoad(){
+  try{ const r = await api('/rest/v1/rpc/ttm_lock_log', {method: 'POST', body: JSON.stringify({p_days: INS.days === 'all' ? null : +INS.days})});
+    INS.lock = r.ok && r.json && r.json.areas ? r.json : {err: (r.json && r.json.message) || 'Run supabase/lock_log.sql once in Supabase to switch this on.'};
+  }catch(x){ INS.lock = {err: 'Could not load.'}; }
+  const c = $('insLockCard'); if(c) c.outerHTML = lockCard(INS.lock);
+}
 function uInsRender(D){
   const c = D.cur, p = D.prev, prevOn = !!p, k = c.kpi || {}, pk = p ? p.kpi || {} : {}, V = k.visitors || 0;
   const tile = (l, v, pv, tip) => `<div><small>${l}</small><strong>${v}</strong>${prevOn ? `<br>${uChg(typeof v === 'string' ? parseFloat(v) : v, pv, true)}` : ''}</div>`;
@@ -1070,6 +1088,7 @@ function uInsRender(D){
   h += `<div class="rr-card"><h3>When people visit (your time zone)</h3>${uHours(c.hours || [])}</div>`;
   const f = c.funnel || {}, ft = (l, v, s) => `<div><small>${l}</small><strong>${v}</strong>${s ? `<br><span class="ins-sub">${s}</span>` : ''}</div>`;
   h += `<div class="rr-card"><h3>Sign-up funnel (people)</h3><div class="rr-out c5">${ft('Visited', f.visitors || 0)}${ft('Saw a locked item', f.lock_seen || 0, uPct(f.lock_seen, f.visitors) + '% of visitors')}${ft('Opened sign-in', f.auth_open || 0, uPct(f.auth_open, f.visitors) + '%')}${ft('Asked for a link', f.auth_sent || 0, uPct(f.auth_sent, f.auth_open) + '% of those')}${ft('Signed in', f.auth_ok || 0, uPct(f.auth_ok, f.auth_sent) + '% of those')}</div></div>`;
+  h += lockCard(INS.lock);
   h += `<div class="rr-card"><h3>Signed-in members</h3>${(c.members || []).length ? `<div class="rr-wrap"><table class="rr-tbl"><thead><tr><th>Member</th><th>Plan</th><th>Visits</th><th>Actions</th><th>Favourite section</th><th>Last seen</th><th>Last login</th></tr></thead><tbody>${c.members.map(m => `<tr><td>${e(m.email)}</td><td data-l="Plan">${e(pname(m.plan))}</td><td data-l="Visits">${m.sessions}</td><td data-l="Actions">${m.events}</td><td data-l="Favourite">${m.top ? uLabel(m.top) : '—'}</td><td data-l="Last seen">${new Date(m.last).toLocaleString()}</td><td data-l="Last login">${m.last_login ? new Date(m.last_login).toLocaleString() : '—'}</td></tr>`).join('')}</tbody></table></div>` : '<p class="calendar-note" style="margin:0">No signed-in activity in this range.</p>'}</div>`;
   if((c.errors || []).length) h += rrow('Page errors (things to fix)', c.errors, 'n', null, null);
   h += '<div class="rr-acts"><a class="rr-btn ghost sm" href="#admin" id="insBack2" style="text-decoration:none">← Back</a></div>';
@@ -1100,7 +1119,7 @@ async function insUi(force){
   root.innerHTML = head + '<p class="calendar-note">Loading…</p>'; INS.busy = true;
   let tz = 'UTC'; try{ tz = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'; }catch(err){}
   try{ const r = await api('/rest/v1/rpc/ttm_usage_report', {method: 'POST', body: JSON.stringify({p_days: INS.days === 'all' ? null : +INS.days, p_tz: tz})});
-    if(r.ok && r.json && r.json.cur){ INS.data = r.json; INS.head = head; root.dataset.ready = '1'; root.innerHTML = head + uInsRender(r.json) + '<div id="insPane"></div>'; }
+    if(r.ok && r.json && r.json.cur){ INS.data = r.json; INS.head = head; root.dataset.ready = '1'; INS.lock = null; root.innerHTML = head + uInsRender(r.json) + '<div id="insPane"></div>'; insLockLoad(); }
     else root.innerHTML = head + `<div class="rr-warn y">Usage data is not set up yet (or this account is not an admin). In Supabase open SQL Editor, run supabase/usage.sql from the repo, then press Refresh.${r.json && r.json.message ? ' (' + e(r.json.message) + ')' : ''}</div>`;
   }catch(err){ root.innerHTML = head + '<div class="rr-warn y">Could not load usage data.</div>'; }
   INS.busy = false;
