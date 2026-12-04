@@ -145,7 +145,7 @@ const rsicCalc = (r: any): any => {
 };
 // RSIC>>
 
-// TTM Calls bot: paper trading only (no exchange keys, no real orders). Runs every 5 minutes (see supabase/calls_bot.sql).
+// TTM Calls bot: paper trading (no exchange keys). Optional DRY-RUN BTCC order log (live_mode = 'dry', see calls_bot_live.sql): writes the orders it WOULD send, sends nothing. Runs every 5 minutes (see supabase/calls_bot.sql).
 // Rule = the "TTM Mid-Low TF Calls" indicator on the 4h chart: Bollinger (20, 2) re-entry = call, entry at the next 4h open, stop 3x ATR,
 // targets 1x / 1.5x / 2.5x ATR close 40 / 30 / 30 %, stop moves to entry after TP1, closed after 48 candles. Stop is checked first inside a candle.
 // Open trades are watched on 15 minute candles. Secrets: ENGINE_KEY, and VAPID_PUBLIC / VAPID_PRIVATE / VAPID_SUBJECT for phone alerts (same ones engine-tick uses). Keep Verify JWT OFF.
@@ -201,7 +201,27 @@ Deno.serve(async (req) => {
   if (!cfg.enabled) return out({ok: true, skipped: "bot is switched off"});
   const now = Date.now(), fee = num(cfg.fee_pct) / 100, log: string[] = []; let err = "", changed = false;
   const start = num(cfg.start_balance), risk = num(cfg.risk_pct) / 100, maxLev = num(cfg.max_lev), dir = String(cfg.direction || "both");
-  const ev = async (p: any, kind: string, price: number, pnl: number | null, note: string) => { await rest("ttm_cbot_events", {method: "POST", headers: {Prefer: "return=minimal"}, body: JSON.stringify({pos_id: p.id ?? null, pair: p.pair, side: p.side, kind, price, pnl, note})}); changed = true; };
+  const liveMode = String(cfg.live_mode || "off"), livePairs: string[] = cfg.live_pairs || [], scale = num(cfg.live_scale_pct || 10) / 100;
+  let liveBlock = cfg.live_halt ? "Live trading is halted (" + (cfg.live_halt_reason || "switched off by you") + ")" : "";
+  // DRY RUN: write down the order that would go to BTCC. Never contacts BTCC. 'live' is refused until the BTCC adapter exists.
+  const intent = async (p: any, kind: string, price: number) => {
+    if (liveMode === "off") return;
+    const map: Record<string, [string, number | null]> = {entry: ["entry", 100], tp1: ["tp1", 40], tp2: ["tp2", 30], tp3: ["tp3", 30], sl: ["close", null], be: ["close", null], timeout: ["close", null]};
+    const m = map[kind]; if (!m) return;
+    let status = "dry", note = "";
+    if (!livePairs.includes(p.pair)) { status = "blocked"; note = name(p.pair) + " is not on the live list"; }
+    else if (liveBlock) { status = "blocked"; note = liveBlock; }
+    else if (kind === "entry") {
+      const openLive = (await get("ttm_cbot_orders?select=pos_id&action=eq.entry&status=eq.dry")).length - (await get("ttm_cbot_orders?select=pos_id&action=eq.close&status=eq.dry")).length;
+      if (openLive >= num(cfg.live_max_open)) { status = "blocked"; note = "Live max open trades reached (" + cfg.live_max_open + ")"; }
+    }
+    const notional = num(p.notional) * scale;
+    const text = kind === "entry" ? `${String(p.side).toUpperCase()} ${name(p.pair)} market, size $${notional.toFixed(2)}, stop ${px(num(p.sl0 ?? p.sl))}, TP1 ${px(num(p.tp1))} / TP2 ${px(num(p.tp2))} / TP3 ${px(num(p.tp3))}`
+      : kind.startsWith("tp") ? `Take ${m[1]}% of ${name(p.pair)} ${p.side} at ${px(price)}${kind === "tp1" ? ", then move the stop to entry " + px(num(p.entry)) : ""}`
+      : `Close the rest of ${name(p.pair)} ${p.side} at about ${px(price)} (${kind === "sl" ? "stop" : kind === "be" ? "stopped at entry" : "48 candle timeout"})`;
+    await rest("ttm_cbot_orders", {method: "POST", headers: {Prefer: "return=minimal"}, body: JSON.stringify({pos_id: p.id ?? null, pair: p.pair, side: p.side, action: m[0], qty_pct: m[1], price, notional, sl: kind === "entry" ? num(p.sl0 ?? p.sl) : kind === "tp1" ? num(p.entry) : null, mode: liveMode, status, note: (status === "dry" ? "WOULD SEND: " : "NOT SENT: ") + (note ? note + ". " : "") + text})});
+  };
+  const ev = async (p: any, kind: string, price: number, pnl: number | null, note: string) => { await rest("ttm_cbot_events", {method: "POST", headers: {Prefer: "return=minimal"}, body: JSON.stringify({pos_id: p.id ?? null, pair: p.pair, side: p.side, kind, price, pnl, note})}); changed = true; try { await intent(p, kind, price); } catch (_e) { /* the order log never stops the paper bot */ } };
   try {
     const open: any[] = (await get("ttm_cbot_positions?select=*&status=eq.open&order=id.asc")).map((x: any) => ({...x, entry: num(x.entry), sl: num(x.sl), sl0: num(x.sl0), atr: num(x.atr), tp1: num(x.tp1), tp2: num(x.tp2), tp3: num(x.tp3), rem: num(x.rem), notional: num(x.notional), realised: num(x.realised), hits: num(x.hits), bar_t: num(x.bar_t), last_t: num(x.last_t)}));
     const pairs = [...new Set([...(cfg.pairs || []), ...open.map((p) => p.pair)])];
@@ -242,6 +262,13 @@ Deno.serve(async (req) => {
     // 2) new calls on the latest CLOSED 4h candle
     const closedPnl = (await get("ttm_cbot_positions?select=pnl&status=eq.closed")).reduce((t: number, x: any) => t + num(x.pnl || 0), 0);
     let bal = start + closedPnl + still.reduce((t, p) => t + p.realised, 0), margins = still.reduce((t, p) => t + num(p.margin), 0);
+    if (liveMode !== "off" && !liveBlock) {   // daily loss limit: paper trades closed since 00:00 UTC lose too much -> halt live orders until you switch them back on
+      const dayStart = new Date(new Date().toISOString().slice(0, 10) + "T00:00:00Z").toISOString();
+      const todayPnl = (await get("ttm_cbot_positions?select=pnl&status=eq.closed&closed_at=gte." + dayStart)).reduce((t: number, x: any) => t + num(x.pnl || 0), 0);
+      if (todayPnl < -start * num(cfg.live_daily_loss_pct) / 100) {
+        liveBlock = "daily loss limit reached"; await rest("ttm_cbot_config?id=eq.1", {method: "PATCH", headers: {Prefer: "return=minimal"}, body: JSON.stringify({live_halt: true, live_halt_reason: "daily loss limit reached " + new Date().toISOString().slice(0, 16)})});
+        await alertTg("\u26D4 Live trading halted", "Daily loss limit reached. Dry-run/live orders are blocked until you switch them back on."); }
+    }
     for (const pair of (cfg.pairs || [])) {
       const cs = c4[pair]; if (!cs || cs.length < 60) continue;
       const forming = cs[cs.length - 1].t + H4 > now, closedC = forming ? cs.slice(0, -1) : cs, n = closedC.length, i = n - 1, cur = forming ? cs[cs.length - 1] : null;
