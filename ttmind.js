@@ -682,4 +682,5 @@ function ltCalc(r, strat, tf){ const P = LTB[strat + '|' + tf], n = r.length; if
       rows.push([['Backtest (' + P.n + ' trades out of sample): avg ' + (P.r >= 0 ? '+' : '') + P.r + 'R, profit factor ' + (P.pf == null ? '-' : P.pf) + ' = ' + P.v.toLowerCase() + '. Owner only, not a proven edge.', '#dba118']]);
       return {pos: 'bl', title: nm, rows}; }}); }));
 
+L.forEach(x => { if(x.id === 'bbfade' || x.id.indexOf('lt_') === 0) x.sec = 1; });   /* shown together in their own menu section */
 })();
