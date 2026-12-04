@@ -97,7 +97,7 @@ do $do$
 declare k text;
 begin
   select substring(command from '"x-engine-key"\s*:\s*"([^"]+)"') into k from cron.job where jobname in ('ttm-engine-tick', 'ttm-lens-alerts', 'lens-alerts', 'ttm-cbot-tick') and command like '%x-engine-key%' limit 1;
-  if k is null or k = 'PASTE_ENGINE_KEY' then raise exception 'no engine schedule found: replace PASTE_ENGINE_KEY in the manual block below and run that instead'; end if;
+  if k is null or k = 'PASTE_ENGINE_KEY' then raise notice 'no engine schedule found, so the hourly schedule was skipped. Tables are set up. Use the manual block below for the schedule.'; return; end if;
   begin perform cron.unschedule('ttm-holds-watch'); exception when others then null; end;
   perform cron.schedule('ttm-holds-watch', '7 * * * *', format($c$ select net.http_post(url := 'https://zqolxnufjsseylzgfztz.supabase.co/functions/v1/holds-watch', headers := jsonb_build_object('Content-Type', 'application/json', 'x-engine-key', %L), body := '{}'::jsonb) $c$, k));
 end $do$;
