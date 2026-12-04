@@ -594,7 +594,7 @@ function syncCur(){ const b = $('tcCur'); if(!b) return; b.style.display = S && 
 
 // LT Call panel (admin only): load a buy (single, or a ladder of limit buys between a high and a low), stop, targets and position size.
 // The levels draw on the chart as you type (the "ltprev" indicator in ttmind.js). "Add" posts the call to TTM Holds and alerts everyone with Holds access.
-const ltClose = () => { const e = $('tcLt'); if(e) e.remove(); window.ttmLtPrev = null; try{ paint(); }catch(e2){} };
+const ltClose = () => { const e = $('tcLt'); if(e) e.remove(); window.ttmLtPrev = null; try{ window.dispatchEvent(new Event('resize')); paint(); }catch(e2){} };
 async function ltCall(){ if(!S || !S.sym) return; if($('tcLt')){ ltClose(); return; }
   const ex = S.ex || '', sym = String(S.sym).toUpperCase(), last = S.data && S.data.length ? +S.data[S.data.length - 1].c : 0; let src = 'bybit', feed = sym, cls = 'Crypto';
   if(ex === 'stocks_us' || ex === 'stocks_au'){ src = 'yahoo'; cls = 'Stocks'; feed = ex === 'stocks_au' && sym.indexOf('.') < 0 ? sym + '.AX' : sym; } else if(/^binance/.test(ex)) src = 'binance';
@@ -608,7 +608,7 @@ async function ltCall(){ if(!S || !S.sym) return; if($('tcLt')){ ltClose(); retu
     return {R, tot, units, inv, avg, sl, tps, risk: sl > 0 && units > 0 ? units * (avg - sl) : null, gain: tps.map(t => t > 0 && units > 0 ? units * (t - avg) : null)}; };
   const preview = () => { const k = calc(); window.ttmLtPrev = {sym, hi: +ST.hi, lo: +ST.lo, rungs: k.R, avg: k.R.length > 1 ? k.avg : 0, sl: k.sl, tp: k.tps}; try{ paint(); }catch(e){} return k; };
   const root = $('ttc'); if(!root) return; const el = document.createElement('div'); el.id = 'tcLt';
-  el.style.cssText = 'position:absolute;z-index:7;top:64px;right:10px;width:316px;max-width:calc(100% - 20px);max-height:calc(100% - 80px);overflow:auto;background:#16161b;border:1px solid #dba118;border-radius:12px;padding:12px;box-shadow:0 10px 40px rgba(0,0,0,.65);font:12.5px system-ui,sans-serif;color:#e6e6ea';
+  const dock = $('tcCw') && window.innerWidth > 760; el.style.cssText = (dock ? 'flex:none;width:300px;box-sizing:border-box;height:100%;overflow:auto;border-left:1px solid #dba118;border-radius:0;' : 'position:absolute;z-index:7;top:64px;right:10px;width:316px;max-width:calc(100% - 20px);max-height:calc(100% - 80px);overflow:auto;border:1px solid #dba118;border-radius:12px;box-shadow:0 10px 40px rgba(0,0,0,.65);') + 'background:#16161b;padding:12px;font:12.5px system-ui,sans-serif;color:#e6e6ea';
   const inp = (id, v, ph, w) => `<input id="${id}" value="${v}" placeholder="${ph || ''}" inputmode="decimal" style="width:${w || '100%'};box-sizing:border-box;background:#101014;border:1px solid #33333b;color:#e6e6ea;border-radius:7px;padding:6px 7px;font:inherit">`;
   const lab = (t, h) => `<label style="display:flex;flex-direction:column;gap:3px;font-size:11px;color:#9a9aa5">${t}${h}</label>`;
   el.innerHTML = `<div style="display:flex;align-items:center;gap:8px;margin-bottom:8px"><b style="font-size:14px;color:#dba118">📌 LT Call · ${esc(tick)}</b><span style="flex:1"></span><button type="button" id="ltX" title="Close" style="background:none;border:0;color:#9a9aa5;font-size:18px;cursor:pointer">×</button></div>
@@ -618,7 +618,7 @@ async function ltCall(){ if(!S || !S.sym) return; if($('tcLt')){ ltClose(); retu
   <label style="display:flex;flex-direction:column;gap:3px;font-size:11px;color:#9a9aa5;margin-top:8px">Short thesis (shows on the card and in the alert)<textarea id="ltTh" maxlength="300" style="min-height:54px;background:#101014;border:1px solid #33333b;color:#e6e6ea;border-radius:7px;padding:6px 7px;font:inherit;resize:vertical"></textarea></label>
   <div id="ltMsg" style="margin-top:6px;font-size:11.5px;color:#e8b038;min-height:14px"></div>
   <div style="display:flex;gap:8px;margin-top:6px"><button type="button" id="ltAdd" style="flex:1;background:linear-gradient(#f0c24a,#d9a021);color:#111;border:0;border-radius:9px;padding:9px;font-weight:800;cursor:pointer">Add to LT Calls</button><button type="button" id="ltReset" style="background:#1f1f25;color:#cfcfd6;border:1px solid #33333b;border-radius:9px;padding:9px;cursor:pointer">Reset split</button></div>`;
-  root.appendChild(el); const q2 = id => el.querySelector('#' + id);
+  if(dock) $('tcCw').after(el); else root.appendChild(el); try{ window.dispatchEvent(new Event('resize')); }catch(e){} const q2 = id => el.querySelector('#' + id);
   const sum = k => { const row = (a, b, c) => `<div style="display:flex;justify-content:space-between;gap:8px"><span style="color:#9a9aa5">${a}</span><span>${b}${c ? ' <span style="color:#9a9aa5">' + c + '</span>' : ''}</span></div>`; let h = '';
     if(k.R.length){ h += row('Average entry', '<b style="color:#e8b038">' + pf(k.avg) + '</b>', k.R.length > 1 ? 'across ' + k.R.length + ' buys' : ''); h += row('Invested if all fill', money(k.inv)); }
     if(Math.abs(k.tot - 100) > 0.05) h += '<div style="color:#ff6b61">Split adds up to ' + k.tot.toFixed(1) + '%, it should be 100%.</div>';
@@ -639,12 +639,14 @@ async function ltCall(){ if(!S || !S.sym) return; if($('tcLt')){ ltClose(); retu
     const wu = 'Entry ladder (position ' + money(k.inv) + '):\n' + k.R.map((r, i) => (i + 1) + ') ' + pf(r.p) + ' · ' + r.pct + '% · ' + money(r.usd)).join('\n') + '\nAverage entry ' + pf(k.avg) + (k.sl > 0 ? '. Stop ' + pf(k.sl) + (k.risk != null ? ' (loss ' + money(k.risk) + ' if stopped out)' : '') : '') + '.';
     const base = {sym: tick, name: nm, asset_class: cls, src, feed_sym: feed, status: stat, horizon: q2('ltHz').value.trim(), thesis: th, writeup: wu, called_px: last > 0 ? rd(last) : null, zone_lo: rd(one ? lo * 0.99 : lo), zone_hi: rd(hi), invalid: k.sl > 0 ? k.sl : null, t1: k.tps[0] > 0 ? k.tps[0] : null, t2: k.tps[1] > 0 ? k.tps[1] : null, t3: k.tps[2] > 0 ? k.tps[2] : null, published: true};
     const btn = q2('ltAdd'); btn.disabled = true; msg('Posting…');
+    try{
     let r = await window.ttmApi('/rest/v1/ttm_holds', {method: 'POST', headers: {Prefer: 'return=representation'}, body: JSON.stringify(Object.assign({ladder: k.R.map(x => ({p: x.p, pct: x.pct, usd: Math.round(x.usd * 100) / 100})), position_usd: k.inv}, base))});
     if(!r.ok) r = await window.ttmApi('/rest/v1/ttm_holds', {method: 'POST', headers: {Prefer: 'return=representation'}, body: JSON.stringify(base)});   // older table without the ladder columns: the ladder is still in the write-up
     if(!r.ok || !r.json || !r.json[0]){ msg('Could not post. ' + ((r.json && r.json.message) || 'Check you are signed in as the owner.')); btn.disabled = false; return; }
     await window.ttmApi('/rest/v1/ttm_hold_updates', {method: 'POST', headers: {Prefer: 'return=minimal'}, body: JSON.stringify({hold_id: r.json[0].id, kind: 'call', text: 'Call posted: ' + stat + '.' + (th ? ' ' + th : ''), px: base.called_px, notified: false})});
-    try{ const cfg = window.ttmCfg(), tk = await window.ttmWho().token(); await fetch(cfg.url + '/functions/v1/holds-watch', {method: 'POST', headers: {apikey: cfg.key, Authorization: 'Bearer ' + tk, 'Content-Type': 'application/json'}, body: '{}'}); }catch(e){}
-    q2('ltMsg').innerHTML = 'Added to LT Calls. The team is being alerted. <a href="' + BASE + 'holds/index.html" style="color:#dba118">Open Holds</a>'; btn.textContent = 'Added'; };
+    (async () => { try{ const cfg = window.ttmCfg(), tk = await window.ttmWho().token(); await fetch(cfg.url + '/functions/v1/holds-watch', {method: 'POST', headers: {apikey: cfg.key, Authorization: 'Bearer ' + tk, 'Content-Type': 'application/json'}, body: '{}'}); }catch(e){} })();
+    q2('ltMsg').innerHTML = 'Added to LT Calls. The team is being alerted. <a href="' + BASE + 'holds/index.html" style="color:#dba118">Open Holds</a>'; btn.textContent = 'Added';
+    }catch(e){ msg('Could not post: ' + (e && e.message ? e.message : e)); btn.disabled = false; } };
   rows(); }
 function syncSym(){ syncCur();  { const lb = $('tcLT'); if(lb){ const w = window.ttmWho ? window.ttmWho() : {}; lb.style.display = w.admin ? '' : 'none'; } }  const st = $('tcStar'); if(st){ const W = wlGet(), it = W.lists[W.cur].items; const has = it.some(x => x.s === S.sym && wlEx(x, W.lists[W.cur]) === S.ex); st.textContent = has ? '★' : '☆'; st.style.color = has ? '#dba118' : ''; st.title = has ? 'Saved on ' + (EX[S.ex] ? EX[S.ex].n : '') + '. Press to remove' : 'Save this coin on ' + (EX[S.ex] ? EX[S.ex].n : 'this exchange') + ' to your watchlist'; }  $('tcSym').textContent = pairOf() + ' ▾'; tvSync(); }
 function setStatus(t){ const e = $('tcSt'); if(e) e.textContent = t; }
