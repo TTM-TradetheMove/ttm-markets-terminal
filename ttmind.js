@@ -183,7 +183,8 @@ push({id: 'alts', name: 'Altcoin season index (TTM)', pane: 'overlay', calc: () 
     return {pos: 'tr', scale: 1.4, title: 'Index Season by TTM', rows: [[[v.toFixed(0) + ' (' + st + ')', col]], [[ALT.v.n + ' coins vs BTC, 90 days', '#8b8f9a']]]}; }});
 
 /* 12. @tradethemove watermark */
-push({id: 'wm', name: '@tradethemove watermark', always: true, pane: 'overlay', calc: () => null, under: a => { const {c, g} = a; c.save(); c.font = '800 38px system-ui,sans-serif'; c.fillStyle = 'rgba(219,161,24,.30)'; c.textAlign = 'center'; c.fillText('@tradethemove', g.pw / 2, (g.mT + g.mB) / 2); c.font = '700 16px system-ui,sans-serif'; c.fillText('Master the Market', g.pw / 2, (g.mT + g.mB) / 2 + 26); c.restore(); }});
+const WMI = new Image(); WMI.src = (document.currentScript && document.currentScript.src) ? new URL('img/logo0.png', document.currentScript.src).href : '../img/logo0.png';
+push({id: 'wm', name: 'TTM logo watermark', always: true, pane: 'overlay', calc: () => null, under: a => { const {c, g} = a; c.save(); const cy = (g.mT + g.mB) / 2; if(WMI.complete && WMI.naturalWidth){ const w = Math.min(Math.max(g.pw * .3, 120), 320), h = w * WMI.naturalHeight / WMI.naturalWidth; c.globalAlpha = .12; c.drawImage(WMI, g.pw / 2 - w / 2, cy - h / 2, w, h); c.globalAlpha = 1; } c.font = '700 13px system-ui,sans-serif'; c.fillStyle = 'rgba(219,161,24,.22)'; c.textAlign = 'center'; c.fillText('@tradethemove', g.pw / 2, cy + 52); c.restore(); }});
 
 
 /* 14. Key levels: opens plus previous high / low / close for the day, week, month, quarter and year (UTC, from daily candles) */
