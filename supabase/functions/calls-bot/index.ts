@@ -274,6 +274,15 @@ Deno.serve(async (req) => {
       return out({ok: true, test: `Connected to Bitget. Futures USDT equity ${u ? num(u.accountEquity ?? u.usdtEquity ?? 0).toFixed(2) : "unknown"}, available ${u ? num(u.available ?? 0).toFixed(2) : "unknown"}. Position mode: ${(pm && pm.posMode) || "unknown"}${pm && pm.posMode && pm.posMode !== "hedge_mode" ? " (the bot needs hedge mode!)" : ""}.`});
     } catch (e) { return out({ok: false, error: String(e).slice(0, 220)}); }
   }
+  if (reqBody && reqBody.action === "bitget_status") {   // admin page: read-only snapshot of the Bitget bot account (balance, open positions, stops/TPs, closed trades). Places nothing.
+    const res: any = {ok: true, at: new Date().toISOString()};
+    const tryIt = async (k: string, fn: () => Promise<any>) => { try { res[k] = await fn(); } catch (e) { res[k + "_err"] = String(e).slice(0, 160); } };
+    await tryIt("account", async () => { const a = await bg("GET", "/api/v2/mix/account/accounts", {productType: PT}), u = (a || []).find((x: any) => String(x.marginCoin).toUpperCase() === "USDT") || (a || [])[0] || {}; return {equity: num(u.accountEquity ?? u.usdtEquity ?? 0), available: num(u.available ?? 0), upl: num(u.unrealizedPL ?? 0)}; });
+    await tryIt("positions", async () => { const d = await bg("GET", "/api/v2/mix/position/all-position", {productType: PT, marginCoin: "USDT"}); return (Array.isArray(d) ? d : []).map((x: any) => ({symbol: x.symbol, side: x.holdSide, size: num(x.total), entry: num(x.openPriceAvg), mark: num(x.markPrice), upl: num(x.unrealizedPL), lev: num(x.leverage), liq: num(x.liquidationPrice), t: num(x.cTime)})); });
+    await tryIt("plans", async () => { const d = await bg("GET", "/api/v2/mix/order/orders-plan-pending", {productType: PT, planType: "profit_loss"}), L = (d && (d.entrustedList || d.list)) || (Array.isArray(d) ? d : []); return L.map((x: any) => ({symbol: x.symbol, side: String(x.posSide || x.holdSide || ""), type: String(x.planType || ""), trigger: num(x.triggerPrice), size: num(x.size)})); });
+    await tryIt("history", async () => { const d = await bg("GET", "/api/v2/mix/position/history-position", {productType: PT, limit: "50"}), L = (d && d.list) || []; return L.map((x: any) => ({symbol: x.symbol, side: x.holdSide, entry: num(x.openAvgPrice), exit: num(x.closeAvgPrice), pnl: num(x.netProfit ?? x.pnl ?? 0), t: num(x.utime ?? x.ctime ?? 0)})); });
+    return out(res);
+  }
   if (!cfg.enabled) return out({ok: true, skipped: "bot is switched off"});
   const now = Date.now(), fee = num(cfg.fee_pct) / 100, log: string[] = []; let err = "", changed = false;
   const start = num(cfg.start_balance), risk = num(cfg.risk_pct) / 100, maxLev = num(cfg.max_lev), dir = String(cfg.direction || "both");
