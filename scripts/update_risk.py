@@ -465,8 +465,10 @@ def load_balanced(out_dir):
         return []
 
 
-def compute_cycle(by_id, out_dir):
-    """Combine the long-term cycle indicators into 'low zone' and 'top risk' votes and decide when a TTM-wide push is due."""
+def compute_cycle(by_id, out_dir, live_px=None, backtest=None):
+    """Combine the long-term cycle indicators into 'low zone' and 'top risk' votes and decide when a TTM-wide push is due.
+    live_px: the latest BTC price (from --live runs). Price-based votes then use it against the latest daily bands,
+    realised price and Balanced Price; the daily-only measures (Puell, TTM Risk) keep their last daily value."""
     def last(cid):
         c = by_id.get(cid) or {}
         if c.get("series"):
@@ -477,10 +479,13 @@ def compute_cycle(by_id, out_dir):
     px_rows = lines.get("BTC price") or []
     if not px_rows:
         raise ValueError("no BTC price in logreg")
-    today, px = px_rows[-1]
+    data_day, px = px_rows[-1]
+    today = data_day
+    if live_px:
+        px, today = float(live_px), datetime.now(timezone.utc).date().isoformat()
     def band(n):
         for d, v in lines.get(n, []):
-            if d == today:
+            if d == data_day:
                 return v
         return None
     p1, m1, tr = band("+1σ"), band("-1σ"), band("Trend")
@@ -538,9 +543,9 @@ def compute_cycle(by_id, out_dir):
             events.append({"id": ids, "side": side, "level": NAMES[lv], "at": today, "title": f"{icon} BTC cycle {head}: {NAMES[lv]} · {round(n / len(votes) * 100)}%", "body": f"{n} of {len(votes)} signals active: {on}" + (f" · Not yet: {off}" if off else "")})
             ns.update({"last_event": today, "last_level": lv})
         res[side] = {"n": n, "of": len(votes), "pct": round(n / len(votes) * 100), "level": NAMES[lv], "votes": votes, "state": ns}
-    out = {"generated_at": datetime.now(timezone.utc).isoformat(), "as_of": today, "price": round(px, 2), "realized": realized, "cycle_high": {"price": top_v, "date": top_d}, "months_since_halving": round(since_halv, 1),
+    out = {"generated_at": datetime.now(timezone.utc).isoformat(), "as_of": today, "price": round(px, 2), "price_live": bool(live_px), "price_at": datetime.now(timezone.utc).isoformat() if live_px else None, "realized": realized, "cycle_high": {"price": top_v, "date": top_d}, "months_since_halving": round(since_halv, 1),
            "low": {k: v for k, v in res["low"].items() if k != "state"}, "top": {k: v for k, v in res["top"].items() if k != "state"},
-           "state": {"low": res["low"]["state"], "top": res["top"]["state"]}, "events": events[-12:], "backtest": _safe_bt(by_id)}
+           "state": {"low": res["low"]["state"], "top": res["top"]["state"]}, "events": events[-12:], "backtest": backtest if backtest is not None else _safe_bt(by_id)}
     json.dump(out, open(path, "w"), indent=1, ensure_ascii=False)
     return out
 
@@ -673,6 +678,34 @@ def _safe_bt(by_id):
         return None
 
 
+def live_btc():
+    """Latest BTC/USD spot from public tickers (first that answers)."""
+    for url, pick in (("https://www.okx.com/api/v5/market/ticker?instId=BTC-USDT", lambda j: j["data"][0]["last"]),
+                      ("https://api.coinbase.com/v2/prices/BTC-USD/spot", lambda j: j["data"]["amount"]),
+                      ("https://api.kraken.com/0/public/Ticker?pair=XBTUSD", lambda j: list(j["result"].values())[0]["c"][0])):
+        try:
+            v = float(pick(json.loads(fetch(url, tries=2, timeout=20))))
+            if v > 1000:
+                return v
+        except Exception as e:  # noqa
+            print("ticker failed", url[:50], type(e).__name__)
+    return None
+
+
+def main_live():
+    """Fast run (every 30 min): re-score the cycle signals with the live BTC price, using the charts from the last full run."""
+    try:
+        charts = json.load(open(os.path.join(ROOT, "risk_data.json"))).get("charts", [])
+        old = json.load(open(os.path.join(ROOT, "cycle_signals.json")))
+    except Exception as e:  # noqa
+        print("no previous data, skipping", e); return
+    px = live_btc()
+    if not px:
+        print("no live price, keeping the file"); return
+    cyc = compute_cycle({c["id"]: c for c in charts}, ROOT, live_px=px, backtest=old.get("backtest"))
+    print(f"live ${px:,.0f}: low {cyc['low']['n']}/{cyc['low']['of']} top {cyc['top']['n']}/{cyc['top']['of']}")
+
+
 def main():
     out_path = os.path.join(ROOT, "risk_data.json")
     old = {}
@@ -708,7 +741,7 @@ def main():
         raise SystemExit(0)
     json.dump({"generated_at": datetime.now(timezone.utc).isoformat(), "charts": charts}, open(out_path, "w"), separators=(",", ":"))
     try:
-        cyc = compute_cycle({c["id"]: c for c in charts}, ROOT)
+        cyc = compute_cycle({c["id"]: c for c in charts}, ROOT, live_px=live_btc())
         STATUS["cycle"] = f"ok low {cyc['low']['n']}/{cyc['low']['of']} top {cyc['top']['n']}/{cyc['top']['of']}"
     except Exception as e:  # noqa
         STATUS["cycle"] = "failed: " + str(e)[:150]
@@ -717,5 +750,6 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    import sys
+    main_live() if "--live" in sys.argv else main()
 # refreshed after market history extension
