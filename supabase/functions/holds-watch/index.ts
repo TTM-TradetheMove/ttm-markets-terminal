@@ -87,7 +87,12 @@ Deno.serve(async (req) => {
     const id = await callerId(req); if (!id) return out({ok: false, error: "Open this from the Holds page while signed in."});
     const sent = await pushTo([id], "🔔 TTM Holds test", "If you can see this, Holds alerts reach this phone."); return out({ok: true, sent, dbg});
   }
-  if (body && body.action === "announce" && body.hold_id) await rest(`ttm_hold_updates?hold_id=eq.${Number(body.hold_id)}&kind=eq.call`, {method: "PATCH", body: JSON.stringify({notified: false})});   // send the new-call alert again
+  if (body && body.action === "announce" && body.hold_id) {   // send the new-call alert now, to everyone with Holds access, whatever the log says
+    const hh = (await get(`ttm_holds?select=*&id=eq.${Number(body.hold_id)}`))[0]; if (!hh) return out({ok: false, error: "That call was not found."});
+    const sent = await pushTo(await accessIds(), `📌 New long-term call: ${hh.sym}`, String(hh.thesis || hh.name || "Open Holds for the plan.").slice(0, 160));
+    await rest(`ttm_hold_updates?hold_id=eq.${hh.id}&kind=eq.call`, {method: "PATCH", body: JSON.stringify({notified: true})});
+    return out({ok: true, sent, dbg});
+  }
   const holds = await get("ttm_holds?select=*&published=eq.true");
   const log: string[] = []; let sent = 0, checked = 0;
   for (const h of holds) {
