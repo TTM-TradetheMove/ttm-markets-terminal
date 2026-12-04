@@ -1,6 +1,6 @@
 import webpush from "npm:web-push@3.6.7";
 import {Row, atrCalc, bbCalc} from "../lens-alerts/calc.ts";
-// TTM Calls bot: paper trading (no exchange keys). Optional DRY-RUN BTCC order log (live_mode = 'dry', see calls_bot_live.sql): writes the orders it WOULD send, sends nothing. Runs every 5 minutes (see supabase/calls_bot.sql).
+// TTM Calls bot: paper trading (no exchange keys). Optional DRY-RUN Bitget order log (live_mode = 'dry', see calls_bot_live.sql): writes the orders it WOULD send, sends nothing. Runs every 5 minutes (see supabase/calls_bot.sql).
 // Rule = the "TTM Mid-Low TF Calls" indicator on the 4h chart: Bollinger (20, 2) re-entry = call, entry at the next 4h open, stop 3x ATR,
 // targets 1x / 1.5x / 2.5x ATR close 40 / 30 / 30 %, stop moves to entry after TP1, closed after 48 candles. Stop is checked first inside a candle.
 // Open trades are watched on 15 minute candles. Secrets: ENGINE_KEY, and VAPID_PUBLIC / VAPID_PRIVATE / VAPID_SUBJECT for phone alerts (same ones engine-tick uses). Keep Verify JWT OFF.
@@ -58,7 +58,7 @@ Deno.serve(async (req) => {
   const start = num(cfg.start_balance), risk = num(cfg.risk_pct) / 100, maxLev = num(cfg.max_lev), dir = String(cfg.direction || "both");
   const liveMode = String(cfg.live_mode || "off"), livePairs: string[] = cfg.live_pairs || [], scale = num(cfg.live_scale_pct || 10) / 100;
   let liveBlock = cfg.live_halt ? "Live trading is halted (" + (cfg.live_halt_reason || "switched off by you") + ")" : "";
-  // DRY RUN: write down the order that would go to BTCC. Never contacts BTCC. 'live' is refused until the BTCC adapter exists.
+  // DRY RUN: write down the order that would go to Bitget. Never contacts Bitget. 'live' is refused until the Bitget adapter exists.
   const intent = async (p: any, kind: string, price: number) => {
     if (liveMode === "off") return;
     const map: Record<string, [string, number | null]> = {entry: ["entry", 100], tp1: ["tp1", 40], tp2: ["tp2", 30], tp3: ["tp3", 30], sl: ["close", null], be: ["close", null], timeout: ["close", null]};

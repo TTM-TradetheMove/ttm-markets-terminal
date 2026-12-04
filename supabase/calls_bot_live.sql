@@ -1,5 +1,5 @@
--- TTM Calls bot: BTCC order layer, DRY-RUN ONLY for now. Run once in the Supabase SQL editor after calls_bot.sql. Safe to run again.
--- Dry run = every time the paper bot opens, scales out of, or closes a trade, it also writes down the exact order it WOULD send to BTCC
+-- TTM Calls bot: Bitget order layer, DRY-RUN ONLY for now. Run once in the Supabase SQL editor after calls_bot.sql. Safe to run again.
+-- Dry run = every time the paper bot opens, scales out of, or closes a trade, it also writes down the exact order it WOULD send to Bitget
 -- (a scaled-down copy of the paper trade). Nothing is sent anywhere, no exchange keys are used. Real ordering is a later step ('live' is not allowed yet).
 alter table public.ttm_cbot_config add column if not exists live_mode text not null default 'off';
 alter table public.ttm_cbot_config add column if not exists live_scale_pct numeric not null default 10;     -- live size as a % of the paper trade (10 = one tenth)
