@@ -686,4 +686,12 @@ function ltCalc(r, strat, tf){ const P = LTB[strat + '|' + tf], n = r.length; if
       return {pos: 'bl', title: nm, rows}; }}); }));
 
 L.forEach(x => { if(x.id === 'bbfade' || x.id.indexOf('lt_') === 0) x.sec = 1; });   /* shown together in their own menu section */
+/* 103. TTM Holds levels: LENS opened from a Holds call (link has &lv=zl:..,zh:..,iv:..,t1:..) draws that call's zone, invalidation and targets. Only for the coin in the link. */
+const HLV = (() => { try{ const q = new URLSearchParams(location.search), m = q.get('lv'); if(!m) return null; const o = {sym: String(q.get('sym') || '').toUpperCase()}; m.split(',').forEach(p => { const k = p.split(':'); if(k[0] && +k[1] > 0) o[k[0]] = +k[1]; }); return o.sym ? o : null; }catch(e){ return null; } })();
+if(HLV) push({id: 'holdlv', name: 'TTM Holds levels', always: true, pane: 'overlay', calc: () => ({}),
+  over: a => { const {c, g, Y, S} = a; if(!S || String(S.sym).toUpperCase() !== HLV.sym) return; c.save(); c.beginPath(); c.rect(0, g.mT, g.pw, g.mB - g.mT); c.clip();
+    const pf = v => v >= 100 ? v.toFixed(2) : v >= 1 ? v.toFixed(3) : v.toPrecision(4);
+    if(HLV.zl && HLV.zh){ const y1 = Y(HLV.zh), y2 = Y(HLV.zl); c.fillStyle = 'rgba(63,180,122,.14)'; c.fillRect(0, y1, g.pw, y2 - y1); c.font = '700 10px system-ui,sans-serif'; c.textAlign = 'right'; c.fillStyle = '#3fb47a'; c.fillText('HOLDS ZONE ' + pf(HLV.zl) + ' to ' + pf(HLV.zh), g.pw - 6, y1 + 12); }
+    [['iv', 'INVALIDATION', '#e5534b'], ['t1', 'TARGET 1', '#3fb97a'], ['t2', 'TARGET 2', '#3fb97a'], ['t3', 'TARGET 3', '#3fb97a']].forEach(l => { const v = HLV[l[0]]; if(!v) return; const y = Y(v); c.strokeStyle = l[2]; c.lineWidth = 1.3; c.setLineDash([6, 4]); c.beginPath(); c.moveTo(0, y); c.lineTo(g.pw, y); c.stroke(); c.setLineDash([]); c.fillStyle = l[2]; c.font = '700 10px system-ui,sans-serif'; c.textAlign = 'right'; c.fillText(l[1] + ' ' + pf(v), g.pw - 6, y - 3); });
+    c.restore(); }});
 })();

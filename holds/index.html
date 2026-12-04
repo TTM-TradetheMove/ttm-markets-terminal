@@ -1,0 +1,227 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow">
+<link rel="preconnect" href="https://zqolxnufjsseylzgfztz.supabase.co" crossorigin><link rel="icon" type="image/png" href="../favicon.png"><title>TTM Holds</title>
+<style>
+:root{--bg:#0b0b0c;--card:#121214;--card2:#18181b;--line:#2a2a2e;--text:#e8e6e1;--mute:#9a968c;--gold:#dba118;--gold2:#f2c14e;--g:#3fb47a;--r:#e0554d}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(1100px 480px at 75% -12%,rgba(219,161,24,.11) 0,transparent 62%),var(--bg);color:var(--text);font:14.5px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;min-height:100vh}
+header{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:12px max(16px,env(safe-area-inset-left,0px));border-bottom:1px solid var(--line);background:rgba(11,11,12,.78);backdrop-filter:blur(10px);position:sticky;top:0;z-index:20}
+header a.back{color:var(--text);text-decoration:none;border:1px solid var(--line);border-radius:999px;padding:6px 12px;font-size:13px}
+.brand{display:flex;align-items:center;gap:10px;flex:1;min-width:190px}.logo{width:36px;height:30px;border-radius:9px;background:linear-gradient(135deg,var(--gold),#b97a0c);display:grid;place-items:center;color:#16120a;font-weight:900;font-size:12px}
+.brand b{font-size:15px;letter-spacing:.02em}.brand small{display:block;color:var(--mute);font-size:11.5px;margin-top:-2px}
+.acct-btn{background:transparent;border:1px solid var(--gold);color:var(--gold2);padding:7px 12px;border-radius:999px;font:inherit;font-size:12.5px;font-weight:700;cursor:pointer;max-width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.eye-btn{background:transparent;border:1px solid var(--line);color:var(--mute);width:34px;height:34px;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;padding:0}
+main{max-width:1280px;margin:0 auto;padding:18px max(16px,env(safe-area-inset-left,0px)) 70px;display:flex;flex-direction:column;gap:16px}
+h1{font-size:26px;margin:0;letter-spacing:-.01em}.tag{font-size:11.5px;font-weight:800;letter-spacing:.12em;color:var(--gold2)}
+.note{color:var(--mute);font-size:13px}.g{color:var(--g)}.r{color:var(--r)}.m{color:var(--mute)}
+.kp{display:flex;gap:10px;flex-wrap:wrap}.kp div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:9px 16px;display:flex;flex-direction:column}.kp small{font-size:11px;color:var(--mute)}.kp b{font-size:19px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.chips button,.btn2{background:var(--card);color:#d6d6dc;border:1px solid #33333b;border-radius:999px;padding:8px 15px;font:inherit;font-size:13px;font-weight:600;cursor:pointer;min-height:40px}
+.chips button.on{background:var(--gold2);color:#17120a;border-color:var(--gold2)}
+.cols{display:flex;flex-wrap:wrap;gap:20px;align-items:flex-start}.list{flex:999 1 620px;min-width:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(285px,1fr));gap:14px}
+.det{flex:1 1 400px;min-width:0;max-width:540px}
+.hc{background:linear-gradient(180deg,var(--card2),var(--card));border:1px solid var(--line);border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:12px;min-width:0}.hc.sel{border-color:var(--gold2)}
+.hc .top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}.hc .tk{font-size:20px;font-weight:800;letter-spacing:-.01em}.cls{font-size:11px;font-weight:600;color:#c9c9d0;background:#1c1c21;border-radius:6px;padding:2px 8px;margin-left:8px;vertical-align:middle}
+.st{font-size:12px;font-weight:700;border-radius:999px;padding:4px 12px;white-space:nowrap}.st.Accumulate{background:#12301f;color:#3fd68a}.st.Hold{background:#2a2412;color:#e8b038}.st.Trim{background:#33191a;color:#ff7a70}.st.Exited{background:#1f1f24;color:#a3a3ae}
+.pr{display:flex;justify-content:space-between;align-items:flex-end}.pr small{display:block;font-size:11px;color:var(--mute)}.pr b{font-size:18px}
+.lad{position:relative;height:26px;border-radius:8px;background:#17171b;border:1px solid #2a2a2e}.lad i{position:absolute;top:0;bottom:0;width:2px;font-style:normal}.lad .z{position:absolute;top:0;bottom:0;background:rgba(63,180,122,.22);border-radius:4px}.lad .p{position:absolute;top:50%;width:11px;height:11px;border-radius:50%;background:var(--gold2);border:2px solid #0b0b0d;transform:translate(-50%,-50%)}
+.th{font-size:13px;line-height:1.5;color:#c9c9d0;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.meta{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12px;color:var(--mute)}
+.bt{display:flex;gap:8px}.bt button,.bt a{flex:1;text-align:center;text-decoration:none;font:inherit;font-size:13px;font-weight:700;border-radius:10px;padding:10px 12px;min-height:44px;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.b1{background:linear-gradient(180deg,var(--gold2),var(--gold));color:#17120a;border:0}.b2{background:#1c1c21;color:var(--text);border:1px solid #33333b}.b3{background:#12301f;color:#3fd68a;border:1px solid #1f5a3a}
+.panel{background:linear-gradient(180deg,var(--card2),var(--card));border:1px solid var(--line);border-radius:16px;padding:18px;display:flex;flex-direction:column;gap:16px}
+.panel h3{margin:0 0 6px;font-size:13px}.panel h2{margin:0;font-size:24px;letter-spacing:-.01em}
+.row{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-top:1px solid var(--line);font-size:13px}.row span:first-child{color:#a3a3ae}
+.al{display:flex;align-items:center;justify-content:space-between;gap:10px;background:#17171b;border-radius:10px;padding:9px 12px;font-size:13px;margin-bottom:6px}
+.pill{font-size:11px;font-weight:700;border-radius:999px;padding:3px 10px}.pill.on{background:#12301f;color:#3fd68a}.pill.off{background:#1f1f24;color:#a3a3ae}
+.lg{display:flex;gap:12px;padding:9px 0;border-top:1px solid var(--line);font-size:13px}.lg time{color:var(--mute);white-space:nowrap;min-width:78px}.lg b{font-size:11px;color:var(--gold2);letter-spacing:.06em;text-transform:uppercase;display:block}
+canvas.hcv{width:100%;height:230px;display:block;border-radius:12px;background:#17171b;border:1px solid #2a2a2e}
+.wrapc{position:relative}
+.warn{border:1px solid var(--gold);background:rgba(219,161,24,.08);border-radius:10px;padding:10px 12px;font-size:13px}
+.disc{font-size:12px;line-height:1.6;color:#8d8d98;border-top:1px solid var(--line);padding-top:14px;max-width:900px}
+.form{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}.form label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--mute)}.form .w2{grid-column:1/-1}
+.form input,.form select,.form textarea,.nt input{background:#17171b;border:1px solid #33333b;color:var(--text);border-radius:8px;padding:8px 10px;font:inherit;font-size:13.5px;width:100%}.form textarea{min-height:76px;resize:vertical}
+select,input,textarea{color-scheme:dark}
+.nt{display:flex;gap:8px}.sk{border-radius:12px;background:linear-gradient(90deg,#17171a 25%,#232327 50%,#17171a 75%);background-size:200% 100%;animation:sh 1.2s infinite}@keyframes sh{to{background-position:-200% 0}}
+button:focus-visible,a:focus-visible{outline:2px solid var(--gold2);outline-offset:2px}
+</style></head>
+<body data-terminal="holds">
+<header><a class="back" href="../index.html">&larr; Terminal</a><div class="brand"><div class="logo">TTM</div><div><b>TTM Holds</b><small>Long-term calls &middot; months and years</small></div></div><button type="button" class="acct-btn" id="acctBtn">Sign in</button></header>
+<main id="app"><div class="sk" style="height:120px"></div><div class="sk" style="height:300px"></div></main>
+<script src="../accounts.js"></script>
+<script src="../ttmwm.js"></script>
+<script>
+(function(){
+const $ = id => document.getElementById(id), esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
+const A = (p, o) => window.ttmApi(p, o), app = $('app');
+const px = v => v == null || v === '' ? '' : (v = +v) >= 1000 ? v.toLocaleString(undefined, {maximumFractionDigits: 0}) : v >= 100 ? String(+v.toFixed(2)) : v >= 1 ? String(+v.toFixed(3)) : String(+v.toPrecision(4));
+const usd = v => v == null || v === '' ? '' : '$' + px(v);
+const dt = t => t ? new Date(t).toLocaleDateString(undefined, {day: 'numeric', month: 'short', year: '2-digit'}) : '';
+const ago = t => { if(!t) return 'not yet'; const m = Math.round((Date.now() - new Date(t).getTime()) / 60000); return m < 2 ? 'just now' : m < 60 ? m + ' min ago' : m < 1440 ? Math.round(m / 60) + ' h ago' : Math.round(m / 1440) + ' d ago'; };
+const CLS = ['All', 'Crypto', 'Metals', 'Stocks', 'ETFs', 'Commodities'], STS = ['Accumulate', 'Hold', 'Trim', 'Exited'], ALERTS = ['Price enters the accumulate zone', 'Weekly close below invalidation', 'Target 1, 2 or 3 hit', 'Status changes or the levels are updated'];
+let OK = null, ADMIN = false, ME = null, R = [], U = {}, F = new Set(), FC = {}, cls = 'All', only = false, sel = null, edit = null, msg = '', push = '?', live = {}, err = '';
+try{ cls = localStorage.getItem('ttm_holds_cls') || 'All'; }catch(e){}
+
+const mk = h => { const p = live[h.id] != null ? live[h.id] : h.last_px; return p == null ? null : +p; };
+const since = h => { const p = mk(h); return p != null && +h.called_px > 0 ? (p / h.called_px - 1) * 100 : null; };
+const isCrypto = h => h.src === 'bybit' || h.src === 'binance';
+const lensUrl = h => { const b = String(h.feed_sym).replace(/USDT$/, ''), lv = [['zl', h.zone_lo], ['zh', h.zone_hi], ['iv', h.invalid], ['t1', h.t1], ['t2', h.t2], ['t3', h.t3]].filter(x => +x[1] > 0).map(x => x[0] + ':' + x[1]).join(','); return '../charts/index.html?ex=' + (h.src === 'binance' ? 'binance_spot' : 'bybit_spot') + '&sym=' + encodeURIComponent(b) + '&tf=1w&lv=' + lv; };
+
+function ladder(h){
+  const p = mk(h), v = [h.invalid, h.zone_lo, h.zone_hi, h.t1, h.t2, h.t3, p].filter(x => +x > 0).map(Number); if(v.length < 2) return '';
+  const lo = Math.min.apply(null, v) * .97, hi = Math.max.apply(null, v) * 1.03, pos = x => ((x - lo) / (hi - lo) * 100).toFixed(1);
+  let s = '<div class="lad" role="img" aria-label="Price against the zone, invalidation and targets">';
+  if(+h.zone_lo > 0 && +h.zone_hi > 0) s += '<span class="z" style="left:' + pos(h.zone_lo) + '%;width:' + (pos(h.zone_hi) - pos(h.zone_lo)) + '%"></span>';
+  if(+h.invalid > 0) s += '<i style="left:' + pos(h.invalid) + '%;background:#e0554d"></i>';
+  [h.t1, h.t2, h.t3].forEach(t => { if(+t > 0) s += '<i style="left:' + pos(t) + '%;background:#3fb47a"></i>'; });
+  if(p != null) s += '<span class="p" style="left:' + pos(p) + '%"></span>';
+  return s + '</div>';
+}
+function card(h){
+  const p = mk(h), s = since(h), on = F.has(h.id);
+  return '<div class="hc' + (sel === h.id ? ' sel' : '') + '"><div class="top"><div><span class="tk">' + esc(h.sym) + '</span><span class="cls">' + esc(h.asset_class) + '</span><div class="note">' + esc(h.name) + '</div></div><span class="st ' + h.status + '">' + h.status + '</span></div>'
+    + '<div class="pr"><div><small>Price</small><b>' + (p != null ? usd(p) : '—') + '</b></div><div style="text-align:right"><small>Since call</small><b class="' + (s == null ? 'm' : s >= 0 ? 'g' : 'r') + '">' + (s == null ? '—' : (s >= 0 ? '+' : '') + s.toFixed(1) + '%') + '</b></div></div>'
+    + ladder(h) + '<div class="th">' + esc(h.thesis) + '</div>'
+    + '<div class="meta"><span>Called ' + dt(h.called_at) + (+h.called_px > 0 ? ' at ' + usd(h.called_px) : '') + '</span>' + (h.horizon ? '<span>Horizon ' + esc(h.horizon) + '</span>' : '') + (h.review_on ? '<span>Review ' + dt(h.review_on) + '</span>' : '') + '</div>'
+    + '<div class="bt"><button class="b2" data-open="' + h.id + '">Open details</button><button class="' + (on ? 'b3' : 'b1') + '" data-fol="' + h.id + '">' + (on ? 'Following' : 'Follow') + '</button></div></div>';
+}
+function chartHtml(h){ return '<div class="wrapc"><canvas class="hcv" id="hcCv" role="img" aria-label="Weekly price with the zone, invalidation and targets"></canvas></div>'; }
+function drawChart(h){
+  const cv = $('hcCv'); if(!cv) return; const dpr = window.devicePixelRatio || 1, W = cv.clientWidth, H = cv.clientHeight; if(!W) return; cv.width = W * dpr; cv.height = H * dpr; const c = cv.getContext('2d'); c.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const hist = Array.isArray(h.hist) ? h.hist : []; if(hist.length < 2){ c.fillStyle = '#9a968c'; c.font = '13px system-ui'; c.textAlign = 'center'; c.fillText('Price history appears after the first hourly check.', W / 2, H / 2); return; }
+  const lv = [['Zone', h.zone_lo, '#3fb47a'], ['Zone', h.zone_hi, '#3fb47a'], ['Invalid', h.invalid, '#e0554d'], ['T1', h.t1, '#3fb47a'], ['T2', h.t2, '#3fb47a'], ['T3', h.t3, '#3fb47a']].filter(x => +x[1] > 0);
+  const vals = hist.map(x => x[1]).concat(lv.map(x => +x[1])), lo = Math.min.apply(null, vals) * .96, hi = Math.max.apply(null, vals) * 1.04, L = 8, R = 92, T = 10, B = 18, pw = W - L - R, ph = H - T - B;
+  const X = i => L + i / (hist.length - 1) * pw, Y = v => T + (1 - (Math.log(v) - Math.log(lo)) / (Math.log(hi) - Math.log(lo))) * ph;
+  c.font = '10px system-ui'; c.textAlign = 'left'; c.fillStyle = '#7d7d87';
+  for(let k = 0; k < 4; k++){ const v = Math.exp(Math.log(lo) + (Math.log(hi) - Math.log(lo)) * k / 3); c.strokeStyle = 'rgba(255,255,255,.05)'; c.beginPath(); c.moveTo(L, Y(v)); c.lineTo(L + pw, Y(v)); c.stroke(); }
+  if(+h.zone_lo > 0 && +h.zone_hi > 0){ c.fillStyle = 'rgba(63,180,122,.14)'; c.fillRect(L, Y(h.zone_hi), pw, Y(h.zone_lo) - Y(h.zone_hi)); }
+  lv.forEach(x => { if(x[0] === 'Zone') return; c.strokeStyle = x[2]; c.setLineDash([5, 4]); c.lineWidth = 1; c.beginPath(); c.moveTo(L, Y(x[1])); c.lineTo(L + pw, Y(x[1])); c.stroke(); c.setLineDash([]); c.fillStyle = x[2]; c.fillText(x[0] + ' ' + px(x[1]), L + pw + 6, Y(x[1]) + 3); });
+  c.strokeStyle = '#e8b038'; c.lineWidth = 1.8; c.lineJoin = 'round'; c.beginPath(); hist.forEach((x, i) => { i ? c.lineTo(X(i), Y(x[1])) : c.moveTo(X(i), Y(x[1])); }); c.stroke();
+  const lx = X(hist.length - 1), ly = Y(hist[hist.length - 1][1]); c.fillStyle = '#f2c14e'; c.beginPath(); c.arc(lx, ly, 4, 0, 7); c.fill(); c.textAlign = 'right'; c.font = '700 10px system-ui'; c.fillText('Now ' + px(hist[hist.length - 1][1]), lx - 7, Math.max(ly - 7, T + 10));
+  c.fillStyle = '#7d7d87'; c.textAlign = 'center'; [0, Math.floor(hist.length / 2), hist.length - 1].forEach(i => c.fillText(new Date(hist[i][0]).toLocaleDateString(undefined, {month: 'short', year: '2-digit'}), Math.min(Math.max(X(i), 24), L + pw - 14), H - 4));
+}
+function detail(h){
+  if(!h) return '<div class="panel"><h3>Pick a call</h3><p class="note">Click “Open details” on a card to see the levels, the write-up and the update log.</p></div>';
+  const on = F.has(h.id), ups = U[h.id] || [], p = mk(h), K = {call: 'Call', note: 'Note', status: 'Status', levels: 'Levels'};
+  const lvRows = [['Accumulate zone', +h.zone_lo > 0 && +h.zone_hi > 0 ? usd(h.zone_lo) + ' to ' + usd(h.zone_hi) : ''], ['Invalidation (weekly close below)', usd(h.invalid)], ['Target 1', usd(h.t1)], ['Target 2', usd(h.t2)], ['Target 3', usd(h.t3)]].filter(x => x[1]);
+  return '<div class="panel"><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap"><div><h2>' + esc(h.sym) + ' <span class="st ' + h.status + '" style="font-size:12px;vertical-align:middle">' + h.status + '</span></h2><div class="note">' + esc(h.name) + ' · ' + esc(h.asset_class) + (p != null ? ' · ' + usd(p) + ' (' + ago(h.last_px_at) + ')' : '') + '</div></div><div class="bt" style="min-width:150px"><button class="' + (on ? 'b3' : 'b1') + '" data-fol="' + h.id + '">' + (on ? 'Following' : 'Follow') + '</button></div></div>'
+    + chartHtml(h)
+    + (isCrypto(h) ? '<div class="bt"><a class="b2" href="' + esc(lensUrl(h)) + '" target="_blank" rel="noopener">Open in LENS (weekly, levels drawn)</a></div>' : '')
+    + (lvRows.length ? '<div><h3>Levels</h3>' + lvRows.map(x => '<div class="row"><span>' + x[0] + '</span><b>' + x[1] + '</b></div>').join('') + '</div>' : '')
+    + '<div><h3>Alerts you get when you follow</h3>' + ALERTS.map(a => '<div class="al"><span>' + a + '</span><span class="pill ' + (on ? 'on' : 'off') + '">' + (on ? 'On' : 'Off') + '</span></div>').join('')
+    + (on && push !== 'on' ? '<div class="warn" style="margin-top:8px">' + (push === 'unsupported' ? 'This browser cannot send phone alerts. On iPhone, add TTM to your Home Screen and open it from there.' : push === 'denied' ? 'Notifications are blocked for TTM in this browser. Allow them in your phone or browser settings.' : 'Phone alerts are off on this device, so you will not be told. <button class="btn2" id="pushOn" style="margin-left:6px;min-height:34px;padding:5px 12px">Turn on phone alerts</button>') + '</div>' : '')
+    + '<p class="note" style="margin:6px 0 0">Alerts come from the server, so they arrive when this page is closed. You can still add your own alerts from the bell in LENS.</p></div>'
+    + (h.writeup ? '<div><h3>Write-up</h3><div style="font-size:13px;line-height:1.6;color:#c9c9d0;white-space:pre-line">' + esc(h.writeup) + '</div></div>' : '')
+    + '<div><h3>Update log <span class="m" style="font-weight:400">(entries are only added, never edited)</span></h3>' + (ups.length ? ups.map(u => '<div class="lg"><time>' + dt(u.at) + '</time><div><b>' + (K[u.kind] || 'Note') + '</b>' + esc(u.text) + (u.px ? ' <span class="m">at ' + usd(u.px) + '</span>' : '') + '</div></div>').join('') : '<p class="note">No updates yet.</p>') + '</div>'
+    + (ADMIN ? '<div><h3>Admin</h3><div class="nt"><input id="noteTx" placeholder="Add a note to the log (followers get a notification)" maxlength="400"><button class="btn2" id="noteGo">Post</button></div><div class="bt" style="margin-top:10px"><button class="b2" data-edit="' + h.id + '">Edit this call</button><button class="b2" data-del="' + h.id + '" style="color:#ff7a70">Delete</button></div><p class="note">' + (FC[h.id] || 0) + ' following' + (h.published ? '' : ' · hidden (draft)') + '</p></div>' : '')
+    + '</div>';
+}
+function formHtml(h){
+  const n = !h.id, v = k => h[k] == null ? '' : esc(h[k]);
+  return '<div class="panel"><h2>' + (n ? 'New call' : 'Edit ' + esc(h.sym)) + '</h2><div class="form">'
+    + '<label>Ticker shown<input id="f_sym" value="' + v('sym') + '" placeholder="BTC"></label><label>Name<input id="f_name" value="' + v('name') + '" placeholder="Bitcoin"></label>'
+    + '<label>Class<select id="f_cls">' + CLS.slice(1).concat(['Other']).map(c => '<option' + (h.asset_class === c ? ' selected' : '') + '>' + c + '</option>').join('') + '</select></label>'
+    + '<label>Price source<select id="f_src">' + [['bybit', 'Bybit spot (crypto)'], ['binance', 'Binance spot (crypto)'], ['yahoo', 'Yahoo (gold, silver, stocks, ETFs)']].map(o => '<option value="' + o[0] + '"' + (h.src === o[0] ? ' selected' : '') + '>' + o[1] + '</option>').join('') + '</select></label>'
+    + '<label>Source symbol<input id="f_feed" value="' + v('feed_sym') + '" placeholder="BTCUSDT, GC=F, NVDA"></label>'
+    + '<label>Status<select id="f_st">' + STS.map(s => '<option' + (h.status === s ? ' selected' : '') + '>' + s + '</option>').join('') + '</select></label>'
+    + '<label>Horizon<input id="f_hz" value="' + v('horizon') + '" placeholder="6 to 12 months"></label><label>Review on<input id="f_rv" type="date" value="' + v('review_on') + '"></label>'
+    + '<label class="w2">Short thesis (shows on the card)<textarea id="f_th" maxlength="400">' + v('thesis') + '</textarea></label><label class="w2">Full write-up<textarea id="f_wu" style="min-height:130px">' + v('writeup') + '</textarea></label>'
+    + '<label>Called at (price)<input id="f_cp" inputmode="decimal" value="' + v('called_px') + '"></label><label>&nbsp;<button class="btn2" id="f_quote" type="button">Fetch current price</button></label>'
+    + '<label>Zone low<input id="f_zl" inputmode="decimal" value="' + v('zone_lo') + '"></label><label>Zone high<input id="f_zh" inputmode="decimal" value="' + v('zone_hi') + '"></label>'
+    + '<label>Invalidation (weekly close below)<input id="f_iv" inputmode="decimal" value="' + v('invalid') + '"></label><label>Target 1<input id="f_t1" inputmode="decimal" value="' + v('t1') + '"></label>'
+    + '<label>Target 2<input id="f_t2" inputmode="decimal" value="' + v('t2') + '"></label><label>Target 3<input id="f_t3" inputmode="decimal" value="' + v('t3') + '"></label>'
+    + '<label class="w2" style="flex-direction:row;align-items:center;gap:8px"><input id="f_pub" type="checkbox" style="width:auto"' + (h.published !== false ? ' checked' : '') + '> Visible to members (untick to keep it as a draft)</label>'
+    + (n ? '' : '<label class="w2">Note for the log (optional, sent to followers if the status or levels change)<input id="f_note" maxlength="300"></label>')
+    + '</div><div class="bt"><button class="b1" id="f_save">' + (n ? 'Post this call' : 'Save changes') + '</button><button class="b2" id="f_cancel">Cancel</button></div><p class="note" id="f_msg"></p></div>';
+}
+function paint(){
+  if(OK === null){ app.innerHTML = '<div class="sk" style="height:120px"></div><div class="sk" style="height:300px"></div>'; return; }
+  const w = window.ttmWho ? window.ttmWho() : {};
+  if(!w.user){ app.innerHTML = '<div class="panel"><h2>TTM Holds</h2><p class="note">Sign in to see the long-term calls.</p><div class="bt"><button class="b1" id="signIn">Sign in</button></div></div>'; return; }
+  if(!OK){ app.innerHTML = '<div class="panel"><h2>TTM Holds</h2><p class="note">' + (err ? esc(err) : 'Holds is open to the TTM team for now. It will open to more members later.') + '</p></div>'; return; }
+  const open = R.filter(h => h.status !== 'Exited').length, ss = R.map(since).filter(x => x != null), avg = ss.length ? ss.reduce((a, b) => a + b, 0) / ss.length : null;
+  let rows = R.filter(h => (cls === 'All' || h.asset_class === cls) && (!only || F.has(h.id)));
+  const h = edit ? edit : R.find(x => x.id === sel) || null;
+  app.innerHTML = '<div style="display:flex;flex-wrap:wrap;gap:14px;align-items:flex-end;justify-content:space-between"><div><div class="tag">TTM HOLDS</div><h1>Long-term holds</h1><div class="note" style="max-width:640px;margin-top:4px">Calls for months and years, with the levels, a full update log, and alerts when you follow one. General information only, not personal advice.</div></div>'
+    + '<div class="kp"><div><small>Open calls</small><b>' + open + '</b></div><div><small>You follow</small><b>' + F.size + '</b></div><div><small>Avg since call</small><b class="' + (avg == null ? 'm' : avg >= 0 ? 'g' : 'r') + '">' + (avg == null ? '—' : (avg >= 0 ? '+' : '') + avg.toFixed(1) + '%') + '</b></div></div></div>'
+    + (msg ? '<div class="warn">' + esc(msg) + '</div>' : '')
+    + '<div class="chips">' + CLS.map(c => '<button data-cls="' + c + '" class="' + (cls === c ? 'on' : '') + '">' + c + '</button>').join('') + '<span style="flex:1 1 20px"></span><button data-only="1" class="' + (only ? 'on' : '') + '">Following only</button>' + (ADMIN ? '<button class="on" id="newCall">+ New call</button>' : '') + '</div>'
+    + '<div class="cols"><div class="list">' + (rows.length ? rows.map(card).join('') : '<div class="panel" style="grid-column:1/-1"><p class="note">' + (R.length ? 'No calls match this filter.' : ADMIN ? 'No calls yet. Press “+ New call” to post the first one.' : 'No calls have been posted yet.') + '</p></div>') + '</div>'
+    + '<div class="det">' + (edit ? formHtml(edit) : detail(h)) + '</div></div>'
+    + '<div class="disc">General information only, not personal financial advice, and it does not take your goals or situation into account. Following a call sends you notifications and does not place any trade. Past results do not guarantee future results. TTM and its team may hold the assets shown.</div>';
+  if(!edit && h) setTimeout(() => drawChart(h), 0);
+}
+async function liveRefresh(){
+  await Promise.all(R.filter(isCrypto).map(async h => { try{ const u = h.src === 'binance' ? 'https://api.binance.com/api/v3/ticker/price?symbol=' + h.feed_sym : 'https://api.bybit.com/v5/market/tickers?category=spot&symbol=' + h.feed_sym; const j = await (await fetch(u)).json(), p = h.src === 'binance' ? +j.price : +(j.result && j.result.list && j.result.list[0] && j.result.list[0].lastPrice); if(p > 0) live[h.id] = p; }catch(e){} }));
+  if(!edit) paint();
+}
+async function load(){
+  const w = window.ttmWho ? window.ttmWho() : {}; if(!w.user){ OK = w.ready ? false : null; paint(); return; }
+  ME = w.id; ADMIN = !!w.admin;
+  const r = await A('/rest/v1/rpc/ttm_holds_ok', {method: 'POST', body: '{}'}); OK = !!(r.ok && r.json === true);
+  if(!r.ok) err = 'Holds is not set up yet. Run supabase/holds.sql in the Supabase SQL editor.';
+  if(!OK){ paint(); return; }
+  const [a, f, u] = await Promise.all([A('/rest/v1/ttm_holds?select=*&order=created_at.desc'), A('/rest/v1/ttm_hold_follows?select=hold_id,user_id'), A('/rest/v1/ttm_hold_updates?select=*&order=at.desc&limit=400')]);
+  if(!a.ok){ OK = false; err = 'Holds is not set up yet. Run supabase/holds.sql in the Supabase SQL editor.'; paint(); return; }
+  R = a.json || []; F = new Set(); FC = {}; (f.json || []).forEach(x => { FC[x.hold_id] = (FC[x.hold_id] || 0) + 1; if(x.user_id === ME) F.add(x.hold_id); });
+  U = {}; (u.json || []).forEach(x => { (U[x.hold_id] = U[x.hold_id] || []).push(x); });
+  if(sel == null && R.length) sel = R[0].id;
+  try{ push = window.ttmPushState ? await window.ttmPushState() : 'off'; }catch(e){ push = 'off'; }
+  paint(); liveRefresh();
+}
+const fnCall = async body => { try{ const cfg = window.ttmCfg(), tk = await window.ttmWho().token(); const r = await fetch(cfg.url + '/functions/v1/holds-watch', {method: 'POST', headers: {apikey: cfg.key, Authorization: 'Bearer ' + tk, 'Content-Type': 'application/json'}, body: JSON.stringify(body || {})}); return await r.json(); }catch(e){ return {ok: false, error: String(e)}; } };
+const nv = id => { const v = ($(id).value || '').trim().replace(/,/g, ''); return v === '' ? null : +v; };
+const LV = [['zone_lo', 'zone low'], ['zone_hi', 'zone high'], ['invalid', 'invalidation'], ['t1', 'target 1'], ['t2', 'target 2'], ['t3', 'target 3']];
+async function save(){
+  const m = $('f_msg'), say = t => { if(m) m.textContent = t; };
+  const row = {sym: $('f_sym').value.trim().toUpperCase(), name: $('f_name').value.trim(), asset_class: $('f_cls').value, src: $('f_src').value, feed_sym: $('f_feed').value.trim(), status: $('f_st').value, horizon: $('f_hz').value.trim(), review_on: $('f_rv').value || null, thesis: $('f_th').value.trim(), writeup: $('f_wu').value.trim(), called_px: nv('f_cp'), zone_lo: nv('f_zl'), zone_hi: nv('f_zh'), invalid: nv('f_iv'), t1: nv('f_t1'), t2: nv('f_t2'), t3: nv('f_t3'), published: $('f_pub').checked};
+  if(!row.sym || !row.feed_sym){ say('Add the ticker and the source symbol.'); return; }
+  if([row.called_px, row.zone_lo, row.zone_hi, row.invalid, row.t1, row.t2, row.t3].some(x => x != null && !(x > 0))){ say('Prices must be numbers above zero.'); return; }
+  if(row.zone_lo != null && row.zone_hi != null && row.zone_lo > row.zone_hi){ say('Zone low is above zone high.'); return; }
+  $('f_save').disabled = true; say('Saving…');
+  if(!edit.id){
+    const r = await A('/rest/v1/ttm_holds', {method: 'POST', headers: {Prefer: 'return=representation'}, body: JSON.stringify(row)});
+    if(!r.ok || !r.json || !r.json[0]){ say('Could not save. ' + ((r.json && r.json.message) || '')); $('f_save').disabled = false; return; }
+    await A('/rest/v1/ttm_hold_updates', {method: 'POST', headers: {Prefer: 'return=minimal'}, body: JSON.stringify({hold_id: r.json[0].id, kind: 'call', text: 'Call posted: ' + row.status + '.' + (row.thesis ? ' ' + row.thesis : ''), px: row.called_px, notified: true})});
+    sel = r.json[0].id; msg = 'Call posted. Prices and alerts update every hour.';
+  } else {
+    const old = edit, note = ($('f_note') && $('f_note').value.trim()) || '';
+    const r = await A('/rest/v1/ttm_holds?id=eq.' + old.id, {method: 'PATCH', headers: {Prefer: 'return=minimal'}, body: JSON.stringify(row)});
+    if(!r.ok){ say('Could not save. ' + ((r.json && r.json.message) || '')); $('f_save').disabled = false; return; }
+    const logs = [];
+    if(row.status !== old.status) logs.push({kind: 'status', text: 'Status: ' + old.status + ' → ' + row.status + (note ? '. ' + note : '')});
+    const ch = LV.filter(x => (row[x[0]] == null ? null : +row[x[0]]) !== (old[x[0]] == null ? null : +old[x[0]])).map(x => x[1] + ' ' + (row[x[0]] == null ? 'removed' : usd(row[x[0]])));
+    if(ch.length) logs.push({kind: 'levels', text: 'Levels updated: ' + ch.join(', ') + (note && row.status === old.status ? '. ' + note : '')});
+    else if(note && row.status === old.status) logs.push({kind: 'note', text: note});
+    for(const l of logs) await A('/rest/v1/ttm_hold_updates', {method: 'POST', headers: {Prefer: 'return=minimal'}, body: JSON.stringify({hold_id: old.id, kind: l.kind, text: l.text, px: row.status === old.status ? mk(old) : mk(old)})});
+    sel = old.id; msg = logs.length ? 'Saved. Followers are being told.' : 'Saved.';
+  }
+  edit = null; await load(); fnCall({});
+}
+app.addEventListener('click', async ev => {
+  const t = ev.target.closest('button,a'); if(!t) return;
+  if(t.dataset.cls){ cls = t.dataset.cls; try{ localStorage.setItem('ttm_holds_cls', cls); }catch(e){} paint(); }
+  else if(t.dataset.only){ only = !only; paint(); }
+  else if(t.dataset.open){ sel = +t.dataset.open; edit = null; paint(); const d = app.querySelector('.det'); if(d && window.innerWidth < 940) d.scrollIntoView({behavior: 'smooth', block: 'start'}); }
+  else if(t.dataset.fol){
+    const id = +t.dataset.fol, on = F.has(id); t.disabled = true;
+    const r = on ? await A('/rest/v1/ttm_hold_follows?hold_id=eq.' + id + '&user_id=eq.' + ME, {method: 'DELETE'}) : await A('/rest/v1/ttm_hold_follows?on_conflict=user_id,hold_id', {method: 'POST', headers: {Prefer: 'resolution=ignore-duplicates,return=minimal'}, body: JSON.stringify({user_id: ME, hold_id: id})});
+    if(r.ok){ if(on){ F.delete(id); FC[id] = Math.max(0, (FC[id] || 1) - 1); } else { F.add(id); FC[id] = (FC[id] || 0) + 1; sel = id; msg = ''; } } else msg = 'Could not change that. Try again.';
+    try{ push = window.ttmPushState ? await window.ttmPushState() : push; }catch(e){} paint();
+  }
+  else if(t.id === 'pushOn'){ t.disabled = true; const e = window.ttmPushOn ? await window.ttmPushOn() : 'Phone alerts are not available here.'; msg = e || ''; try{ push = await window.ttmPushState(); }catch(x){} paint(); }
+  else if(t.id === 'signIn'){ if(window.ttmSignIn) window.ttmSignIn(); }
+  else if(t.id === 'newCall' && ADMIN){ edit = {asset_class: 'Crypto', src: 'bybit', status: 'Accumulate', published: true}; paint(); window.scrollTo({top: 0, behavior: 'smooth'}); }
+  else if(t.dataset.edit && ADMIN){ edit = Object.assign({}, R.find(x => x.id === +t.dataset.edit)); paint(); }
+  else if(t.dataset.del && ADMIN){ if(!t.dataset.sure){ t.dataset.sure = 1; t.textContent = 'Tap again to delete for good'; setTimeout(() => { if(t.isConnected){ delete t.dataset.sure; t.textContent = 'Delete'; } }, 4000); return; }
+    const r = await A('/rest/v1/ttm_holds?id=eq.' + t.dataset.del, {method: 'DELETE'}); sel = null; msg = r.ok ? 'Deleted.' : 'Could not delete.'; load(); }
+  else if(t.id === 'noteGo' && ADMIN){ const x = $('noteTx'), s = x.value.trim(); if(!s) return; t.disabled = true; const h = R.find(q => q.id === sel);
+    const r = await A('/rest/v1/ttm_hold_updates', {method: 'POST', headers: {Prefer: 'return=minimal'}, body: JSON.stringify({hold_id: sel, kind: 'note', text: s, px: h ? mk(h) : null})}); msg = r.ok ? 'Posted. Followers are being told.' : 'Could not post.'; await load(); if(r.ok) fnCall({}); }
+  else if(t.id === 'f_cancel'){ edit = null; paint(); }
+  else if(t.id === 'f_save'){ save(); }
+  else if(t.id === 'f_quote'){ const m = $('f_msg'); t.disabled = true; m.textContent = 'Checking the price…'; const r = await fnCall({action: 'quote', src: $('f_src').value, feed_sym: $('f_feed').value.trim()}); t.disabled = false; if(r.ok){ $('f_cp').value = r.px; m.textContent = 'Current price ' + usd(r.px) + ' filled in. The symbol works.'; } else m.textContent = 'Could not get a price: ' + (r.error || 'check the source and symbol.'); }
+});
+window.addEventListener('resize', () => { const h = edit ? null : R.find(x => x.id === sel); if(h) drawChart(h); });
+let tries = 0; const boot = setInterval(() => { const w = window.ttmWho ? window.ttmWho() : null; if(w && w.ready){ clearInterval(boot); load(); } else if(++tries > 120){ clearInterval(boot); OK = false; paint(); } }, 100);
+setInterval(() => { if(OK && !edit && document.visibilityState === 'visible') liveRefresh(); }, 90000);
+})();
+</script>
+</body></html>
