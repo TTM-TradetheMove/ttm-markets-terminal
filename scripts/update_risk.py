@@ -453,6 +453,29 @@ def chart_dvol():
             "how": "Source: Deribit public volatility index (daily close, since March 2021). Score = where the latest reading sits among every reading seen up to that day (0 = calmest, 1 = most fearful). It only has about five years of history, so extremes are judged against that window. No look-ahead."}
 
 
+def chart_fng():
+    """Crypto Fear & Greed index (alternative.me, daily since Feb 2018) as a 0-1 score, with BTC daily price as the overlay the page colours by it."""
+    j = json.loads(fetch("https://api.alternative.me/fng/?limit=0&format=json", tries=3, timeout=90))
+    rows = {}
+    for r in j.get("data", []):
+        try:
+            rows[datetime.fromtimestamp(int(r["timestamp"]), timezone.utc).strftime("%Y-%m-%d")] = int(r["value"])
+        except (KeyError, ValueError, TypeError):
+            pass
+    rows = sorted(rows.items())
+    if len(rows) < 1500:
+        raise ValueError("Fear & Greed: too few rows " + str(len(rows)))
+    d = [a for a, _ in rows]
+    btc = {a: b for a, b, *_ in btc_daily()}
+    ov = [(a, btc[a]) for a in d if a in btc]
+    return {"id": "fng", "title": "Bitcoin Price by Fear & Greed", "kind": "risk", "bands": ["Extreme fear", "Fear", "Neutral", "Greed", "Extreme greed"], "freq": "daily", "priceColor": True,
+            "sub": "Bitcoin's price, coloured by the daily Crypto Fear & Greed index (0 = extreme fear, 100 = extreme greed)",
+            "series": [[a, round(v / 100, 2)] for a, v in rows], "overlay": {"name": "BTC price", "log": True, "series": [[a, round(v, 2)] for a, v in ov]},
+            "extra": {"name": "Fear & Greed index", "series": [[a, v] for a, v in rows]},
+            "desc": "The Fear & Greed index blends volatility, momentum, social activity, dominance and trends into one daily number from 0 to 100. The price line takes the colour of that day's reading: green when the market is fearful, through to red when it is greedy. Deep fear has often shown up near bear-market lows, and long runs of greed near tops, but it can stay extreme for weeks and is not a timing signal.",
+            "how": "Source: alternative.me Crypto Fear & Greed index (daily, since February 2018) and Bitcoin daily closes from Coin Metrics. Score = index / 100. Colours follow the other TTM risk charts: green = low (fear), red = high (greed). Bands are the index in fifths, so they differ slightly from alternative.me's own labels."}
+
+
 HALVING = date(2024, 4, 20)
 BP_BAND = 1.10  # "near or below the Balanced Price" = price at or under 110% of it
 
@@ -715,14 +738,14 @@ def main():
         pass
     spx = sp500()
     new = {}
-    for name, fn in (("liquidity", lambda: [chart_liquidity(spx)]), ("credit", lambda: [chart_credit(spx)]), ("curve", lambda: [chart_curve(spx)]), ("employment", lambda: [chart_employment(spx)]), ("production", lambda: [chart_production(spx)]), ("gdp", lambda: [chart_gdp(spx)]), ("total", lambda: [chart_total()]), ("vix", lambda: [chart_vix(spx)]), ("dvol", lambda: [chart_dvol()]), ("btc", lambda: chart_btc(btc_daily()))):
+    for name, fn in (("liquidity", lambda: [chart_liquidity(spx)]), ("credit", lambda: [chart_credit(spx)]), ("curve", lambda: [chart_curve(spx)]), ("employment", lambda: [chart_employment(spx)]), ("production", lambda: [chart_production(spx)]), ("gdp", lambda: [chart_gdp(spx)]), ("total", lambda: [chart_total()]), ("vix", lambda: [chart_vix(spx)]), ("dvol", lambda: [chart_dvol()]), ("fng", lambda: [chart_fng()]), ("btc", lambda: chart_btc(btc_daily()))):
         try:
             for c in fn():
                 new[c["id"]] = c
             STATUS[name] = "ok"
         except Exception as e:  # noqa
             STATUS[name] = "failed: " + str(e)[:150]
-    order = ["liquidity", "credit", "curve", "employment", "production", "gdp", "btcrisk", "totalrisk", "logreg", "puell", "vix", "dvol"]
+    order = ["liquidity", "credit", "curve", "employment", "production", "gdp", "btcrisk", "totalrisk", "logreg", "puell", "vix", "dvol", "fng"]
     charts = []
     for k in order:
         c = new.get(k) or old.get(k)
