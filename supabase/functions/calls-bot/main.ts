@@ -1,6 +1,6 @@
 import webpush from "npm:web-push@3.6.7";
 import {Row, atrCalc, bbCalc} from "../lens-alerts/calc.ts";
-// TTM Calls bot: paper trading (no exchange keys). Optional DRY-RUN Bitget order log (live_mode = 'dry', see calls_bot_live.sql): writes the orders it WOULD send, sends nothing. Runs every 5 minutes (see supabase/calls_bot.sql).
+// TTM Calls bot: paper trading (no exchange keys). Optional Bitget orders (live_mode = 'dry' logs what it WOULD send; 'live' sends real orders, see calls_bot_live.sql and calls_bot_bitget.sql). Runs every 5 minutes (see supabase/calls_bot.sql).
 // Rule = the "TTM Mid-Low TF Calls" indicator on the 4h chart: Bollinger (20, 2) re-entry = call, entry at the next 4h open, stop 3x ATR,
 // targets 1x / 1.5x / 2.5x ATR close 40 / 30 / 30 %, stop moves to entry after TP1, closed after 48 candles. Stop is checked first inside a candle.
 // Open trades are watched on 15 minute candles. Secrets: ENGINE_KEY, and VAPID_PUBLIC / VAPID_PRIVATE / VAPID_SUBJECT for phone alerts (same ones engine-tick uses). Keep Verify JWT OFF.
@@ -49,32 +49,121 @@ async function klines(pair: string, tf: "4h" | "15m", n: number): Promise<Row[]>
 }
 const name = (p: string) => p.replace(/USDT$/, "");
 
+// ---------------- Bitget (Classic account, USDT-M futures, HEDGE position mode). Only used when live_mode = 'live'. ----------------
+// Secrets (Supabase > Edge Functions > Secrets): BITGET_API_KEY, BITGET_SECRET_KEY, BITGET_PASSPHRASE. Optional BITGET_MAX_NOTIONAL = hard cap per trade in USDT (default 20).
+const BG = "https://api.bitget.com", PT = "USDT-FUTURES";
+const enc = (t: string) => new TextEncoder().encode(t);
+async function bg(method: "GET" | "POST", path: string, data: Record<string, unknown> = {}): Promise<any> {
+  const key = Deno.env.get("BITGET_API_KEY"), sec = Deno.env.get("BITGET_SECRET_KEY"), pass = Deno.env.get("BITGET_PASSPHRASE");
+  if (!key || !sec || !pass) throw new Error("Bitget keys are not set in the Supabase secrets");
+  const qs = method === "GET" && Object.keys(data).length ? "?" + new URLSearchParams(data as Record<string, string>).toString() : "", body = method === "POST" ? JSON.stringify(data) : "", ts = String(Date.now());
+  const k = await crypto.subtle.importKey("raw", enc(sec), {name: "HMAC", hash: "SHA-256"}, false, ["sign"]);
+  const sig = btoa(String.fromCharCode(...new Uint8Array(await crypto.subtle.sign("HMAC", k, enc(ts + method + path + qs + body)))));
+  const r = await fetch(BG + path + qs, {method, headers: {"ACCESS-KEY": key, "ACCESS-SIGN": sig, "ACCESS-TIMESTAMP": ts, "ACCESS-PASSPHRASE": pass, "Content-Type": "application/json", locale: "en-US"}, body: method === "POST" ? body : undefined});
+  const j = await r.json().catch(() => ({})); if (j.code !== "00000") throw new Error(`${path}: ${j.code || r.status} ${j.msg || ""}`.trim()); return j.data;
+}
+async function bgContract(sym: string) {
+  const r = await fetch(`${BG}/api/v2/mix/market/contracts?productType=${PT}&symbol=${sym}`), j = await r.json().catch(() => ({})), c = j && j.data && j.data[0];
+  if (!c) throw new Error("Bitget has no USDT futures contract " + sym);
+  return {vp: num(c.volumePlace), pp: num(c.pricePlace), min: num(c.minTradeNum), mult: num(c.sizeMultiplier) || 0};
+}
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+const bgHold = (p: any) => (p.side === "short" ? "short" : "long");
+const bgClose = (p: any) => bg("POST", "/api/v2/mix/order/close-positions", {symbol: p.pair, productType: PT, holdSide: bgHold(p)});
+const bgPlan = (p: any, planType: string, trigger: string, extra: Record<string, unknown>) => bg("POST", "/api/v2/mix/order/place-tpsl-order", {marginCoin: "USDT", productType: PT, symbol: p.pair, planType, triggerPrice: trigger, triggerType: planType === "profit_plan" ? "fill_price" : "mark_price", executePrice: "0", holdSide: bgHold(p), ...extra});
+async function bgCancel(p: any, ids: string[], planType: string) {
+  const L = ids.filter(Boolean).map((orderId) => ({orderId})); if (!L.length) return;
+  await bg("POST", "/api/v2/mix/order/cancel-plan-order", {orderIdList: L, symbol: p.pair, productType: PT, marginCoin: "USDT", planType});
+}
+// Entry (market) + exchange-side stop + three partial take-profits. If the stop cannot be placed the position is closed again straight away.
+async function bgOpen(p: any, wanted: number): Promise<{note: string, ex: any}> {
+  const sym = p.pair, long = p.side !== "short", ct = await bgContract(sym), entry = num(p.entry);
+  const acct = await bg("GET", "/api/v2/mix/account/account", {symbol: sym, productType: PT, marginCoin: "USDT"});
+  if (acct && acct.posMode && acct.posMode !== "hedge_mode") throw new Error("the Bitget account is in one-way mode, this bot is built for hedge mode");
+  const step = Math.max(ct.mult, 10 ** -ct.vp), dp = ct.vp, cap = num(Deno.env.get("BITGET_MAX_NOTIONAL") || 20), nt = Math.min(wanted, cap);
+  const fl = (v: number) => Math.floor(v / step + 1e-9) * step, rd = (v: number) => Math.round(v / step) * step, total = fl(nt / entry), s1 = rd(total * TPP[0]), s2 = rd(total * TPP[1]), s3 = total - s1 - s2;
+  if (Math.min(s1, s2, s3) < ct.min - 1e-12) throw new Error(`size too small to split into 3 targets (${total.toFixed(dp)} ${name(sym)}, each part must be at least ${ct.min}). Raise the live size`);
+  const f = (v: number) => v.toFixed(dp), pf = (v: number) => v.toFixed(ct.pp), lev = Math.min(Math.max(1, Math.round(num(p.lev) || 5)), 10);
+  try { await bg("POST", "/api/v2/mix/account/set-margin-mode", {symbol: sym, productType: PT, marginCoin: "USDT", marginMode: "isolated"}); } catch (_e) { /* already isolated, or something is open on this symbol */ }
+  await bg("POST", "/api/v2/mix/account/set-leverage", {symbol: sym, productType: PT, marginCoin: "USDT", leverage: String(lev)});
+  const o = await bg("POST", "/api/v2/mix/order/place-order", {symbol: sym, productType: PT, marginMode: "isolated", marginCoin: "USDT", size: f(total), side: long ? "buy" : "sell", tradeSide: "open", orderType: "market", clientOid: `ttm${p.id}e`});
+  const ex: any = {size: f(total), entryId: (o && o.orderId) || "", stop: "", tps: [] as string[]}; let lastErr = "";
+  for (let a = 0; a < 3 && !ex.stop; a++) {
+    try { await sleep(a ? 800 : 400); const sres = await bgPlan(p, "pos_loss", pf(num(p.sl0 ?? p.sl)), {clientOid: `ttm${p.id}s${a}`}); ex.stop = (sres && sres.orderId) || "ok"; } catch (e) { lastErr = String(e); }
+  }
+  if (!ex.stop) { try { await bgClose(p); } catch (_c) { /* ignore */ } throw new Error("the stop could not be placed so the position was closed again: " + lastErr.slice(0, 140)); }
+  const warn: string[] = [];
+  for (const [i, sz] of [s1, s2, s3].entries()) {
+    try { const t = await bgPlan(p, "profit_plan", pf(num(p["tp" + (i + 1)])), {size: f(sz), clientOid: `ttm${p.id}t${i + 1}`}); ex.tps.push((t && t.orderId) || ""); }
+    catch (e) { ex.tps.push(""); warn.push(`TP${i + 1} failed: ${String(e).slice(0, 90)}`); }
+  }
+  return {ex, note: `${long ? "BUY" : "SELL"} ${f(total)} ${name(sym)} at market (${lev}x isolated, about $${(total * entry).toFixed(2)}), stop ${pf(num(p.sl0 ?? p.sl))}, TP1 ${f(s1)} / TP2 ${f(s2)} / TP3 ${f(s3)}` + (warn.length ? ". WARNING: " + warn.join("; ") : "")};
+}
+// After TP1: stop to entry. New stop first, then the old one is removed, so the trade is never unprotected.
+async function bgMoveStop(p: any, ex: any): Promise<{id: string, via: string}> {
+  const ct = await bgContract(p.pair), trig = num(p.entry).toFixed(ct.pp);
+  try { await bg("POST", "/api/v2/mix/order/modify-tpsl-order", {orderId: ex.stop, marginCoin: "USDT", productType: PT, symbol: p.pair, triggerPrice: trig, triggerType: "mark_price", executePrice: "0", size: ""}); return {id: ex.stop, via: "modified"}; } catch (_e1) { /* try replace */ }
+  try { const n = await bgPlan(p, "pos_loss", trig, {clientOid: `ttm${p.id}b`}); try { await bgCancel(p, [ex.stop], "pos_loss"); } catch (_c) { /* old stop stays as a backup */ } return {id: (n && n.orderId) || ex.stop, via: "replaced"}; } catch (_e2) { /* try cancel first */ }
+  await bgCancel(p, [ex.stop], "pos_loss");
+  try { const n = await bgPlan(p, "pos_loss", trig, {clientOid: `ttm${p.id}c`}); return {id: (n && n.orderId) || "ok", via: "cancelled and re-placed"}; }
+  catch (e3) { try { await bgClose(p); } catch (_c) { /* ignore */ } throw new Error("stop could not be moved, position closed: " + String(e3).slice(0, 120)); }
+}
+// Trade is over (stop / entry stop / timeout / TP3): remove what is left and flatten anything still open on that side of the symbol.
+async function bgFinish(p: any, ex: any): Promise<string> {
+  const bad: string[] = [];
+  try { await bgCancel(p, ex.tps || [], "profit_plan"); } catch (e) { bad.push("TPs: " + String(e).slice(0, 60)); }
+  try { await bgCancel(p, [ex.stop], "pos_loss"); } catch (e) { bad.push("stop: " + String(e).slice(0, 60)); }
+  try { await bgClose(p); } catch (_e) { /* nothing left to close is fine */ }
+  return bad.length ? "cleanup warnings: " + bad.join("; ") : "cleaned up and flat";
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", {headers: CORS});
   if (!(await adminCall(req))) return out({ok: false, reason: "not allowed"}, 401);
   const cfg = (await get("ttm_cbot_config?select=*&id=eq.1"))[0]; if (!cfg) return out({ok: false, reason: "run calls_bot.sql first"}, 500);
+  let reqBody: any = {}; try { reqBody = await req.json(); } catch (_e) { /* no body */ }
+  if (reqBody && reqBody.action === "bitget_test") {   // admin button: reads the account only, places nothing
+    try {
+      const a = await bg("GET", "/api/v2/mix/account/accounts", {productType: PT}), u = (a || []).find((x: any) => String(x.marginCoin).toUpperCase() === "USDT") || (a || [])[0];
+      const pm = await bg("GET", "/api/v2/mix/account/account", {symbol: "BTCUSDT", productType: PT, marginCoin: "USDT"});
+      return out({ok: true, test: `Connected to Bitget. Futures USDT equity ${u ? num(u.accountEquity ?? u.usdtEquity ?? 0).toFixed(2) : "unknown"}, available ${u ? num(u.available ?? 0).toFixed(2) : "unknown"}. Position mode: ${(pm && pm.posMode) || "unknown"}${pm && pm.posMode && pm.posMode !== "hedge_mode" ? " (the bot needs hedge mode!)" : ""}.`});
+    } catch (e) { return out({ok: false, error: String(e).slice(0, 220)}); }
+  }
   if (!cfg.enabled) return out({ok: true, skipped: "bot is switched off"});
   const now = Date.now(), fee = num(cfg.fee_pct) / 100, log: string[] = []; let err = "", changed = false;
   const start = num(cfg.start_balance), risk = num(cfg.risk_pct) / 100, maxLev = num(cfg.max_lev), dir = String(cfg.direction || "both");
   const liveMode = String(cfg.live_mode || "off"), livePairs: string[] = cfg.live_pairs || [], scale = num(cfg.live_scale_pct || 10) / 100;
   let liveBlock = cfg.live_halt ? "Live trading is halted (" + (cfg.live_halt_reason || "switched off by you") + ")" : "";
-  // DRY RUN: write down the order that would go to Bitget. Never contacts Bitget. 'live' is refused until the Bitget adapter exists.
+  // DRY RUN (mode 'dry'): write down the order that would go to Bitget, send nothing. LIVE (mode 'live'): send it to Bitget and log the result.
   const intent = async (p: any, kind: string, price: number) => {
     if (liveMode === "off") return;
     const map: Record<string, [string, number | null]> = {entry: ["entry", 100], tp1: ["tp1", 40], tp2: ["tp2", 30], tp3: ["tp3", 30], sl: ["close", null], be: ["close", null], timeout: ["close", null]};
     const m = map[kind]; if (!m) return;
-    let status = "dry", note = "";
+    let status = "dry", note = "", exData: any = null;
     if (!livePairs.includes(p.pair)) { status = "blocked"; note = name(p.pair) + " is not on the live list"; }
     else if (liveBlock) { status = "blocked"; note = liveBlock; }
     else if (kind === "entry") {
-      const openLive = (await get("ttm_cbot_orders?select=pos_id&action=eq.entry&status=eq.dry")).length - (await get("ttm_cbot_orders?select=pos_id&action=eq.close&status=eq.dry")).length;
+      const openLive = (await get("ttm_cbot_orders?select=pos_id&action=eq.entry&status=in.(dry,sent)")).length - (await get("ttm_cbot_orders?select=pos_id&action=eq.close&status=in.(dry,sent)")).length;
       if (openLive >= num(cfg.live_max_open)) { status = "blocked"; note = "Live max open trades reached (" + cfg.live_max_open + ")"; }
     }
     const notional = num(p.notional) * scale;
-    const text = kind === "entry" ? `${String(p.side).toUpperCase()} ${name(p.pair)} market, size $${notional.toFixed(2)}, stop ${px(num(p.sl0 ?? p.sl))}, TP1 ${px(num(p.tp1))} / TP2 ${px(num(p.tp2))} / TP3 ${px(num(p.tp3))}`
+    let text = kind === "entry" ? `${String(p.side).toUpperCase()} ${name(p.pair)} market, size $${notional.toFixed(2)}, stop ${px(num(p.sl0 ?? p.sl))}, TP1 ${px(num(p.tp1))} / TP2 ${px(num(p.tp2))} / TP3 ${px(num(p.tp3))}`
       : kind.startsWith("tp") ? `Take ${m[1]}% of ${name(p.pair)} ${p.side} at ${px(price)}${kind === "tp1" ? ", then move the stop to entry " + px(num(p.entry)) : ""}`
       : `Close the rest of ${name(p.pair)} ${p.side} at about ${px(price)} (${kind === "sl" ? "stop" : kind === "be" ? "stopped at entry" : "48 candle timeout"})`;
-    await rest("ttm_cbot_orders", {method: "POST", headers: {Prefer: "return=minimal"}, body: JSON.stringify({pos_id: p.id ?? null, pair: p.pair, side: p.side, action: m[0], qty_pct: m[1], price, notional, sl: kind === "entry" ? num(p.sl0 ?? p.sl) : kind === "tp1" ? num(p.entry) : null, mode: liveMode, status, note: (status === "dry" ? "WOULD SEND: " : "NOT SENT: ") + (note ? note + ". " : "") + text})});
+    if (status === "dry" && liveMode === "live") {
+      try {
+        if (kind === "entry") { const r = await bgOpen(p, notional); exData = r.ex; text = r.note; status = "sent"; await alertTg("\u{1F4E4} Bitget order sent: " + name(p.pair) + " " + String(p.side).toUpperCase(), r.note.slice(0, 180)); }
+        else {
+          const er = (await get(`ttm_cbot_orders?select=id,ex&pos_id=eq.${p.id}&action=eq.entry&status=eq.sent&limit=1`))[0];
+          if (!er || !er.ex) { status = "blocked"; note = "no live Bitget trade exists for this paper trade"; }
+          else if (kind === "tp1") { const r = await bgMoveStop(p, er.ex); if (r.id !== er.ex.stop) await rest(`ttm_cbot_orders?id=eq.${er.id}`, {method: "PATCH", headers: {Prefer: "return=minimal"}, body: JSON.stringify({ex: {...er.ex, stop: r.id}})}); status = "sent"; text = "TP1 reached: stop moved to entry " + px(num(p.entry)) + " (" + r.via + "). The exchange TP1 order takes the profit itself"; }
+          else if (kind === "tp2") { status = "sent"; text = "TP2 reached. The exchange TP2 order takes the profit itself, nothing to send"; }
+          else { const r = await bgFinish(p, er.ex); status = "sent"; text = text + ". " + r; }
+        }
+      } catch (e) { status = "failed"; note = String(e).slice(0, 220); await alertTg("⚠ Bitget order FAILED: " + name(p.pair) + " " + kind, note.slice(0, 180)); }
+    }
+    const lead = status === "dry" ? "WOULD SEND: " : status === "sent" ? "SENT: " : status === "failed" ? "FAILED: " : "NOT SENT: ";
+    await rest("ttm_cbot_orders", {method: "POST", headers: {Prefer: "return=minimal"}, body: JSON.stringify({pos_id: p.id ?? null, pair: p.pair, side: p.side, action: m[0], qty_pct: m[1], price, notional, sl: kind === "entry" ? num(p.sl0 ?? p.sl) : kind === "tp1" ? num(p.entry) : null, mode: liveMode, status, ex: exData, note: lead + (note ? note + ". " : "") + (status === "sent" || status === "dry" ? text : "")})});
   };
   const ev = async (p: any, kind: string, price: number, pnl: number | null, note: string) => { await rest("ttm_cbot_events", {method: "POST", headers: {Prefer: "return=minimal"}, body: JSON.stringify({pos_id: p.id ?? null, pair: p.pair, side: p.side, kind, price, pnl, note})}); changed = true; try { await intent(p, kind, price); } catch (_e) { /* the order log never stops the paper bot */ } };
   try {
