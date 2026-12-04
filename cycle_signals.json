@@ -1,31 +1,33 @@
 {
- "generated_at": "2026-12-03T17:29:58.903990+00:00",
- "as_of": "2026-12-03",
- "price": 56043.36,
+ "generated_at": "2026-12-04T04:51:19.828837+00:00",
+ "as_of": "2026-12-04",
+ "price": 51774.6,
+ "price_live": true,
+ "price_at": "2026-12-04T04:51:19.828847+00:00",
  "realized": 52992.81,
  "cycle_high": {
   "price": 124824.45,
   "date": "2025-10-06"
  },
- "months_since_halving": 31.4,
+ "months_since_halving": 31.5,
  "low": {
-  "n": 3,
+  "n": 4,
   "of": 6,
-  "pct": 50,
-  "level": "Building",
+  "pct": 67,
+  "level": "Strong",
   "votes": [
    {
     "k": "lr",
     "name": "Below the −1σ regression band",
     "on": true,
-    "detail": "price $56,043 vs band $69,516",
+    "detail": "price $51,775 vs band $69,516",
     "short": "Regression Band"
    },
    {
     "k": "rp",
     "name": "Below realised price",
-    "on": false,
-    "detail": "price $56,043 vs realised $52,993",
+    "on": true,
+    "detail": "price $51,775 vs realised $52,993",
     "short": "Realised Price"
    },
    {
@@ -53,7 +55,7 @@
     "k": "bp",
     "name": "Price within 10% of, or below, the Balanced Price",
     "on": false,
-    "detail": "price $56,043 vs Balanced $38,403",
+    "detail": "price $51,775 vs Balanced $38,403",
     "short": "Balanced Price"
    }
   ]
@@ -68,14 +70,14 @@
     "k": "lr",
     "name": "Above the +1σ regression band",
     "on": false,
-    "detail": "price $56,043 vs band $268,013",
+    "detail": "price $51,775 vs band $268,013",
     "short": "Regression Band"
    },
    {
     "k": "mv",
     "name": "MVRV above 3.5 (price vs realised price)",
     "on": false,
-    "detail": "MVRV 1.06",
+    "detail": "MVRV 0.98",
     "short": "MVRV"
    },
    {
@@ -96,7 +98,7 @@
     "k": "tm",
     "name": "12 to 18 months after a halving",
     "on": false,
-    "detail": "31.4 months since the halving",
+    "detail": "31.5 months since the halving",
     "short": "31 months after halving"
    },
    {
@@ -110,9 +112,9 @@
  },
  "state": {
   "low": {
-   "level": 2,
-   "last_event": "2026-11-23",
-   "last_level": 2
+   "level": 3,
+   "last_event": "2026-12-04",
+   "last_level": 3
   },
   "top": {
    "level": 0,
@@ -128,6 +130,14 @@
    "at": "2026-11-23",
    "title": "🟢 BTC cycle low zone: Building · 50%",
    "body": "3 of 6 signals active: Below the −1σ regression band · TTM Bitcoin Risk below 0.20 · 11 to 15 months after the cycle high · Educational, not financial advice"
+  },
+  {
+   "id": "low-3-2026-12-04",
+   "side": "low",
+   "level": "Strong",
+   "at": "2026-12-04",
+   "title": "🟢 BTC cycle low zone: Strong · 67%",
+   "body": "4 of 6 signals active: Regression Band, Realised Price, TTM Bitcoin Risk, 14 months after ATH · Not yet: Puell Multiple, Balanced Price"
   }
  ],
  "backtest": {
@@ -6683,45 +6693,45 @@
    "low": {
     "Regression Band": [
      150,
-     1773
+     1772
     ],
     "Puell Multiple": [
      7,
-     1748
+     1747
     ],
     "TTM Bitcoin Risk": [
      125,
-     1548
+     1547
     ],
     "Cycle timing": [
      89,
-     1676
+     1675
     ],
     "Balanced Price": [
      22,
-     1776
+     1775
     ]
    },
    "high": {
     "Regression Band": [
      52,
-     1773
+     1772
     ],
     "Puell Multiple": [
      6,
-     1748
+     1747
     ],
     "TTM Bitcoin Risk": [
      10,
-     1548
+     1547
     ],
     "Cycle timing": [
      61,
-     1676
+     1675
     ],
     "TTM Total Market Risk": [
      19,
-     1505
+     1504
     ]
    }
   },
