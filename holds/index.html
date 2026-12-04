@@ -181,7 +181,7 @@ async function save(){
     const r = await A('/rest/v1/ttm_holds', {method: 'POST', headers: {Prefer: 'return=representation'}, body: JSON.stringify(row)});
     if(!r.ok || !r.json || !r.json[0]){ say('Could not save. ' + ((r.json && r.json.message) || '')); $('f_save').disabled = false; return; }
     await A('/rest/v1/ttm_hold_updates', {method: 'POST', headers: {Prefer: 'return=minimal'}, body: JSON.stringify({hold_id: r.json[0].id, kind: 'call', text: 'Call posted: ' + row.status + '.' + (row.thesis ? ' ' + row.thesis : ''), px: row.called_px, notified: true})});
-    sel = r.json[0].id; msg = 'Call posted. Prices and alerts update every hour.';
+    sel = r.json[0].id; msg = 'Call posted. Everyone with Holds access is being told. Prices and alerts update every hour.';
   } else {
     const old = edit, note = ($('f_note') && $('f_note').value.trim()) || '';
     const r = await A('/rest/v1/ttm_holds?id=eq.' + old.id, {method: 'PATCH', headers: {Prefer: 'return=minimal'}, body: JSON.stringify(row)});

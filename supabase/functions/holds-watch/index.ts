@@ -2,6 +2,7 @@ import webpush from "npm:web-push@3.6.7";
 // TTM Holds watcher: runs every hour. Updates each long-term call's price, then tells FOLLOWERS (phone push) when
 //  - the price enters the accumulate zone,   - the last completed WEEKLY close is below the invalidation level,
 //  - a target is hit,                         - an update was posted to the call's log.
+// A newly posted call is announced once to everyone with Holds access (admins, Team switch, Team badge).
 // Each alert is sent once (remembered in ttm_hold_state). Prices: Bybit spot (Binance spot if Bybit refuses this server) or Yahoo (gold, silver, stocks, ETFs).
 // Secrets: ENGINE_KEY, VAPID_PUBLIC / VAPID_PRIVATE / VAPID_SUBJECT (same ones the other functions use). Keep Verify JWT OFF.
 const URL_ = Deno.env.get("SUPABASE_URL")!, KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
@@ -99,12 +100,19 @@ Deno.serve(async (req) => {
       }
     } catch (e) { log.push(h.sym + " failed: " + String(e).slice(0, 80)); }
   }
-  // 4. new log entries (status changes, level changes, notes): tell followers once
+  // 4. new log entries: a new call goes to everyone with access; status changes, level changes and notes go to followers. Each is sent once
   const ups = await get("ttm_hold_updates?select=*&notified=eq.false&order=at.asc&limit=50");
   for (const u of ups) {
     try {
-      const h = holds.find((x: any) => x.id === u.hold_id); if (!h) { await rest(`ttm_hold_updates?id=eq.${u.id}`, {method: "PATCH", body: JSON.stringify({notified: true})}); continue; }
-      if (u.kind !== "call") {
+      const h = holds.find((x: any) => x.id === u.hold_id);
+      if (!h) {
+        if (u.kind === "call" && (await get(`ttm_holds?select=id&id=eq.${u.hold_id}`)).length) continue;   // a draft: tell people when it is published
+        await rest(`ttm_hold_updates?id=eq.${u.id}`, {method: "PATCH", body: JSON.stringify({notified: true})}); continue;
+      }
+      if (u.kind === "call") {   // a new long-term call: tell everyone who has access to Holds (admins, Team switch or Team badge), once
+        const who = (await get("ttm_profiles?select=id&or=(is_admin.eq.true,team.eq.true,badges.cs.%7Bteam%7D)")).map((x: any) => x.id);
+        sent += await pushTo(who, `📌 New long-term call: ${h.sym}`, String(h.thesis || h.name || "Open Holds for the plan.").slice(0, 160));
+      } else {
         const fol = (await get(`ttm_hold_follows?select=user_id&hold_id=eq.${h.id}`)).map((f: any) => f.user_id);
         sent += await pushTo(fol, `📝 ${h.sym}: ${u.kind === "status" ? "status changed" : u.kind === "levels" ? "levels updated" : "update"}`, String(u.text).slice(0, 180));
       }
