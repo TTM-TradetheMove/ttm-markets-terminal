@@ -220,7 +220,7 @@ app.addEventListener('click', async ev => {
   else if(t.id === 'f_quote'){ const m = $('f_msg'); t.disabled = true; m.textContent = 'Checking the price…'; const r = await fnCall({action: 'quote', src: $('f_src').value, feed_sym: $('f_feed').value.trim()}); t.disabled = false; if(r.ok){ $('f_cp').value = r.px; m.textContent = 'Current price ' + usd(r.px) + ' filled in. The symbol works.'; } else m.textContent = 'Could not get a price: ' + (r.error || 'check the source and symbol.'); }
 });
 window.addEventListener('resize', () => { const h = edit ? null : R.find(x => x.id === sel); if(h) drawChart(h); });
-let tries = 0; const boot = setInterval(() => { const w = window.ttmWho ? window.ttmWho() : null; if(w && w.ready){ clearInterval(boot); load(); } else if(++tries > 120){ clearInterval(boot); OK = false; paint(); } }, 100);
+let tries = 0, shown = false; const boot = setInterval(() => { const w = window.ttmWho ? window.ttmWho() : null; tries++; if(w && w.user && w.ready){ clearInterval(boot); load(); } else if(tries === 50){ shown = true; OK = false; paint(); } else if(tries > 400){ clearInterval(boot); } }, 150);
 setInterval(() => { if(OK && !edit && document.visibilityState === 'visible') liveRefresh(); }, 90000);
 })();
 </script>
