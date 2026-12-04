@@ -153,6 +153,7 @@ async function liveRefresh(){
   await Promise.all(R.filter(isCrypto).map(async h => { try{ const u = h.src === 'binance' ? 'https://api.binance.com/api/v3/ticker/price?symbol=' + h.feed_sym : 'https://api.bybit.com/v5/market/tickers?category=spot&symbol=' + h.feed_sym; const j = await (await fetch(u)).json(), p = h.src === 'binance' ? +j.price : +(j.result && j.result.list && j.result.list[0] && j.result.list[0].lastPrice); if(p > 0) live[h.id] = p; }catch(e){} }));
   if(!edit) paint();
 }
+let PRE = null; try{ const u = new URLSearchParams(location.search); if(u.get('add')){ PRE = {sym: (u.get('sym') || '').slice(0, 20), feed_sym: (u.get('feed') || '').slice(0, 30), src: ['bybit', 'binance', 'yahoo'].includes(u.get('src')) ? u.get('src') : 'bybit', asset_class: ['Crypto', 'Stocks'].includes(u.get('cls')) ? u.get('cls') : 'Crypto', called_px: isFinite(+u.get('px')) && +u.get('px') > 0 ? +u.get('px') : null, name: '', status: 'Accumulate', published: true}; history.replaceState(null, '', location.pathname); } }catch(e){}
 async function load(){
   const w = window.ttmWho ? window.ttmWho() : {}; if(!w.user){ OK = w.ready ? false : null; paint(); return; }
   ME = w.id; ADMIN = !!w.admin;
@@ -165,6 +166,7 @@ async function load(){
   U = {}; (u.json || []).forEach(x => { (U[x.hold_id] = U[x.hold_id] || []).push(x); });
   if(sel == null && R.length) sel = R[0].id;
   try{ push = window.ttmPushState ? await window.ttmPushState() : 'off'; }catch(e){ push = 'off'; }
+  if(PRE && ADMIN && !edit){ edit = PRE; msg = 'Filled in from LENS. Add the levels and a short thesis, then save to post the call and alert the team.'; } PRE = null;
   paint(); liveRefresh();
 }
 const fnCall = async body => { try{ const cfg = window.ttmCfg(), tk = await window.ttmWho().token(); const r = await fetch(cfg.url + '/functions/v1/holds-watch', {method: 'POST', headers: {apikey: cfg.key, Authorization: 'Bearer ' + tk, 'Content-Type': 'application/json'}, body: JSON.stringify(body || {})}); return await r.json(); }catch(e){ return {ok: false, error: String(e)}; } };
