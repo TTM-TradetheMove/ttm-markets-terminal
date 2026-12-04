@@ -24,6 +24,17 @@ async function adminCall(req: Request): Promise<boolean> {
   const id = (await u.json()).id; const p = await get(`ttm_profiles?select=is_admin&id=eq.${id}`); return !!(p[0] && p[0].is_admin);
 }
 
+async function callerId(req: Request): Promise<string | null> {
+  const t = (req.headers.get("authorization") || "").replace(/^Bearer /i, ""); if (!t) return null;
+  const u = await fetch(URL_ + "/auth/v1/user", {headers: {apikey: KEY, Authorization: "Bearer " + t}}); if (!u.ok) return null;
+  const j = await u.json(); return j && j.id ? String(j.id) : null;
+}
+// everyone who may use Holds: admins, the Team switch, or the Team badge
+async function accessIds(): Promise<string[]> {
+  const a = await get("ttm_profiles?select=id&or=(is_admin.eq.true,team.eq.true)"), b = await get("ttm_profiles?select=id&badges=cs.%7Bteam%7D");
+  return [...new Set([...a, ...b].map((x: any) => String(x.id)))];
+}
+
 // last price, the weekly closes for about two years (for the chart on the page), and the last COMPLETED weekly close (t = that candle's open time in ms)
 type Q = {px: number, wk: number | null, wkT: number | null, hist: number[][]};
 const fin = (hist: number[][], price: number): Q => { const i = hist.length - 2; return {px: price, wk: i >= 0 ? hist[i][1] : null, wkT: i >= 0 ? hist[i][0] : null, hist}; };
@@ -65,12 +76,18 @@ async function pushTo(userIds: string[], title: string, body: string): Promise<n
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", {headers: CORS});
+  dbg.to = 0; dbg.subs = 0; dbg.sent = 0; dbg.vapid = true; dbg.errors = [];   // fresh counts for every run
   if (!(await adminCall(req))) return out({ok: false, reason: "not allowed"}, 401);
   let body: any = {}; try { body = await req.json(); } catch (_e) { /* no body */ }
   if (body && body.action === "quote") {   // the admin form asks for a price to check the symbol and fill in "called at"
     try { const q = await quote(String(body.src || "bybit"), String(body.feed_sym || "").trim()); return out({ok: true, px: q.px}); }
     catch (e) { return out({ok: false, error: String(e).slice(0, 160)}); }
   }
+  if (body && body.action === "test") {   // a test alert to the person pressing the button, with the reason if it does not arrive
+    const id = await callerId(req); if (!id) return out({ok: false, error: "Open this from the Holds page while signed in."});
+    const sent = await pushTo([id], "🔔 TTM Holds test", "If you can see this, Holds alerts reach this phone."); return out({ok: true, sent, dbg});
+  }
+  if (body && body.action === "announce" && body.hold_id) await rest(`ttm_hold_updates?hold_id=eq.${Number(body.hold_id)}&kind=eq.call`, {method: "PATCH", body: JSON.stringify({notified: false})});   // send the new-call alert again
   const holds = await get("ttm_holds?select=*&published=eq.true");
   const log: string[] = []; let sent = 0, checked = 0;
   for (const h of holds) {
@@ -111,7 +128,7 @@ Deno.serve(async (req) => {
         await rest(`ttm_hold_updates?id=eq.${u.id}`, {method: "PATCH", body: JSON.stringify({notified: true})}); continue;
       }
       if (u.kind === "call") {   // a new long-term call: tell everyone who has access to Holds (admins, Team switch or Team badge), once
-        const who = (await get("ttm_profiles?select=id&or=(is_admin.eq.true,team.eq.true,badges.cs.%7Bteam%7D)")).map((x: any) => x.id);
+        const who = await accessIds();
         sent += await pushTo(who, `📌 New long-term call: ${h.sym}`, String(h.thesis || h.name || "Open Holds for the plan.").slice(0, 160));
       } else {
         const fol = (await get(`ttm_hold_follows?select=user_id&hold_id=eq.${h.id}`)).map((f: any) => f.user_id);
