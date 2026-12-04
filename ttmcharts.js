@@ -593,11 +593,12 @@ const pairOf = () => VX(S.ex) ? S.sym : (EX[S.ex] && EX[S.ex].stk) ? S.sym + (EX
 function syncCur(){ const b = $('tcCur'); if(!b) return; b.style.display = S && (VX(S.ex) || (EX[S.ex] && EX[S.ex].aud) || (EX[S.ex] && EX[S.ex].nocur && EX[S.ex].nocur(S.sym))) ? 'none' : ''; b.textContent = CUR === 'AUD' ? 'A$ AUD' : '$ USD'; b.style.borderColor = CUR === 'AUD' ? '#dba118' : ''; b.style.color = CUR === 'AUD' ? '#dba118' : ''; }
 
 // Send the chart in view to TTM Holds as a new long-term call (admin only). Holds opens the New call form filled in; saving it posts the call and alerts everyone with access.
-function ltCall(){ if(!S || !S.sym) return; const ex = S.ex || '', sym = String(S.sym).toUpperCase(), last = S.data && S.data.length ? S.data[S.data.length - 1].c : null; let src = 'bybit', feed = sym, cls = 'Crypto';
+async function ltCall(){ if(!S || !S.sym) return; const ex = S.ex || '', sym = String(S.sym).toUpperCase(), last = S.data && S.data.length ? S.data[S.data.length - 1].c : null; let src = 'bybit', feed = sym, cls = 'Crypto';
   if(ex === 'stocks_us' || ex === 'stocks_au'){ src = 'yahoo'; cls = 'Stocks'; feed = ex === 'stocks_au' && sym.indexOf('.') < 0 ? sym + '.AX' : sym; }
   else if(/^binance/.test(ex)) src = 'binance';
   const tick = sym.replace(/(USDT|USDC|USD|PERP)$/, '').replace(/^1000+/, '') || sym;
-  const q = new URLSearchParams({add: '1', sym: tick, feed: feed, src: src, cls: cls}); if(last != null && isFinite(last)) q.set('px', String(last));
+  let nm = ''; if(cls === 'Stocks'){ try{ const L = await stkList(), hit = (ex === 'stocks_au' ? L.au : L.us).find(x => String(x[0]).toUpperCase() === sym); if(hit && hit[1] && String(hit[1]).toUpperCase() !== sym) nm = String(hit[1]); }catch(e){} }
+  const q = new URLSearchParams({add: '1', sym: tick, feed: feed, src: src, cls: cls, name: nm}); if(last != null && isFinite(last)) q.set('px', String(last));
   location.href = BASE + 'holds/index.html?' + q.toString(); }
 function syncSym(){ syncCur();  { const lb = $('tcLT'); if(lb){ const w = window.ttmWho ? window.ttmWho() : {}; lb.style.display = w.admin ? '' : 'none'; } }  const st = $('tcStar'); if(st){ const W = wlGet(), it = W.lists[W.cur].items; const has = it.some(x => x.s === S.sym && wlEx(x, W.lists[W.cur]) === S.ex); st.textContent = has ? '★' : '☆'; st.style.color = has ? '#dba118' : ''; st.title = has ? 'Saved on ' + (EX[S.ex] ? EX[S.ex].n : '') + '. Press to remove' : 'Save this coin on ' + (EX[S.ex] ? EX[S.ex].n : 'this exchange') + ' to your watchlist'; }  $('tcSym').textContent = pairOf() + ' ▾'; tvSync(); }
 function setStatus(t){ const e = $('tcSt'); if(e) e.textContent = t; }
