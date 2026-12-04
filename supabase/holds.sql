@@ -85,6 +85,10 @@ create policy hfol_ins on public.ttm_hold_follows for insert with check (user_id
 drop policy if exists hfol_del on public.ttm_hold_follows;
 create policy hfol_del on public.ttm_hold_follows for delete using (user_id = auth.uid());
 
+-- entry ladder and position size (set from the LT Call panel in LENS)
+alter table public.ttm_holds add column if not exists ladder jsonb;
+alter table public.ttm_holds add column if not exists position_usd numeric;
+
 -- keep updated_at fresh
 create or replace function public.ttm_holds_touch() returns trigger language plpgsql as $$ begin new.updated_at := now(); return new; end $$;
 drop trigger if exists ttm_holds_touch on public.ttm_holds;
