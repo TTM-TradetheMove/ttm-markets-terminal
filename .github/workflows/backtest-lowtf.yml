@@ -16,7 +16,7 @@ concurrency:
 jobs:
   backtest:
     runs-on: ubuntu-latest
-    timeout-minutes: 55
+    timeout-minutes: 110
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -25,11 +25,13 @@ jobs:
       - run: pip install numpy pandas
       - name: Run backtest
         run: timeout 50m python3 -u scripts/backtest_lowtf.py
+      - name: Run again with cheap maker-style costs (0.02% fee, no slippage)
+        run: BT_FEE=0.0002 BT_SLIP=0 BT_TAG=_maker timeout 50m python3 -u scripts/backtest_lowtf.py
       - name: Commit
         run: |
           git config user.name "ttm-calendar-bot"
           git config user.email "actions@users.noreply.github.com"
-          git add backtest_lowtf.json backtest_lowtf.md
+          git add backtest_lowtf.json backtest_lowtf.md backtest_lowtf_maker.json backtest_lowtf_maker.md
           if git diff --cached --quiet; then echo "No changes"; else
             git commit -m "TTM lower-timeframe calls backtest results"
             for i in 1 2 3 4; do git pull --rebase -X theirs origin main && git push && break; sleep 5; done

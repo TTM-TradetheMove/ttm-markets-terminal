@@ -11,13 +11,14 @@ Honest testing: for every (strategy, timeframe) the settings are chosen on the F
 then judged on the LAST 40% which was never used. A strategy only 'holds up' if it is profitable out of sample across most coins.
 Costs: 0.06% fee + 0.03% slippage per side on the whole position (lower timeframes are very sensitive to costs).
 Data: Yahoo Finance. 1h = about 730 days (2h is built from 1h). 15m and 30m = only about 60 days, so their evidence is much thinner. Past results, not a promise."""
-import json, time, itertools, urllib.request, sys
+import json, os, time, itertools, urllib.request, sys
 import numpy as np, pandas as pd
 
 ASSETS = {"BTC": "BTC-USD", "ETH": "ETH-USD", "SOL": "SOL-USD", "XRP": "XRP-USD", "AVAX": "AVAX-USD", "JUP": "JUP29210-USD", "LDO": "LDO-USD", "LINK": "LINK-USD",
           "DOGE": "DOGE-USD", "ADA": "ADA-USD", "FET": "FET-USD", "ICP": "ICP-USD", "XLM": "XLM-USD", "NEAR": "NEAR-USD", "INJ": "INJ-USD", "SUI": "SUI20947-USD",
           "APT": "APT21794-USD", "SEI": "SEI23149-USD", "AAVE": "AAVE-USD", "UNI": "UNI7083-USD", "DOT": "DOT-USD", "ARB": "ARB11841-USD", "OP": "OP-USD", "TIA": "TIA22861-USD"}
-FEE, SLIP = 0.0006, 0.0003
+FEE, SLIP = float(os.environ.get("BT_FEE", 0.0006)), float(os.environ.get("BT_SLIP", 0.0003))   # BT_FEE / BT_SLIP / BT_TAG let the workflow rerun with cheaper maker-style costs
+TAG = os.environ.get("BT_TAG", "")
 COST = 2 * (FEE + SLIP)          # both sides, on the whole position
 TPP = [0.4, 0.3, 0.3]
 START, RISK, LEV = 1000.0, 0.04, 5.0
@@ -231,13 +232,13 @@ def main(assets=None, fetcher=None):
                                     "verdict": verdict(oos, pos_share), "oos_portfolio_ret": (bal / START - 1) * 100, "oos_portfolio_dd": dd * 100, "coins": len(per), "days": max(days.values()) if days else 0,
                                     "coin_out": coin_oos, "coin_all": coin_all}
             rows.append(res[f"{strat}|{tf}"]); print(strat, tf, p.get("tpset"), "IS", ins.get("avgR"), "OOS", oos, res[f"{strat}|{tf}"]["verdict"], flush=True)
-    json.dump({"fee": FEE, "slip": SLIP, "risk": RISK, "lev": LEV, "results": res, "generated": str(pd.Timestamp.utcnow())[:16]}, open("backtest_lowtf.json", "w"), default=float)
+    json.dump({"fee": FEE, "slip": SLIP, "risk": RISK, "lev": LEV, "results": res, "generated": str(pd.Timestamp.utcnow())[:16]}, open(f"backtest_lowtf{TAG}.json", "w"), default=float)
     write_md(rows)
 
 
 def write_md(rows):
     f = lambda v, dd=2: "-" if v is None else f"{v:.{dd}f}"
-    md = ["# TTM lower-timeframe calls: backtest", "",
+    md = ["# TTM lower-timeframe calls: backtest" + (" (" + TAG.strip("_") + " costs)" if TAG else ""), "",
           f"Four strategies on 15m, 30m, 1h and 2h, many coins. Each trade: market entry at the next candle open, 3 targets closing 40/30/30%, stop to entry after TP1, stop checked first inside a candle. "
           f"Costs {FEE * 100:.2f}% fee + {SLIP * 100:.2f}% slippage per side. Account test: ${START:.0f} start, {RISK * 100:.0f}% risk per trade, {LEV:.0f}x max leverage, shared balance across coins.", "",
           "**How to read this.** For each strategy and timeframe the settings were chosen on the first 60% of the data only, pooled over all coins. The table shows the last 40%, which was never used to choose anything. "
@@ -254,7 +255,7 @@ def write_md(rows):
         md += ["", f"## {r['strategy']} on {r['tf']}: coin by coin (last 40%, unseen)", "", "| Coin | Trades | Win % | Avg R | Profit factor |", "|---|---|---|---|---|"]
         for k, s in sorted(r["coin_out"].items(), key=lambda kv: -(kv[1].get("avgR") or -9)):
             if s.get("n", 0): md.append(f"| {k} | {s['n']} | {f(s['win'], 0)} | {f(s['avgR'])} | {f(s['pf'])} |")
-    open("backtest_lowtf.md", "w").write("\n".join(md) + "\n")
+    open(f"backtest_lowtf{TAG}.md", "w").write("\n".join(md) + "\n")
 
 
 if __name__ == "__main__":
