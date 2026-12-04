@@ -16,6 +16,7 @@ const px = (v: number) => v >= 1000 ? Math.round(v).toLocaleString("en-US") : v 
 const gj = async (u: string) => { const r = await fetch(u, {headers: {"User-Agent": "Mozilla/5.0 TTM-holds-watch"}}); if (!r.ok) throw new Error("http " + r.status); return r.json(); };
 
 let vapidOk = false;
+const dbg: {to: number, subs: number, sent: number, vapid: boolean, errors: string[]} = {to: 0, subs: 0, sent: 0, vapid: true, errors: []};   // shown in the response, so a quiet run can be explained
 async function adminCall(req: Request): Promise<boolean> {
   const secret = Deno.env.get("ENGINE_KEY"); if (secret && req.headers.get("x-engine-key") === secret) return true;
   const t = (req.headers.get("authorization") || "").replace(/^Bearer /i, ""); if (!t) return false;
@@ -47,19 +48,19 @@ async function quote(src: string, sym: string): Promise<Q> {
 }
 
 async function pushTo(userIds: string[], title: string, body: string): Promise<number> {
-  if (!userIds.length) return 0;
+  dbg.to += userIds.length; if (!userIds.length) return 0;
   try {
-    const pub = Deno.env.get("VAPID_PUBLIC"), priv = Deno.env.get("VAPID_PRIVATE"), subj = Deno.env.get("VAPID_SUBJECT"); if (!pub || !priv || !subj) return 0;
+    const pub = Deno.env.get("VAPID_PUBLIC"), priv = Deno.env.get("VAPID_PRIVATE"), subj = Deno.env.get("VAPID_SUBJECT"); if (!pub || !priv || !subj) { dbg.vapid = false; return 0; }
     if (!vapidOk) { webpush.setVapidDetails(subj.startsWith("mailto:") || subj.startsWith("http") ? subj : "mailto:" + subj, pub, priv); vapidOk = true; }
-    const subs = await get(`ttm_push_subs?select=*&user_id=in.(${userIds.join(",")})`);
+    const subs = await get(`ttm_push_subs?select=*&user_id=in.(${userIds.join(",")})`); dbg.subs += subs.length;
     const payload = JSON.stringify({title, body, tag: "hold-" + Date.now(), url: "./holds/index.html"});
     let n = 0;
     await Promise.all(subs.map(async (s: any) => {
-      try { await webpush.sendNotification({endpoint: s.endpoint, keys: {p256dh: s.p256dh, auth: s.auth}}, payload, {TTL: 6 * 3600, urgency: "normal"}); n++; }
-      catch (e: any) { if (e.statusCode === 404 || e.statusCode === 410) await rest("ttm_push_subs?endpoint=eq." + encodeURIComponent(s.endpoint), {method: "DELETE"}); }
+      try { await webpush.sendNotification({endpoint: s.endpoint, keys: {p256dh: s.p256dh, auth: s.auth}}, payload, {TTL: 6 * 3600, urgency: "normal"}); n++; dbg.sent++; }
+      catch (e: any) { dbg.errors.push(String(e && e.statusCode || e).slice(0, 60)); if (e.statusCode === 404 || e.statusCode === 410) await rest("ttm_push_subs?endpoint=eq." + encodeURIComponent(s.endpoint), {method: "DELETE"}); }
     }));
     return n;
-  } catch (_) { return 0; }
+  } catch (e) { dbg.errors.push(String(e).slice(0, 80)); return 0; }
 }
 
 Deno.serve(async (req) => {
@@ -119,5 +120,5 @@ Deno.serve(async (req) => {
       await rest(`ttm_hold_updates?id=eq.${u.id}`, {method: "PATCH", body: JSON.stringify({notified: true})});
     } catch (_e) { /* try again next run */ }
   }
-  return out({ok: true, checked, sent, log});
+  return out({ok: true, checked, sent, log, dbg});
 });
