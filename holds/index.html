@@ -57,7 +57,7 @@ const usd = v => v == null || v === '' ? '' : '$' + px(v);
 const dt = t => t ? new Date(t).toLocaleDateString(undefined, {day: 'numeric', month: 'short', year: '2-digit'}) : '';
 const ago = t => { if(!t) return 'not yet'; const m = Math.round((Date.now() - new Date(t).getTime()) / 60000); return m < 2 ? 'just now' : m < 60 ? m + ' min ago' : m < 1440 ? Math.round(m / 60) + ' h ago' : Math.round(m / 1440) + ' d ago'; };
 const CLS = ['All', 'Crypto', 'Metals', 'Stocks', 'ETFs', 'Commodities'], STS = ['Accumulate', 'Hold', 'Trim', 'Exited'], ALERTS = ['Price enters the accumulate zone', 'Weekly close below invalidation', 'Target 1, 2 or 3 hit', 'Status changes or the levels are updated'];
-let OK = null, ADMIN = false, ME = null, R = [], U = {}, F = new Set(), FC = {}, cls = 'All', only = false, sel = null, edit = null, msg = '', push = '?', live = {}, err = '';
+let FW = {}, NM = {}, OK = null, ADMIN = false, ME = null, R = [], U = {}, F = new Set(), FC = {}, cls = 'All', only = false, sel = null, edit = null, msg = '', push = '?', live = {}, err = '';
 try{ cls = localStorage.getItem('ttm_holds_cls') || 'All'; }catch(e){}
 
 const mk = h => { const p = live[h.id] != null ? live[h.id] : h.last_px; return p == null ? null : +p; };
@@ -111,7 +111,7 @@ function detail(h){
     + '<p class="note" style="margin:6px 0 0">Alerts come from the server, so they arrive when this page is closed. You can still add your own alerts from the bell in LENS.</p></div>'
     + (h.writeup ? '<div><h3>Write-up</h3><div style="font-size:13px;line-height:1.6;color:#c9c9d0;white-space:pre-line">' + esc(h.writeup) + '</div></div>' : '')
     + '<div><h3>Update log <span class="m" style="font-weight:400">(entries are only added, never edited)</span></h3>' + (ups.length ? ups.map(u => '<div class="lg"><time>' + dt(u.at) + '</time><div><b>' + (K[u.kind] || 'Note') + '</b>' + esc(u.text) + (u.px ? ' <span class="m">at ' + usd(u.px) + '</span>' : '') + '</div></div>').join('') : '<p class="note">No updates yet.</p>') + '</div>'
-    + (ADMIN ? '<div><h3>Admin</h3><div class="nt"><input id="noteTx" placeholder="Add a note to the log (followers get a notification)" maxlength="400"><button class="btn2" id="noteGo">Post</button></div><div class="bt" style="margin-top:10px"><button class="b2" data-edit="' + h.id + '">Edit this call</button><button class="b2" data-del="' + h.id + '" style="color:#ff7a70">Delete</button></div><p class="note">' + (FC[h.id] || 0) + ' following' + (h.published ? '' : ' · hidden (draft)') + '</p></div>' : '')
+    + (ADMIN ? '<div><h3>Admin</h3><div class="nt"><input id="noteTx" placeholder="Add a note to the log (followers get a notification)" maxlength="400"><button class="btn2" id="noteGo">Post</button></div><div class="bt" style="margin-top:10px"><button class="b2" data-edit="' + h.id + '">Edit this call</button><button class="b2" data-del="' + h.id + '" style="color:#ff7a70">Delete</button></div><p class="note">' + (FC[h.id] || 0) + ' following' + (h.published ? '' : ' · hidden (draft)') + '</p>' + ((FW[h.id] || []).length ? '<div class="note" style="margin-top:6px"><b>Who follows:</b> ' + (FW[h.id] || []).map(x => esc(NM[x.user_id] || 'member') + (x.created_at ? ' (' + dt(x.created_at) + ')' : '')).join(', ') + '</div>' : '') + '</div>' : '')
     + '</div>';
 }
 function formHtml(h){
@@ -160,8 +160,10 @@ async function load(){
   const r = await A('/rest/v1/rpc/ttm_holds_ok', {method: 'POST', body: '{}'}); OK = !!(r.ok && r.json === true);
   if(!r.ok) err = 'Holds is not set up yet. Run supabase/holds.sql in the Supabase SQL editor.';
   if(!OK){ paint(); return; }
-  const [a, f, u] = await Promise.all([A('/rest/v1/ttm_holds?select=*&order=created_at.desc'), A('/rest/v1/ttm_hold_follows?select=hold_id,user_id'), A('/rest/v1/ttm_hold_updates?select=*&order=at.desc&limit=400')]);
+  const [a, f, u] = await Promise.all([A('/rest/v1/ttm_holds?select=*&order=created_at.desc'), A('/rest/v1/ttm_hold_follows?select=hold_id,user_id,created_at'), A('/rest/v1/ttm_hold_updates?select=*&order=at.desc&limit=400')]);
   if(!a.ok){ OK = false; err = 'Holds is not set up yet. Run supabase/holds.sql in the Supabase SQL editor.'; paint(); return; }
+  FW = {}; (f.json || []).forEach(x => { (FW[x.hold_id] = FW[x.hold_id] || []).push(x); });
+  if(ADMIN){ const ids = [...new Set((f.json || []).map(x => x.user_id))]; NM = {}; if(ids.length){ const pr = await A('/rest/v1/ttm_profiles?select=id,email,tg_handle&id=in.(' + ids.join(',') + ')'); (pr.json || []).forEach(x => { NM[x.id] = x.tg_handle ? '@' + String(x.tg_handle).replace(/^@/, '') : (x.email || 'member'); }); } }
   R = a.json || []; F = new Set(); FC = {}; (f.json || []).forEach(x => { FC[x.hold_id] = (FC[x.hold_id] || 0) + 1; if(x.user_id === ME) F.add(x.hold_id); });
   U = {}; (u.json || []).forEach(x => { (U[x.hold_id] = U[x.hold_id] || []).push(x); });
   if(sel == null && R.length) sel = R[0].id;
