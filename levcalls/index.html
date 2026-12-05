@@ -19,6 +19,7 @@ h1{font-size:26px;margin:0;letter-spacing:-.01em}.tag{font-size:11.5px;font-weig
 .th{font-size:13px;color:#cfcbc2;background:#101013;border-left:3px solid var(--gold);padding:7px 10px;border-radius:0 8px 8px 0}
 .btn{background:linear-gradient(#f0c24a,#d9a021);color:#111;border:0;border-radius:10px;padding:9px 14px;font:inherit;font-weight:800;cursor:pointer}.btn.o{background:transparent;color:var(--gold2);border:1px solid var(--gold)}.btn.s{padding:5px 10px;font-size:12px}.btn:disabled{opacity:.5;cursor:default}
 .rw span.up{color:#3fd68a}.rw span.dn{color:#ff7a70}.rw span.fl{color:#fff}.up{color:#3fd68a}.dn{color:#ff7a70}.fl{color:#fff}
+.stl{font-weight:800;font-size:12px;border-radius:999px;padding:2px 9px}.stl.live{color:#3fd68a;background:rgba(63,180,122,.14);border:1px solid #2a7a55}.stl.wait{color:#e8b038;background:rgba(219,161,24,.12);border:1px solid #6b4a12}
 .kp{display:flex;gap:10px;flex-wrap:wrap}.kp>div{background:#141418;border:1px solid var(--line);border-radius:12px;padding:9px 16px;display:flex;flex-direction:column;min-width:120px}.kp small{font-size:11px;color:var(--mute)}.kp b{font-size:20px}
 .tkl{color:inherit;text-decoration:none;border-bottom:1px dashed #6b4a12}.tkl:hover{color:var(--gold2)}
 .ov{position:fixed;inset:0;background:rgba(0,0,0,.72);display:grid;place-items:center;z-index:50;padding:14px}.md{background:#0f0f13;border:1px solid var(--gold);border-radius:16px;width:min(560px,100%);max-height:92vh;overflow:auto;padding:16px 18px}
@@ -46,7 +47,9 @@ const liqOf = (side, E, lv) => CM ? (side === 'long' ? E * lv / (lv + 1 - lv * 0
 const BUF = 1.25;   // the stop must sit at least this far inside the liquidation price (liquidation distance = 0.9 / leverage, the same model the paper account uses)
 const safeLevFor = (dist, side) => { if(!(dist > 0)) return 125; let best = 1; for(let x = 1; x <= 125; x += 0.1){ if(Math.abs(100 - liqOf(side, 100, x)) / 100 / BUF >= dist) best = x; else break; } return Math.floor(best * 10) / 10; };
 const ago = t => { const m = Math.round((Date.now() - new Date(t).getTime()) / 60000); return m < 2 ? 'just now' : m < 60 ? m + ' min ago' : m < 1440 ? Math.round(m / 60) + ' h ago' : new Date(t).toLocaleDateString(undefined, {day: 'numeric', month: 'short'}); };
-const statusOf = c => c.status === 'open' ? 'Open' : c.status === 'closed' ? 'Closed' : 'Cancelled';
+// Live = the entry has been reached (market calls are live from the start); Awaiting entry = a limit call price has not reached yet.
+const entState = c => { if(c.status !== 'open') return null; if(c.entered_at || c.entry_type === 'market') return 'live'; const e0 = +((c.entries || [])[0] || {}).p, last = LIVE[c.feed_sym]; if(!(e0 > 0) || !(last > 0)) return 'wait'; return (c.side === 'long' ? last <= e0 : last >= e0) ? 'live' : 'wait'; };
+const statusOf = c => c.status === 'open' ? (entState(c) === 'live' ? '<span class="stl live">● Live</span>' : '<span class="stl wait">⏳ Awaiting entry</span>') : c.status === 'closed' ? 'Closed' : 'Cancelled';
 
 /* Work out the copy: margin is split across the entries by their %, each entry is one isolated position, each position is split across the targets.
    If the chosen leverage puts liquidation too close to the stop, the stop is pulled in to sit safely inside it (never moved outwards). */
@@ -92,7 +95,7 @@ function statsHtml(){
   const O = R.map(outcome).filter(Boolean), w = O.filter(o => o.win).length, rate = O.length ? w / O.length * 100 : null, avgC = O.length ? O.reduce((a, o) => a + o.ret, 0) / O.length : null;
   const op = R.filter(c => c.status === 'open'), mvs = op.map(c => { const l = LIVE[c.feed_sym], cp = +c.called_px; return l && cp ? (l / cp - 1) * 100 * (c.side === 'long' ? 1 : -1) : null; }).filter(x => x != null), avgS = mvs.length ? mvs.reduce((a, b) => a + b, 0) / mvs.length : null;
   const f = v => (+v.toFixed(1) > 0 ? '+' : '') + v.toFixed(1) + '%', cl = v => v == null ? '' : +v.toFixed(1) === 0 ? 'fl' : v > 0 ? 'up' : 'dn';
-  return '<div class="kp" style="margin:6px 0 2px"><div><small>Open calls</small><b>' + op.length + '</b></div>'
+  return '<div class="kp" style="margin:6px 0 2px"><div><small>Open calls</small><b>' + op.length + '</b></div><div title="Open calls whose entry has been reached."><small>Live</small><b class="up">' + op.filter(c => entState(c) === 'live').length + '</b></div><div title="Open limit calls that price has not reached yet."><small>Awaiting entry</small><b style="color:#e8b038">' + op.filter(c => entState(c) === 'wait').length + '</b></div>'
     + '<div><small>You copied</small><b>' + Object.keys(MINE).length + '</b></div>'
     + '<div title="Average move since the calls were posted, open calls only, in the direction of each call (price move, before leverage)."><small>Avg since call</small><b class="' + cl(avgS) + '">' + (avgS == null ? '—' : f(avgS)) + '</b></div>'
     + '<div title="Calls that hit target 1 or better, out of all calls that have a result. Open calls with no result yet, cancelled and never-filled calls are not counted."><small>Win rate</small><b class="' + (rate == null ? '' : rate >= 50 ? 'up' : 'dn') + '">' + (rate == null ? '—' : rate.toFixed(0) + '%') + '</b><small>' + (O.length ? w + ' of ' + O.length + ' decided' : 'no results yet') + '</small></div>'
