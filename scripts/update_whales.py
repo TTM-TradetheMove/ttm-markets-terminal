@@ -122,6 +122,64 @@ def build(cb, vol_usd, ntx):
     }
 
 
+def hl_post(body):
+    req = urllib.request.Request("https://api.hyperliquid.xyz/info", data=json.dumps(body).encode(), headers={**UA, "Content-Type": "application/json"})
+    with urllib.request.urlopen(req, timeout=40) as r:
+        return json.loads(r.read())
+
+
+def backfill_positions(wallets, until_day):
+    """Free backfill: rebuild each tracked wallet's past perp positions from its own Hyperliquid trade history (every fill carries the position before it).
+    Hyperliquid only serves the 10,000 most recent fills per wallet, so how far back this goes depends on how active the wallet is.
+    Positions in coins with no fill inside that window are unknown, so the early days can understate. Entries are marked as rebuilt (5th value = 1)."""
+    import time as _t
+    days = {}  # day_ms -> [long_usd, short_usd]
+    for w in wallets:
+        addr = w.get("address")
+        if not addr:
+            continue
+        fills, start = [], int((datetime.now(timezone.utc).timestamp() - 400 * 86400) * 1000)
+        for _ in range(8):
+            try:
+                part = hl_post({"type": "userFillsByTime", "user": addr, "startTime": start, "aggregateByTime": False})
+            except Exception as e:  # noqa
+                print("fills failed for", addr[:8], e); break
+            if not part:
+                break
+            fills += part
+            if len(part) < 2000:
+                break
+            start = max(int(f["time"]) for f in part) + 1
+            _t.sleep(0.4)
+        tl = {}
+        for f in sorted(fills, key=lambda x: int(x["time"])):
+            c = f.get("coin", "")
+            if c.startswith("@") or "/" in c:
+                continue  # spot
+            try:
+                after = float(f["startPosition"]) + (float(f["sz"]) if f["side"] == "B" else -float(f["sz"]))
+                tl.setdefault(c, []).append((int(f["time"]), after, float(f["px"])))
+            except Exception:  # noqa
+                continue
+        if not tl:
+            continue
+        first = min(v[0][0] for v in tl.values()); d = first - first % 86400000
+        while d <= until_day:
+            end = d + 86400000 - 1; lg = sh = 0.0
+            for c, v in tl.items():
+                last = None
+                for x in v:
+                    if x[0] <= end: last = x
+                    else: break
+                if last and abs(last[1]) > 0:
+                    n = abs(last[1]) * last[2]
+                    if last[1] > 0: lg += n
+                    else: sh += n
+            e = days.setdefault(d, [0.0, 0.0]); e[0] += lg; e[1] += sh
+            d += 86400000
+    return [[d, round(v[1] / (v[0] + v[1]) * 100, 1), round(v[0]), round(v[1]), 1] for d, v in sorted(days.items()) if v[0] + v[1] > 0]
+
+
 def pos_history():
     """Whale Positioning has no free history, so keep our own: one snapshot a day (percent of tracked whale notional that is short),
     appended every run and carried over from the previous whale_data.json. The replay uses it from the day we started recording."""
@@ -140,6 +198,16 @@ def pos_history():
             hist = [x for x in hist if x[0] != day] + [[day, round(sh / (l + sh) * 100, 1), round(l), round(sh)]]
     except Exception as e:  # noqa
         print("positioning snapshot skipped:", e)
+    try:   # one-off free backfill of the days before we started recording
+        recorded = [x for x in hist if len(x) < 5]
+        if len(recorded) and not any(len(x) >= 5 for x in hist):
+            with open("mm_positions.json") as f:
+                wl = json.load(f).get("wallets", [])
+            first = min(x[0] for x in recorded)
+            hist = [x for x in backfill_positions(wl, first - 86400000) if x[0] < first] + hist
+            print("rebuilt", sum(1 for x in hist if len(x) >= 5), "days of positioning from trade history")
+    except Exception as e:  # noqa
+        print("positioning backfill skipped:", e)
     return sorted(hist, key=lambda x: x[0])[-1500:]
 
 
