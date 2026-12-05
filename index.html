@@ -62,7 +62,14 @@ header.top .brandname span{color:var(--mute);font-weight:400;font-size:11px;disp
 .hero .lead{color:var(--mute);max-width:620px;margin:0 auto;font-size:15.5px}
 
 .chooser{position:relative;z-index:1;display:grid;grid-template-columns:1fr 1fr;gap:22px;padding:14px 20px 4px;max-width:1180px;margin:0 auto}
-@media (max-width:860px){.chooser{grid-template-columns:1fr}}
+@media (max-width:860px){.chooser{grid-template-columns:1fr}.chooser.tools{grid-template-columns:1fr}}
+.sec-label{max-width:1180px;margin:18px auto 0;padding:0 20px;position:relative;z-index:1}.sec-label span{display:inline-flex;align-items:center;gap:12px;font-size:11px;font-weight:800;letter-spacing:.2em;text-transform:uppercase;color:var(--gold2);width:100%}.sec-label span::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,var(--line),transparent)}
+.chooser.tools{grid-template-columns:repeat(auto-fit,minmax(270px,1fr));padding-top:6px;gap:18px}
+.market-card.tool-card{padding:20px 22px}.tool-card .icon-badge.sm{width:42px;height:42px;margin-bottom:12px;background:rgba(232,176,56,.07)}.tool-card .icon-badge.sm svg{width:21px;height:21px}
+.tool-card h2{font-size:19px;padding-right:52px;letter-spacing:.5px;display:flex;align-items:center;flex-wrap:wrap;gap:8px}.tool-card h2 .eng-badge{margin-left:0}.market-card.tool-card p.desc{font-size:13px;line-height:1.55;flex:1;margin:0 0 16px;display:block}.tool-card .eyebrow{margin-bottom:10px}
+.market-card:hover{box-shadow:0 10px 34px rgba(0,0,0,.4),0 0 0 1px rgba(232,176,56,.18)}
+.market-card ul li{padding:6px 0}
+
 
 .market-card{
   background:linear-gradient(180deg,var(--card),var(--card2));
@@ -164,6 +171,7 @@ footer.landing{position:relative;z-index:1;text-align:center;color:var(--mute);f
 </div>
 
 <div id="landWall" style="display:none;max-width:560px;margin:10px auto;padding:0 20px"><div class="lock-panel"><h3>Sign in to continue</h3><p>Create a free TTM account, or sign in, to open the terminals.</p><button class="ttm-btn" id="wallSignIn">Sign in / create free account</button></div></div>
+<div class="sec-label"><span>Markets</span></div>
 <div class="chooser">
   <a class="market-card" href="crypto/index.html">
     <div class="icon-badge">
@@ -207,27 +215,33 @@ footer.landing{position:relative;z-index:1;text-align:center;color:var(--mute);f
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M5 12h14M13 6l6 6-6 6" stroke-linecap="round" stroke-linejoin="round"/></svg>
     </span>
   </a>
-  <a class="market-card eng-card" data-holds href="holds/index.html" style="display:none">
+</div>
+<div class="sec-label"><span>Tools</span></div>
+<div class="chooser tools">
+  <a class="market-card tool-card eng-card" data-tview data-href="charts/index.html" href="#">
+    <div class="icon-badge sm"><svg viewBox="0 0 24 24" fill="none" stroke="var(--gold2)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19V5M4 19h16"/><path d="M8 15l3-4 3 2 5-7"/></svg></div>
+    <h2>TTM LENS <i class="eng-badge">Members</i></h2>
+    <p class="eyebrow"><b>Charts</b> &middot; Live &middot; Replay &middot; Indicators</p>
+    <p class="desc">Full-screen charts for every coin on Bybit, Binance and Bitget, plus stocks, ETFs and metals. Drawing tools, bar replay and the TTM indicators.</p>
+    <span class="cta eng-cta">Locked
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </span>
+  </a>
+  <a class="market-card tool-card eng-card" data-holds href="holds/index.html" style="display:none">
+    <div class="icon-badge sm"><svg viewBox="0 0 24 24" fill="none" stroke="var(--gold2)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12v18l-6-4-6 4z"/></svg></div>
     <h2>TTM Holds <i class="eng-badge">Team</i></h2>
-    <p class="eyebrow"><b>Long term</b> &middot; Months and years &middot; Crypto, metals, stocks</p>
-    <p class="desc">Long-term calls with the thesis, the levels, a full update log, and alerts to your phone when you follow one. Open to the TTM team while it is tested.</p>
+    <p class="eyebrow"><b>Long term</b> &middot; Months and years</p>
+    <p class="desc">Long-term calls with the thesis, the levels, a full update log, and a phone alert when you follow one. Open to the TTM team while it is tested.</p>
     <span class="cta">Open Holds
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M5 12h14M13 6l6 6-6 6" stroke-linecap="round" stroke-linejoin="round"/></svg>
     </span>
   </a>
-  <a class="market-card eng-card" data-engine data-href="engine/index.html" href="#">
+  <a class="market-card tool-card eng-card" data-engine data-href="engine/index.html" href="#">
+    <div class="icon-badge sm"><svg viewBox="0 0 24 24" fill="none" stroke="var(--gold2)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/></svg></div>
     <h2>TTM Trading Engine <i class="eng-badge">Locked</i></h2>
     <p class="eyebrow"><b>Automation</b> &middot; Your exchange &middot; Your keys</p>
-    <p class="desc">Automated trading that runs on your own exchange account. Early access is limited to TTM and testers while it is built. Planned access is for members who open their exchange account through the TTM referral link.</p>
+    <p class="desc">Automated trading that runs on your own exchange account. Early access is limited to TTM and testers while it is built.</p>
     <span class="cta eng-cta">Get TTM LENS
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3" stroke-linecap="round" stroke-linejoin="round"/></svg>
-    </span>
-  </a>
-  <a class="market-card eng-card" data-tview data-href="charts/index.html" href="#">
-    <h2>TTM LENS <i class="eng-badge">Members</i></h2>
-    <p class="eyebrow"><b>Charts</b> &middot; Live &middot; Replay &middot; TTM indicators</p>
-    <p class="desc">TTM's own full-screen charts for every coin on Bybit, Binance and Bitget, with drawing tools, bar replay and the TTM indicators. Included for members with a TTM LENS pass.</p>
-    <span class="cta eng-cta">Locked
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3" stroke-linecap="round" stroke-linejoin="round"/></svg>
     </span>
   </a>
