@@ -115,6 +115,7 @@ def build(cb, vol_usd, ntx):
     return {
         "days": days, "btc": btc,
         "scores": {"whale": whale[K:], "exch": p_ex[K:], "turb": p_rng[K:]},
+        "inputs": {"tx": p_vol[K:], "avg": p_avg[K:], "exch": p_ex[K:], "turb": p_rng[K:]},
         "overall": overall[K:],
         "raw": {"tx_usd": r(s_vol, 0)[K:], "avg_tx_usd": r(s_avg, 0)[K:], "exch_usd": r(s_ex, 0)[K:], "range_pct": r(s_rng, 2)[K:]},
         "pivots": find_pivots(days, btc),

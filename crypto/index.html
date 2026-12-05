@@ -2145,6 +2145,13 @@ var iv = setInterval(function(){ start(); if(started) clearInterval(iv); }, 800)
       #whalescore .ws-play{width:38px;height:38px;border-radius:50%;border:1px solid var(--gold);background:transparent;color:var(--gold2);cursor:pointer;font-size:14px;flex:0 0 auto}
       #whalescore input[type=range]{flex:1;accent-color:#e8b038;min-height:28px}
       #whalescore canvas{width:100%;height:280px;display:block;border-radius:12px;background:#0f0f12;border:1px solid var(--line);touch-action:pan-y}
+      #whalescore .ws-ctl{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px}
+      #whalescore .ws-box{background:#15151a;border:1px solid var(--line);border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:6px}
+      #whalescore .ws-box>b{font-size:11px;letter-spacing:.05em;text-transform:uppercase;color:var(--mute)}
+      #whalescore .ws-w{display:grid;grid-template-columns:1fr 90px 34px;gap:8px;align-items:center;font-size:12.5px}#whalescore .ws-w span:last-child{text-align:right;font-variant-numeric:tabular-nums;color:var(--gold2)}
+      #whalescore .ws-seg{display:flex;border:1px solid #3a3a42;border-radius:9px;overflow:hidden}#whalescore .ws-seg button{flex:1;background:#17171b;color:#d6d6dc;border:0;padding:7px 8px;font:inherit;font-size:12.5px;cursor:pointer}#whalescore .ws-seg button.on{background:var(--gold2);color:#17120a;font-weight:700}
+      #whalescore select{background:#17171b;color:#d6d6dc;border:1px solid #3a3a42;border-radius:9px;padding:7px 10px;font:inherit;font-size:13px}
+      #whalescore .ws-b{background:transparent;border:1px solid #3a3a42;color:var(--gold2);border-radius:9px;padding:6px 10px;font:inherit;font-size:12px;cursor:pointer;margin-top:4px}
       #whalescore .ws-lg{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:12px;color:var(--mute);margin:8px 2px 0}
       #whalescore .ws-lg i{display:inline-block;width:12px;height:3px;border-radius:2px;margin-right:6px;vertical-align:middle}
       #whalescore table{width:100%;border-collapse:collapse;font-size:13px}
@@ -2171,6 +2178,16 @@ var iv = setInterval(function(){ start(); if(started) clearInterval(iv); }, 800)
     <p class="calendar-note" id="wsSt">Loading…</p>
     <div class="ws-card"><div class="ws-hero"><h3>Overall score</h3><div id="wsMain"></div><div class="ws-date" id="wsDate"></div></div></div>
     <div class="ws-g" id="wsGauges"></div>
+    <div class="ws-card">
+      <h3 style="margin:0 0 10px;font-size:16px;color:var(--gold2)">Score controls</h3>
+      <div class="ws-ctl">
+        <div class="ws-box"><b>Input weights</b><div id="wsW"></div><button class="ws-b" id="wsWReset">Reset weights</button></div>
+        <div class="ws-box"><b>Moving average</b><select id="wsMa"><option value="1">None</option><option value="7">7 days</option><option value="30">30 days</option><option value="90">90 days</option></select>
+          <b style="margin-top:10px">Price scale</b><div class="ws-seg" id="wsScale"><button data-v="lin">Linear</button><button data-v="log" class="on">Log</button></div></div>
+        <div class="ws-box"><b>Chart type</b><div class="ws-seg" id="wsType"><button data-v="line" class="on">Line</button><button data-v="color">Colour-coded</button></div>
+          <b style="margin-top:10px">Range</b><div class="ws-seg" id="wsRange"><button data-v="1">1Y</button><button data-v="2">2Y</button><button data-v="4">4Y</button><button data-v="0" class="on">All</button></div></div>
+      </div>
+    </div>
     <div class="ws-card">
       <div class="ws-tl"><button class="ws-play" id="wsPlay" title="Play the timeline" aria-label="Play the timeline">▶</button><input type="range" id="wsSl" min="0" max="0" value="0" aria-label="Date"></div>
       <canvas id="wsCv" role="img" aria-label="Whale activity score over time with Bitcoin price and cycle highs and lows"></canvas>
@@ -2209,14 +2226,23 @@ var iv = setInterval(function(){ start(); if(started) clearInterval(iv); }, 800)
     const f = v == null ? 0 : Math.max(0, Math.min(1, v / 100)), nd = pt(f, R - sw / 2 - 4);
     return '<svg viewBox="0 0 ' + W + ' ' + H + '" width="' + (big ? 280 : '100%') + '" style="max-width:' + W + 'px">' + seg + (v == null ? '' : '<line x1="' + cx + '" y1="' + cy + '" x2="' + nd[0].toFixed(1) + '" y2="' + nd[1].toFixed(1) + '" stroke="#fff" stroke-width="' + (big ? 4 : 3) + '" stroke-linecap="round"/><circle cx="' + cx + '" cy="' + cy + '" r="' + (big ? 7 : 5) + '" fill="#fff"/>') + '<text x="' + cx + '" y="' + (cy + (big ? 26 : 19)) + '" text-anchor="middle" font-size="' + (big ? 30 : 19) + '" font-weight="800" fill="#fff">' + (v == null ? '—' : (lab != null ? lab : Math.round(v))) + '</text></svg>';
   }
-  let D = null, idx = 0, PV = [], POS = null, timer = null;
+  let D = null, idx = 0, PV = [], POS = null, timer = null, OV = [], SC = {}, VA = 0, VB = 0;
+  const WN = {tx: 'On-chain transfer value', avg: 'Average transfer size', exch: 'Exchange volume', turb: 'Price turbulence'};
+  let WT = {tx: 100, avg: 100, exch: 100, turb: 100}, MA = 1, LOGP = true, CTYPE = 'line', RNG = 0;
+  const mavg = (a, k) => k <= 1 ? a.slice() : a.map((v, i) => { if(v == null) return null; const w = a.slice(Math.max(0, i - k + 1), i + 1).filter(x => x != null); return w.length >= Math.ceil(k * .6) ? w.reduce((s, x) => s + x, 0) / w.length : null; });
+  function recalc(){
+    const IN = D.inputs || {tx: D.scores.whale, avg: D.scores.whale, exch: D.scores.exch, turb: D.scores.turb}, n = D.days.length, wm = (keys, i) => { let sw = 0, sv = 0; keys.forEach(k => { const v = IN[k] ? IN[k][i] : null; if(v != null && WT[k] > 0){ sw += WT[k]; sv += WT[k] * v; } }); return sw ? sv / sw : null; };
+    const ov = [], wh = [], ex = [], tb = []; for(let i = 0; i < n; i++){ ov.push(wm(['tx', 'avg', 'exch', 'turb'], i)); wh.push(wm(['tx', 'avg'], i)); ex.push(wm(['exch'], i)); tb.push(wm(['turb'], i)); }
+    OV = mavg(ov, MA); SC = {whale: mavg(wh, MA), exch: mavg(ex, MA), turb: mavg(tb, MA)};
+  }
+  function setRange(){ const n = D.days.length; VB = n - 1; VA = RNG ? Math.max(0, n - Math.round(RNG * 365)) : 0; const sl = $('wsSl'); sl.min = VA; sl.max = VB; if(idx < VA || idx > VB) idx = VB; }
   const val = (a, i) => a && a[i] != null ? a[i] : null;
   function showAt(i){
-    idx = Math.max(0, Math.min(D.days.length - 1, i)); $('wsSl').value = idx;
-    const o = val(D.overall, idx), b = band(o);
+    idx = Math.max(VA, Math.min(VB, i)); $('wsSl').value = idx;
+    const o = val(OV, idx), b = band(o);
     $('wsMain').innerHTML = gauge(o, true) + '<div class="ws-rt" style="color:' + b[1] + '">' + b[0] + '</div>';
     $('wsDate').textContent = fd(D.days[idx]) + ' · Bitcoin ' + pf(D.btc[idx]);
-    const S = D.scores, g = (t, v, sub) => '<div><h4>' + t + '</h4>' + gauge(v, false) + '<div class="ws-rt" style="color:' + band(v)[1] + '">' + band(v)[0] + '</div><small>' + sub + '</small></div>';
+    const S = SC, g = (t, v, sub) => '<div><h4>' + t + '</h4>' + gauge(v, false) + '<div class="ws-rt" style="color:' + band(v)[1] + '">' + band(v)[0] + '</div><small>' + sub + '</small></div>';
     let pos = '';
     if(POS){ const rt = POS.sh < 40 ? 'Net long' : POS.sh > 60 ? 'Net short' : 'Balanced', col = POS.sh < 40 ? '#3fb47a' : POS.sh > 60 ? '#e0554d' : '#e3b23c';
       pos = '<div><h4>Whale Positioning</h4>' + gauge(POS.sh, false, POS.sh.toFixed(0) + '%') + '<div class="ws-rt" style="color:' + col + '">' + rt + '</div><small>Live: ' + POS.sh.toFixed(0) + '% of tracked whale notional is short (' + usd(POS.sht) + ' short, ' + usd(POS.lng) + ' long)</small></div>'; }
@@ -2227,47 +2253,58 @@ var iv = setInterval(function(){ start(); if(started) clearInterval(iv); }, 800)
   }
   function draw(){
     const cv = $('wsCv'); if(!D || !cv) return; const dpr = window.devicePixelRatio || 1, W = cv.clientWidth, H = cv.clientHeight; if(!W) return; cv.width = W * dpr; cv.height = H * dpr; const c = cv.getContext('2d'); c.setTransform(dpr, 0, 0, dpr, 0, 0);
-    const n = D.days.length, L = 32, R = 10, T = 10, B = 22, pw = W - L - R, ph = H - T - B, X = i => L + i / (n - 1) * pw, Y = v => T + (1 - v / 100) * ph;
-    BAND.forEach((b, k) => { const top = k === 0 ? 100 : BAND[k - 1][0]; c.fillStyle = b[2] + '14'; c.fillRect(L, Y(top), pw, Y(b[0]) - Y(top)); });
+    const a = VA, b = VB, m = Math.max(1, b - a), L = 32, R = 10, T = 10, B = 22, pw = W - L - R, ph = H - T - B, X = i => L + (i - a) / m * pw, Y = v => T + (1 - v / 100) * ph;
+    BAND.forEach((bd, k) => { const top = k === 0 ? 100 : BAND[k - 1][0]; c.fillStyle = bd[2] + '14'; c.fillRect(L, Y(top), pw, Y(bd[0]) - Y(top)); });
     c.font = '10px system-ui'; c.fillStyle = '#7d7d87'; c.textAlign = 'right'; [0, 25, 50, 70, 85, 100].forEach(v => { c.fillText(v, L - 5, Y(v) + 3); c.strokeStyle = 'rgba(255,255,255,.05)'; c.beginPath(); c.moveTo(L, Y(v)); c.lineTo(L + pw, Y(v)); c.stroke(); });
-    const bt = D.btc.filter(x => x > 0), lo = Math.log(Math.min.apply(null, bt)), hi = Math.log(Math.max.apply(null, bt)), PY = v => T + (1 - (Math.log(v) - lo) / (hi - lo)) * ph;
-    c.strokeStyle = 'rgba(232,176,56,.55)'; c.lineWidth = 1.3; c.beginPath(); D.btc.forEach((v, i) => { i ? c.lineTo(X(i), PY(v)) : c.moveTo(X(i), PY(v)); }); c.stroke();
-    c.strokeStyle = '#2fc4b2'; c.lineWidth = 1.8; c.beginPath(); let st = false; D.overall.forEach((v, i) => { if(v == null){ st = false; return; } st ? c.lineTo(X(i), Y(v)) : c.moveTo(X(i), Y(v)); st = true; }); c.stroke();
-    PV.forEach(p => { const x = X(p.i), y = PY(p.px); c.fillStyle = p.type === 'high' ? '#e0554d' : '#3fd68a'; c.beginPath(); if(p.type === 'high'){ c.moveTo(x, y - 3); c.lineTo(x - 6, y - 13); c.lineTo(x + 6, y - 13); } else { c.moveTo(x, y + 3); c.lineTo(x - 6, y + 13); c.lineTo(x + 6, y + 13); } c.fill(); });
+    const bt = D.btc.slice(a, b + 1).filter(x => x > 0), mn = Math.min.apply(null, bt), mx = Math.max.apply(null, bt), PY = v => LOGP ? T + (1 - (Math.log(v) - Math.log(mn)) / (Math.log(mx) - Math.log(mn) || 1)) * ph : T + (1 - (v - mn) / (mx - mn || 1)) * ph;
+    c.strokeStyle = 'rgba(232,176,56,.55)'; c.lineWidth = 1.3; c.beginPath(); for(let i = a; i <= b; i++){ i === a ? c.moveTo(X(i), PY(D.btc[i])) : c.lineTo(X(i), PY(D.btc[i])); } c.stroke();
+    c.lineWidth = 1.8;
+    if(CTYPE === 'color'){ for(let i = a + 1; i <= b; i++){ const v = OV[i], u = OV[i - 1]; if(v == null || u == null) continue; c.strokeStyle = band(v)[1]; c.beginPath(); c.moveTo(X(i - 1), Y(u)); c.lineTo(X(i), Y(v)); c.stroke(); } }
+    else { c.strokeStyle = '#2fc4b2'; c.beginPath(); let st = false; for(let i = a; i <= b; i++){ const v = OV[i]; if(v == null){ st = false; continue; } st ? c.lineTo(X(i), Y(v)) : c.moveTo(X(i), Y(v)); st = true; } c.stroke(); }
+    PV.forEach(p => { if(p.i < a || p.i > b) return; const x = X(p.i), y = PY(p.px); c.fillStyle = p.type === 'high' ? '#e0554d' : '#3fd68a'; c.beginPath(); if(p.type === 'high'){ c.moveTo(x, y - 3); c.lineTo(x - 6, y - 13); c.lineTo(x + 6, y - 13); } else { c.moveTo(x, y + 3); c.lineTo(x - 6, y + 13); c.lineTo(x + 6, y + 13); } c.fill(); });
     c.strokeStyle = '#fff'; c.setLineDash([4, 3]); c.lineWidth = 1; c.beginPath(); c.moveTo(X(idx), T); c.lineTo(X(idx), T + ph); c.stroke(); c.setLineDash([]);
-    const o = val(D.overall, idx); if(o != null){ c.fillStyle = band(o)[1]; c.beginPath(); c.arc(X(idx), Y(o), 5, 0, 7); c.fill(); }
-    c.fillStyle = '#7d7d87'; c.textAlign = 'center'; [0, .25, .5, .75, 1].forEach(f => { const i = Math.round(f * (n - 1)); c.fillText(new Date(D.days[i]).toLocaleDateString(undefined, {month: 'short', year: 'numeric'}), Math.min(Math.max(X(i), L + 22), L + pw - 22), H - 6); });
+    const o = val(OV, idx); if(o != null){ c.fillStyle = band(o)[1]; c.beginPath(); c.arc(X(idx), Y(o), 5, 0, 7); c.fill(); }
+    c.fillStyle = '#7d7d87'; c.textAlign = 'center'; [0, .25, .5, .75, 1].forEach(f => { const i = Math.round(a + f * m); c.fillText(new Date(D.days[i]).toLocaleDateString(undefined, {month: 'short', year: 'numeric'}), Math.min(Math.max(X(i), L + 22), L + pw - 22), H - 6); });
   }
   const mean = a => { const w = a.filter(x => x != null); return w.length ? w.reduce((s, x) => s + x, 0) / w.length : null; };
   function backtest(){
     const n = D.days.length, dayIdx = t => { let b = 0, bd = 1e18; for(let i = 0; i < n; i++){ const d = Math.abs(D.days[i] - t); if(d < bd){ bd = d; b = i; } } return b; };
     PV = (D.pivots || []).map(p => Object.assign({i: dayIdx(p.t)}, p));
-    const rows = PV.map(p => { const i = p.i, win = D.overall.slice(Math.max(0, i - 30), Math.min(n, i + 31)), pre = D.overall.slice(Math.max(0, i - 30), i + 1).filter(x => x != null);
-      return Object.assign({}, p, {sc: val(D.overall, i), avg: mean(win), peak: pre.length ? Math.max.apply(null, pre) : null, w: val(D.scores.whale, i), e: val(D.scores.exch, i), tb: val(D.scores.turb, i)}); }).filter(r => r.sc != null || r.avg != null);
-    const tops = rows.filter(r => r.type === 'high'), lows = rows.filter(r => r.type === 'low'), aT = mean(tops.map(r => r.avg)), aL = mean(lows.map(r => r.avg)), all = mean(D.overall);
+    const rows = PV.map(p => { const i = p.i, win = OV.slice(Math.max(0, i - 30), Math.min(n, i + 31)), pre = OV.slice(Math.max(0, i - 30), i + 1).filter(x => x != null);
+      return Object.assign({}, p, {sc: val(OV, i), avg: mean(win), peak: pre.length ? Math.max.apply(null, pre) : null, w: val(SC.whale, i), e: val(SC.exch, i), tb: val(SC.turb, i)}); }).filter(r => r.sc != null || r.avg != null);
+    const tops = rows.filter(r => r.type === 'high'), lows = rows.filter(r => r.type === 'low'), aT = mean(tops.map(r => r.avg)), aL = mean(lows.map(r => r.avg)), all = mean(OV);
     let h = '<div class="ws-k"><div><small>Avg score ±30 days · highs</small><b>' + (aT == null ? '—' : Math.round(aT)) + '</b></div><div><small>Avg score ±30 days · lows</small><b>' + (aL == null ? '—' : Math.round(aL)) + '</b></div><div><small>Average of all days</small><b>' + (all == null ? '—' : Math.round(all)) + '</b></div></div>';
     if(aT != null && aL != null){ const d = aT - aL; h += '<p class="ws-hl">' + (Math.abs(d) < 8 ? 'Whale activity was about the same around cycle highs (' + Math.round(aT) + ') and cycle lows (' + Math.round(aL) + '), so this score tells you how busy the market is, not which way it is turning.' : d > 0 ? 'Activity ran higher around cycle highs (' + Math.round(aT) + ') than cycle lows (' + Math.round(aL) + ').' : 'Activity ran higher around cycle lows (' + Math.round(aL) + ') than cycle highs (' + Math.round(aT) + ').') + ' Only ' + rows.length + ' turning points are in the data, so treat this as a guide, not proof.</p>'; }
     h += rows.length ? '<div class="ws-tw"><table><thead><tr><th>Date</th><th>Type</th><th>Bitcoin</th><th>Rating that day</th><th>Score</th><th>±30d avg</th><th>Peak 30d before</th><th>Whale tx</th><th>Exchange</th><th>Turbulence</th></tr></thead><tbody>' + rows.map(r => '<tr class="ws-row" data-i="' + r.i + '"><td>' + fd(r.t) + '</td><td class="' + (r.type === 'high' ? 'r' : 'g') + '">' + (r.type === 'high' ? '▼ High' : '▲ Low') + '</td><td>' + pf(r.px) + '</td><td style="color:' + band(r.sc)[1] + ';font-weight:700">' + band(r.sc)[0] + '</td><td>' + sg(r.sc) + '</td><td>' + sg(r.avg) + '</td><td>' + sg(r.peak) + '</td><td>' + sg(r.w) + '</td><td>' + sg(r.e) + '</td><td>' + sg(r.tb) + '</td></tr>').join('') + '</tbody></table></div>' : '<p class="note" style="color:var(--mute)">No confirmed cycle highs or lows are inside the scored period yet.</p>';
     $('wsBt').innerHTML = h;
     // forward returns by rating
     const acc = {}; BAND.forEach(b => { acc[b[1]] = {d: 0, r30: [], r90: []}; });
-    for(let i = 0; i < n; i++){ const o = D.overall[i]; if(o == null) continue; const k = band(o)[0], a = acc[k]; if(!a) continue; a.d++; if(i + 30 < n) a.r30.push(D.btc[i + 30] / D.btc[i] - 1); if(i + 90 < n) a.r90.push(D.btc[i + 90] / D.btc[i] - 1); }
+    for(let i = 0; i < n; i++){ const o = OV[i]; if(o == null) continue; const k = band(o)[0], a = acc[k]; if(!a) continue; a.d++; if(i + 30 < n) a.r30.push(D.btc[i + 30] / D.btc[i] - 1); if(i + 90 < n) a.r90.push(D.btc[i + 90] / D.btc[i] - 1); }
     const pc = v => v == null ? '<span class="m">—</span>' : '<span class="' + (v >= 0 ? 'g' : 'r') + '">' + (v >= 0 ? '+' : '') + (v * 100).toFixed(1) + '%</span>', hit = a => a.length ? Math.round(a.filter(x => x > 0).length / a.length * 100) + '%' : '—';
     $('wsRt').innerHTML = '<table><thead><tr><th>Rating</th><th>Days</th><th>Avg next 30d</th><th>Up after 30d</th><th>Avg next 90d</th><th>Up after 90d</th></tr></thead><tbody>' + BAND.map(b => { const a = acc[b[1]]; return '<tr><td style="color:' + b[2] + ';font-weight:700">' + b[1] + '</td><td>' + a.d + '</td><td>' + pc(mean(a.r30)) + '</td><td>' + hit(a.r30) + '</td><td>' + pc(mean(a.r90)) + '</td><td>' + hit(a.r90) + '</td></tr>'; }).join('') + '</tbody></table>';
   }
   function tables(){
     const n = D.days.length, last = [], from = Math.max(0, n - 14);
     for(let i = n - 1; i >= from; i--) last.push(i);
-    const T = (title, key, raw, fmt) => '<details><summary>' + title + ' score table</summary><div class="ws-tw"><table><thead><tr><th>Date</th><th>' + (raw ? 'Value' : '') + '</th><th>Score</th><th>Rating</th></tr></thead><tbody>' + last.map(i => '<tr><td>' + fd(D.days[i]) + '</td><td>' + (raw ? fmt(val(D.raw[raw], i)) : '') + '</td><td>' + sg(val(D.scores[key], i)) + '</td><td style="color:' + band(val(D.scores[key], i))[1] + '">' + band(val(D.scores[key], i))[0] + '</td></tr>').join('') + '</tbody></table></div></details>';
+    const T = (title, key, raw, fmt) => '<details><summary>' + title + ' score table</summary><div class="ws-tw"><table><thead><tr><th>Date</th><th>' + (raw ? 'Value' : '') + '</th><th>Score</th><th>Rating</th></tr></thead><tbody>' + last.map(i => '<tr><td>' + fd(D.days[i]) + '</td><td>' + (raw ? fmt(val(D.raw[raw], i)) : '') + '</td><td>' + sg(val(SC[key], i)) + '</td><td style="color:' + band(val(SC[key], i))[1] + '">' + band(val(SC[key], i))[0] + '</td></tr>').join('') + '</tbody></table></div></details>';
     $('wsTabs').innerHTML = T('Whale Transactions', 'whale', 'tx_usd', usd) + T('Exchange Activity', 'exch', 'exch_usd', usd) + T('Price Turbulence', 'turb', 'range_pct', v => v == null ? '—' : v.toFixed(2) + '%');
   }
+  function refresh(){ recalc(); setRange(); backtest(); tables(); showAt(idx); }
+  function buildCtl(){
+    $('wsW').innerHTML = Object.keys(WN).map(k => '<div class="ws-w"><span>' + WN[k] + '</span><input type="range" min="0" max="100" step="5" value="' + WT[k] + '" data-k="' + k + '" aria-label="' + WN[k] + ' weight"><span id="wsWv_' + k + '">' + WT[k] + '%</span></div>').join('');
+  }
+  $('wsW').addEventListener('input', e => { const k = e.target.dataset.k; if(!k || !D) return; WT[k] = +e.target.value; $('wsWv_' + k).textContent = WT[k] + '%'; refresh(); });
+  $('wsWReset').addEventListener('click', () => { if(!D) return; WT = {tx: 100, avg: 100, exch: 100, turb: 100}; buildCtl(); refresh(); });
+  $('wsMa').addEventListener('change', e => { MA = +e.target.value; if(D) refresh(); });
+  const seg = (id, fn) => $(id).addEventListener('click', e => { const b = e.target.closest('button'); if(!b || !D) return; $(id).querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); fn(b.dataset.v); });
+  seg('wsScale', v => { LOGP = v === 'log'; draw(); }); seg('wsType', v => { CTYPE = v; draw(); }); seg('wsRange', v => { RNG = +v; setRange(); showAt(idx); });
   async function init(){
     try{ POS = null; const r = await fetch('../mm_positions.json?t=' + Math.floor(Date.now() / 600000)); if(r.ok){ const j = await r.json(); let l = 0, s = 0; (j.wallets || []).forEach(w => { l += +w.longs || 0; s += +w.shorts || 0; }); if(l + s > 0) POS = {lng: l, sht: s, sh: s / (l + s) * 100}; } }catch(e){}
     try{ const r = await fetch('../whale_data.json?t=' + Math.floor(Date.now() / 600000)); if(!r.ok) throw 0; D = await r.json(); }catch(e){ D = null; }
     if(!D || !D.days || !D.days.length){ $('wsSt').textContent = 'The first data build is running. This page fills in within the hour.'; if(POS){ $('wsGauges').innerHTML = '<div><h4>Whale Positioning</h4>' + gauge(POS.sh, false, POS.sh.toFixed(0) + '%') + '<small>Live: ' + POS.sh.toFixed(0) + '% of tracked whale notional is short</small></div>'; } return; }
-    const n = D.days.length; $('wsSl').max = n - 1; $('wsSt').textContent = 'Updated ' + new Date(D.updated).toLocaleString() + ' · ' + (D.sources || []).join(' · ') + (D.onchain_ok ? '' : ' · on-chain data was unavailable on the last update, so Whale Transactions is empty');
-    let last = n - 1; while(last > 0 && D.overall[last] == null) last--;
-    backtest(); tables(); showAt(last);
+    const n = D.days.length; buildCtl(); recalc(); setRange(); $('wsSt').textContent = 'Updated ' + new Date(D.updated).toLocaleString() + ' · ' + (D.sources || []).join(' · ') + (D.onchain_ok ? '' : ' · on-chain data was unavailable on the last update, so Whale Transactions is empty');
+    let last = n - 1; while(last > 0 && OV[last] == null) last--;
+    idx = last; refresh();
   }
   $('wsSl').addEventListener('input', e => { if(D) showAt(+e.target.value); });
   $('wsPlay').addEventListener('click', () => { if(!D) return; if(timer){ clearInterval(timer); timer = null; $('wsPlay').textContent = '▶'; return; } $('wsPlay').textContent = '❚❚'; if(idx >= D.days.length - 2) idx = Math.max(0, D.days.findIndex(x => true)); timer = setInterval(() => { if(idx >= D.days.length - 1){ clearInterval(timer); timer = null; $('wsPlay').textContent = '▶'; return; } showAt(idx + 6); }, 40); });
@@ -2279,6 +2316,7 @@ var iv = setInterval(function(){ start(); if(started) clearInterval(iv); }, 800)
   window.addEventListener('hashchange', go); setTimeout(go, 400);
 })();
 </script>
+
 
 <section id="cryptorotation" class="alt">
   <div class="wrap">
