@@ -66,6 +66,9 @@ async function zoomCreate(topic: string, startIso: string, minutes: number, agen
   return {url: j.join_url, passcode: j.password || "", id: String(j.id)};
 }
 async function zoomDelete(id: string) { try { const tk = await zoomToken(); if (tk && id) await fetch(`https://api.zoom.us/v2/meetings/${id}`, {method: "DELETE", headers: {Authorization: "Bearer " + tk}}); } catch (_e) { /* best effort */ } }
+async function defaultLink(): Promise<{url: string, passcode: string, id: string} | null> {   // the admin's own saved Zoom link (Availability tab)
+  const z = (await get("ttm_sess_zoom?select=url,passcode&id=eq.1"))[0]; return z && z.url ? {url: z.url, passcode: z.passcode || "", id: ""} : null;
+}
 const saveLink = (kind: string, ref: number, l: {url: string, passcode: string, id: string}, auto: boolean) => rest("ttm_sess_links?on_conflict=kind,ref_id", {method: "POST", headers: {Prefer: "resolution=merge-duplicates"}, body: JSON.stringify({kind, ref_id: ref, url: l.url, passcode: l.passcode, zoom_id: l.id, auto})});
 
 Deno.serve(async (req) => {
@@ -95,7 +98,8 @@ Deno.serve(async (req) => {
       let link: {url: string, passcode: string, id: string} | null = null, auto = false; const pasted = String(body.link || "").trim();
       if (pasted) { if (!/^https:\/\//i.test(pasted)) return out({ok: false, error: "The Zoom link must start with https://"}); link = {url: pasted, passcode: "", id: ""}; }
       else { try { link = await zoomCreate(`TTM Zoom with ${await who(r.user_id)}`, r.start_at, r.minutes, r.topic || "TTM session"); auto = !!link; } catch (e) { return out({ok: false, error: String(e).replace(/^Error: /, "")}); } }
-      if (!link) return out({ok: false, error: "The Zoom keys are not set on the sessions function, so no link could be made. Paste a Zoom link to accept anyway, or add ZOOM_ACCOUNT_ID, ZOOM_CLIENT_ID and ZOOM_CLIENT_SECRET."});
+      if (!link) link = await defaultLink();
+      if (!link) return out({ok: false, error: "No Zoom link yet. Paste one in the box, or save your own Zoom link in the Availability tab so it is used every time."});
       await saveLink("req", r.id, link, auto);
       await patch(`ttm_sess_req?id=eq.${r.id}`, {status: "accepted", decided_at: new Date().toISOString()});
       const sent = await pushTo([r.user_id], "✅ Your Zoom is confirmed", `${when(r.start_at, tz)} · ${r.minutes} min. Open Sessions for your Zoom link.`);
@@ -107,7 +111,8 @@ Deno.serve(async (req) => {
       let link: {url: string, passcode: string, id: string} | null = null, auto = false; const pasted = String(body.link || "").trim();
       if (pasted) { if (!/^https:\/\//i.test(pasted)) return out({ok: false, error: "The Zoom link must start with https://"}); link = {url: pasted, passcode: "", id: ""}; }
       else { try { link = await zoomCreate(e.title, e.start_at, e.minutes, e.description || e.title); auto = !!link; } catch (er) { return out({ok: false, error: String(er).replace(/^Error: /, "")}); } }
-      if (!link) return out({ok: false, error: "The session was saved without a Zoom link because the Zoom keys are not set. Paste a link and save again, or add the Zoom keys."});
+      if (!link) link = await defaultLink();
+      if (!link) return out({ok: false, error: "The session was saved without a Zoom link. Paste a link, or save your own Zoom link in the Availability tab, then publish again."});
       await saveLink("event", e.id, link, auto);
       let sent = 0; if (!e.announced) { sent = await pushTo(await accessIds(), `🎥 New ${e.kind === "event" ? "special event" : "group session"}: ${e.title}`, `${when(e.start_at, tz)} · ${e.minutes} min${e.capacity ? " · " + e.capacity + " seats" : ""}. Open Sessions to join.`); await patch(`ttm_sess_events?id=eq.${e.id}`, {announced: true}); }
       return out({ok: true, sent, auto, dbg});

@@ -67,6 +67,16 @@ create table if not exists public.ttm_sess_links (
   url text not null, passcode text not null default '', zoom_id text not null default '', auto boolean not null default false,
   primary key (kind, ref_id));
 
+-- your own Zoom meeting link (e.g. your Personal Meeting Room), used when you accept without pasting one. Admin only.
+create table if not exists public.ttm_sess_zoom (
+  id int primary key default 1 check (id = 1),
+  url text not null default '', passcode text not null default ''
+);
+insert into public.ttm_sess_zoom (id) values (1) on conflict do nothing;
+alter table public.ttm_sess_zoom enable row level security;
+drop policy if exists sess_zoom_r on public.ttm_sess_zoom; create policy sess_zoom_r on public.ttm_sess_zoom for select using (public.ttm_sess_admin());
+drop policy if exists sess_zoom_w on public.ttm_sess_zoom; create policy sess_zoom_w on public.ttm_sess_zoom for update using (public.ttm_sess_admin()) with check (public.ttm_sess_admin());
+
 alter table public.ttm_sess_cfg enable row level security;
 alter table public.ttm_sess_blocks enable row level security;
 alter table public.ttm_sess_req enable row level security;
