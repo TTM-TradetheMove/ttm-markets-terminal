@@ -2189,7 +2189,7 @@ var iv = setInterval(function(){ start(); if(started) clearInterval(iv); }, 800)
       </div>
     </div>
     <div class="ws-card">
-      <div class="ws-tl"><button class="ws-play" id="wsPlay" title="Play the timeline" aria-label="Play the timeline">▶</button><input type="range" id="wsSl" min="0" max="0" value="0" aria-label="Date"></div>
+      <div class="ws-tl"><button class="ws-play" id="wsPlay" title="Play the timeline" aria-label="Play the timeline">▶</button><input type="range" id="wsSl" min="0" max="0" value="0" aria-label="Date"><div class="ws-seg" id="wsSpd" title="Replay speed" style="flex:0 0 auto"><button data-v="0.25">¼x</button><button data-v="0.5">½x</button><button data-v="1" class="on">1x</button><button data-v="2">2x</button><button data-v="4">4x</button><button data-v="8">8x</button></div></div>
       <canvas id="wsCv" role="img" aria-label="Whale activity score over time with Bitcoin price and cycle highs and lows"></canvas>
       <div class="ws-lg"><span><i style="background:#2fc4b2"></i>Score</span><span><i style="background:rgba(232,176,56,.7)"></i>Bitcoin price (log)</span><span><span style="color:#e0554d">▼</span> Cycle high</span><span><span style="color:#3fd68a">▲</span> Cycle low</span></div>
     </div>
@@ -2226,7 +2226,7 @@ var iv = setInterval(function(){ start(); if(started) clearInterval(iv); }, 800)
     const f = v == null ? 0 : Math.max(0, Math.min(1, v / 100)), nd = pt(f, R - sw / 2 - 4);
     return '<svg viewBox="0 0 ' + W + ' ' + H + '" width="' + (big ? 280 : '100%') + '" style="max-width:' + W + 'px">' + seg + (v == null ? '' : '<line x1="' + cx + '" y1="' + cy + '" x2="' + nd[0].toFixed(1) + '" y2="' + nd[1].toFixed(1) + '" stroke="#fff" stroke-width="' + (big ? 4 : 3) + '" stroke-linecap="round"/><circle cx="' + cx + '" cy="' + cy + '" r="' + (big ? 7 : 5) + '" fill="#fff"/>') + '<text x="' + cx + '" y="' + (cy + (big ? 26 : 19)) + '" text-anchor="middle" font-size="' + (big ? 30 : 19) + '" font-weight="800" fill="#fff">' + (v == null ? '—' : (lab != null ? lab : Math.round(v))) + '</text></svg>';
   }
-  let D = null, idx = 0, PV = [], POS = null, timer = null, OV = [], SC = {}, VA = 0, VB = 0;
+  let D = null, idx = 0, PV = [], POS = null, timer = null, SPD = 1, OV = [], SC = {}, VA = 0, VB = 0;
   const WN = {tx: 'On-chain transfer value', avg: 'Average transfer size', exch: 'Exchange volume', turb: 'Price turbulence'};
   let WT = {tx: 100, avg: 100, exch: 100, turb: 100}, MA = 1, LOGP = true, CTYPE = 'line', RNG = 0;
   const mavg = (a, k) => k <= 1 ? a.slice() : a.map((v, i) => { if(v == null) return null; const w = a.slice(Math.max(0, i - k + 1), i + 1).filter(x => x != null); return w.length >= Math.ceil(k * .6) ? w.reduce((s, x) => s + x, 0) / w.length : null; });
@@ -2307,7 +2307,8 @@ var iv = setInterval(function(){ start(); if(started) clearInterval(iv); }, 800)
     idx = last; refresh();
   }
   $('wsSl').addEventListener('input', e => { if(D) showAt(+e.target.value); });
-  $('wsPlay').addEventListener('click', () => { if(!D) return; if(timer){ clearInterval(timer); timer = null; $('wsPlay').textContent = '▶'; return; } $('wsPlay').textContent = '❚❚'; if(idx >= D.days.length - 2) idx = Math.max(0, D.days.findIndex(x => true)); timer = setInterval(() => { if(idx >= D.days.length - 1){ clearInterval(timer); timer = null; $('wsPlay').textContent = '▶'; return; } showAt(idx + 6); }, 40); });
+  $('wsPlay').addEventListener('click', () => { if(!D) return; if(timer){ clearInterval(timer); timer = null; $('wsPlay').textContent = '▶'; return; } $('wsPlay').textContent = '❚❚'; if(idx >= D.days.length - 2) idx = Math.max(0, D.days.findIndex(x => true)); timer = setInterval(() => { if(idx >= D.days.length - 1){ clearInterval(timer); timer = null; $('wsPlay').textContent = '▶'; return; } showAt(idx + Math.max(1, Math.round(6 * SPD))); }, 40); });
+  seg('wsSpd', v => { SPD = +v; });
   const cvTip = ev => { if(!D) return; const cv = $('wsCv'), rc = cv.getBoundingClientRect(), x = (ev.touches ? ev.touches[0].clientX : ev.clientX) - rc.left, f = (x - 32) / (rc.width - 42); showAt(Math.round(Math.max(0, Math.min(1, f)) * (D.days.length - 1))); };
   ['mousemove', 'touchmove', 'click'].forEach(n => $('wsCv').addEventListener(n, cvTip, {passive: true}));
   $('wsBt').addEventListener('click', ev => { const r = ev.target.closest('tr[data-i]'); if(r && D){ showAt(+r.dataset.i); $('wsMain').scrollIntoView({behavior: 'smooth', block: 'center'}); } });
