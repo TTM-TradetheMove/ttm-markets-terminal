@@ -112,7 +112,7 @@ function ladder(h){
 const rungs = h => { const o = []; String(h.writeup || '').split('\n').forEach(l => { const m = l.match(/^\s*(\d+)\)\s*([\d.,]+)\s*·\s*([\d.]+)%/); if(m) o.push({n: +m[1], p: parseFloat(m[2].replace(/,/g, '')), pct: +m[3]}); }); return o; };
 const filledOf = h => Array.isArray(h.filled) ? h.filled.map(Number) : [];
 // Orders: the buy ladder and the sell (take profit) orders. Saved in h.orders once edited; until then they are read from the write-up.
-const ordersOf = h => { if(Array.isArray(h.orders) && h.orders.length) return h.orders; const f = filledOf(h), o = rungs(h).map(r => ({id: 'b' + r.n, side: 'buy', p: r.p, pct: r.pct, st: f.includes(r.n) ? 'filled' : 'open'}));
+const ordersOf = h => { if(Array.isArray(h.orders)) return h.orders.filter(o => o.st !== 'cancelled'); const f = filledOf(h), o = rungs(h).map(r => ({id: 'b' + r.n, side: 'buy', p: r.p, pct: r.pct, st: f.includes(r.n) ? 'filled' : 'open'}));
   const m = String(h.writeup || '').match(/Take profit:([^\n]*)/); if(m){ let i = 0; const re = /sell\s+(\d+(?:\.\d+)?)%\s+at\s+([\d.,]+)/g, tp = +h.tp_hit || 0; let x; while((x = re.exec(m[1]))){ i++; o.push({id: 's' + i, side: 'sell', p: parseFloat(x[2].replace(/,/g, '')), pct: +x[1], st: tp >= i ? 'filled' : 'open'}); } }
   return o; };
 const buysOf = h => ordersOf(h).filter(o => o.side === 'buy'), sellsOf = h => ordersOf(h).filter(o => o.side === 'sell');
@@ -142,12 +142,12 @@ function wuHtml(text, hh){ const L = String(text || '').split('\n'), rest = [], 
 // The managed orders table. Admins can mark filled, cancel, reopen, add orders and sell now at the live price.
 function ordersHtml(h){ const od = ordersOf(h); if(!od.length && !ADMIN) return ''; const closed = isClosed(h), mx = Math.max.apply(null, od.map(o => +o.pct || 0).concat([1]));
   const A = (act, o, txt, cl) => '<button class="fk ' + (cl || '') + '" data-ord="' + act + ':' + h.id + ':' + o.id + '">' + txt + '</button>';
-  const row = o => { const buy = o.side === 'buy', st = o.st, acts = !ADMIN || closed ? '' : st === 'open' ? A(buy ? 'fill' : 'sold', o, buy ? 'Filled' : 'Sold') + A('cancel', o, 'Cancel', 'cx') : st === 'filled' ? A('undo', o, 'Undo', 'cx') : A('reopen', o, 'Reopen');
+  const row = o => { const buy = o.side === 'buy', st = o.st, acts = !ADMIN || closed ? '' : st === 'open' ? A(buy ? 'fill' : 'sold', o, buy ? 'Filled' : 'Sold') + A('cancel', o, 'Remove', 'cx') : st === 'filled' ? A('undo', o, 'Undo', 'cx') : '';
     return '<div class="' + (st === 'filled' ? 'fd' : st === 'cancelled' ? 'cxd' : '') + '"><span class="sd ' + o.side + '">' + (buy ? 'BUY' : 'SELL') + '</span><b>' + wuNum(o.p) + '</b><span class="bar"><i style="width:' + Math.max(6, (+o.pct || 0) / mx * 100).toFixed(0) + '%"></i></span><span class="sh">' + (+o.pct || 0) + '%' + (st === 'filled' ? ' <em class="ff">' + (buy ? 'Filled' : 'Sold') + '</em>' : st === 'cancelled' ? ' <em class="cn">Cancelled</em>' : '') + '</span>' + (acts ? '<span class="ac">' + acts + '</span>' : '') + '</div>'; };
   const buys = od.filter(o => o.side === 'buy').sort((a, b) => b.p - a.p), sells = od.filter(o => o.side === 'sell').sort((a, b) => a.p - b.p), left = posLeft(h);
   let x = '<div class="od">' + (buys.length ? '<div class="oh">Buy orders</div>' + buys.map(row).join('') : '') + (sells.length ? '<div class="oh">Sell orders (take profit)</div>' + sells.map(row).join('') : '') + '</div>';
   if(sellsOf(h).some(o => o.st === 'filled')) x += '<p class="note" style="margin:6px 0 0">Position left: ' + left.toFixed(0).replace(/^-0$/, '0') + '%</p>';
-  if(ADMIN && !closed) x += '<div class="oa"><div class="oah">Add an order</div><div class="nt"><select id="odSide"><option value="buy">Buy</option><option value="sell">Sell</option></select><input id="odPx" inputmode="decimal" placeholder="Price"><input id="odPct" inputmode="decimal" placeholder="Size %" value="20"><button class="btn2" data-ordadd="' + h.id + '">Add</button></div><div class="oah" style="margin-top:10px">Take profit now</div><div class="nt"><input id="tpPct" inputmode="decimal" placeholder="Sell % of position" value="25"><button class="btn2" data-tpnow="' + h.id + '">Sell at live price</button></div><p class="note" style="margin:6px 0 0">Cancelling or adding orders tells followers. Take profit before a target any time, then add buy orders back when you want to re-enter.</p></div>';
+  if(ADMIN && !closed) x += '<div class="oa"><div class="oah">Add an order</div><div class="nt"><select id="odSide"><option value="buy">Buy</option><option value="sell">Sell</option></select><input id="odPx" inputmode="decimal" placeholder="Price"><input id="odPct" inputmode="decimal" placeholder="Size %" value="20"><button class="btn2" data-ordadd="' + h.id + '">Add</button></div><div class="oah" style="margin-top:10px">Take profit now</div><div class="nt"><input id="tpPct" inputmode="decimal" placeholder="Sell % of position" value="25"><button class="btn2" data-tpnow="' + h.id + '">Sell at live price</button></div><p class="note" style="margin:6px 0 0">Removing or adding orders tells followers. Take profit before a target any time, then add buy orders back when you want to re-enter.</p></div>';
   return x; }
 function lvTable(h){ const r = []; if(+h.zone_lo > 0 && +h.zone_hi > 0) r.push(['#3fb47a', 'Accumulate zone', usd(h.zone_lo) + ' to ' + usd(h.zone_hi)]); if(+h.invalid > 0) r.push(['#e0554d', 'Invalidation (weekly close below)', usd(h.invalid)]); [h.t1, h.t2, h.t3].forEach((t, i) => { if(+t > 0) r.push(['#f2c14e', 'Target ' + (i + 1), usd(t)]); });
   return r.length ? '<div class="lv">' + r.map(x => '<div><span><i style="background:' + x[0] + '"></i>' + x[1] + '</span><b>' + x[2] + '</b></div>').join('') + '</div>' : ''; }
@@ -309,10 +309,10 @@ app.addEventListener('click', async ev => {
     await A('/rest/v1/ttm_hold_updates', {method: 'POST', headers: {Prefer: 'return=minimal'}, body: JSON.stringify({hold_id: h.id, kind: 'note', text: text, px: px0 == null ? null : px0, notified: !tell})});
     sel = h.id; msg = ''; await load(); if(tell) fnCall({}); return true; }
   if(t.dataset && t.dataset.ord && ADMIN){ const [act, hid, oid] = t.dataset.ord.split(':'), h = R.find(x => x.id === +hid); if(!h) return; t.disabled = true; CUR = curOf(h);
-    const od = ordersOf(h).map(o => Object.assign({}, o)), o = od.find(x => x.id === oid); if(!o) return; const now = new Date().toISOString(), buy = o.side === 'buy', nm = (buy ? 'Buy' : 'Sell') + ' order at ' + natv(o.p);
+    let od = ordersOf(h).map(o => Object.assign({}, o)); const o = od.find(x => x.id === oid); if(!o) return; const now = new Date().toISOString(), buy = o.side === 'buy', nm = (buy ? 'Buy' : 'Sell') + ' order at ' + natv(o.p);
     let text, tell = true;
     if(act === 'fill' || act === 'sold'){ o.st = 'filled'; o.at = now; text = buy ? nm + ' filled.' : 'Sold ' + o.pct + '% at ' + natv(o.p) + '.'; }
-    else if(act === 'cancel'){ o.st = 'cancelled'; o.at = now; text = nm + ' cancelled.'; }
+    else if(act === 'cancel'){ od = od.filter(x => x.id !== oid); text = nm + ' cancelled and removed.'; }
     else if(act === 'undo'){ o.st = 'open'; delete o.at; text = nm + ' set back to open (marked by mistake).'; tell = false; }
     else { o.st = 'open'; delete o.at; text = nm + ' reopened.'; tell = false; }
     await saveOrders(h, od, text, tell, o.p); return; }
