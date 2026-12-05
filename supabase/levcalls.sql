@@ -62,3 +62,24 @@ grant select, insert, update, delete on public.ttm_lev_calls to authenticated;
 grant select, insert on public.ttm_lev_copies to authenticated;
 grant usage, select on sequence public.ttm_lev_calls_id_seq to authenticated;
 grant usage, select on sequence public.ttm_lev_copies_id_seq to authenticated;
+
+-- ---- call updates: "TP1 hit, move your stop to entry", notes, stop hit, closed. Everyone who copied the call gets a phone alert. ----
+-- Deploy the levcalls-watch function (supabase/functions/levcalls-watch/index.ts, Verify JWT off) so the alerts go out.
+create table if not exists public.ttm_lev_updates (
+  id bigserial primary key,
+  call_id bigint not null references public.ttm_lev_calls(id) on delete cascade,
+  at timestamptz not null default now(),
+  kind text not null default 'note' check (kind in ('tp1','tp2','tp3','note','sl','closed')),
+  text text not null default '',
+  notified boolean not null default false,
+  posted_by uuid default auth.uid()
+);
+create index if not exists ttm_lev_updates_idx on public.ttm_lev_updates (call_id, at desc);
+alter table public.ttm_lev_updates enable row level security;
+drop policy if exists levu_read on public.ttm_lev_updates;
+create policy levu_read on public.ttm_lev_updates for select using (public.ttm_holds_ok());
+drop policy if exists levu_ins on public.ttm_lev_updates;
+create policy levu_ins on public.ttm_lev_updates for insert with check (
+  public.ttm_holds_admin() or (public.ttm_holds_ok() and exists (select 1 from public.ttm_lev_calls c where c.id = call_id and c.posted_by = auth.uid())));
+grant select, insert on public.ttm_lev_updates to authenticated;
+grant usage, select on sequence public.ttm_lev_updates_id_seq to authenticated;

@@ -24,6 +24,7 @@ h1{font-size:26px;margin:0;letter-spacing:-.01em}.tag{font-size:11.5px;font-weig
 .md table{width:100%;border-collapse:collapse;font-size:12.5px;margin-top:8px}.md th{color:var(--mute);font-weight:600;text-align:right;padding:4px 6px;border-bottom:1px solid var(--line)}.md td{text-align:right;padding:5px 6px;border-bottom:1px solid #1d1d22}.md th:first-child,.md td:first-child{text-align:left}
 .sm{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;margin:10px 0}
 .ok{background:#0e2a1d;border:1px solid #2a7a55;color:#7ee0ad;border-radius:10px;padding:9px 12px;font-size:13px}.er{background:#2c1210;border:1px solid #8a342e;color:#ff9a90;border-radius:10px;padding:9px 12px;font-size:13px}
+.up2{background:#101013;border:1px solid #26262b;border-radius:10px;padding:7px 10px;font-size:12.5px;display:flex;flex-direction:column;gap:5px}.up2 .u{display:flex;gap:8px}.up2 .u time{color:var(--mute);white-space:nowrap}.tpn{background:rgba(63,180,122,.12);border:1px solid #2a7a55;color:#7ee0ad;border-radius:10px;padding:7px 10px;font-size:13px;font-weight:700}.pu{display:flex;gap:6px;flex-wrap:wrap}.pu input{flex:1;min-width:140px;background:#101014;border:1px solid #33333b;color:var(--text);border-radius:8px;padding:6px 8px;font:inherit;font-size:12.5px}
 .disc{color:var(--mute);font-size:12px;border-top:1px solid var(--line);padding-top:12px}
 </style></head>
 <body data-terminal="levcalls">
@@ -37,9 +38,10 @@ const $ = id => document.getElementById(id), esc = s => String(s == null ? '' : 
 const A = (p, o) => window.ttmApi(p, o), app = $('app');
 const px = v => v == null || v === '' ? '' : (v = +v) >= 1000 ? v.toLocaleString(undefined, {maximumFractionDigits: 1}) : v >= 100 ? String(+v.toFixed(2)) : v >= 1 ? String(+v.toFixed(3)) : String(+v.toPrecision(4));
 const n2 = v => (+v).toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2}), usd = v => (v < 0 ? '-' : '') + '$' + n2(Math.abs(v));
-let SHOWC = false, OK = null, TEAM = true, ADMIN = false, ME = null, R = [], MINE = {}, ACC = [], LIVE = {}, CP = null, msg = '';
+let UPD = {}, SHOWC = false, OK = null, TEAM = true, ADMIN = false, ME = null, R = [], MINE = {}, ACC = [], LIVE = {}, CP = null, msg = '';
 const BUF = 1.25;   // the stop must sit at least this far inside the liquidation price (liquidation distance = 0.9 / leverage, the same model the paper account uses)
 const safeLevFor = dist => dist > 0 ? Math.max(1, Math.floor(0.9 / (dist * BUF) * 10) / 10) : 125;
+const ago = t => { const m = Math.round((Date.now() - new Date(t).getTime()) / 60000); return m < 2 ? 'just now' : m < 60 ? m + ' min ago' : m < 1440 ? Math.round(m / 60) + ' h ago' : new Date(t).toLocaleDateString(undefined, {day: 'numeric', month: 'short'}); };
 const statusOf = c => c.status === 'open' ? 'Open' : c.status === 'closed' ? 'Closed' : 'Cancelled';
 
 /* Work out the copy: margin is split across the entries by their %, each entry is one isolated position, each position is split across the targets.
@@ -62,6 +64,8 @@ function card(c){ const lg = c.side === 'long', last = LIVE[c.feed_sym], cp = +c
     + '<div>' + (c.entries || []).map((e, i) => rw((c.entry_type === 'market' ? 'Market buy' : 'Limit ' + (lg ? 'buy' : 'sell')) + (c.entries.length > 1 ? ' ' + (i + 1) : '') + ' · ' + e.pct + '% of margin', '<b>' + (c.entry_type === 'market' ? '≈ ' : '') + px(e.p) + '</b>')).join('') + rw('Stop loss', '<b class="dn">' + px(c.sl) + '</b>') + (c.tps || []).map((t, i) => rw('Target ' + (i + 1) + ' · sell ' + t.pct + '%', '<b class="up">' + px(t.p) + '</b>')).join('')
     + rw('Live price', last ? px(last) + (mv != null ? ' <span class="' + (mv >= 0 ? 'up' : 'dn') + '">(' + (mv >= 0 ? '+' : '') + mv.toFixed(1) + '% since call)</span>' : '') : '—') + '</div>'
     + (c.result_note ? '<div class="note">' + esc(c.result_note) + '</div>' : '')
+    + (() => { const L = UPD[c.id] || [], tp = L.find(u => u.kind === 'tp1'); return (tp ? '<div class="tpn">🎯 TP1 hit · move your stop to your entry price</div>' : '') + (L.length ? '<div class="up2">' + L.slice(0, 4).map(u => '<div class="u"><time>' + ago(u.at) + '</time><span>' + esc(u.text || ({tp1: 'TP1 hit. Move your stop to entry.', tp2: 'TP2 hit.', tp3: 'Final target hit.', sl: 'Stop hit.', closed: 'Call closed.'}[u.kind] || '')) + '</span></div>').join('') + '</div>' : ''); })()
+    + (open && (ADMIN || c.posted_by === ME) ? '<div class="pu"><button class="btn o s" data-upd="' + c.id + ':tp1">🎯 TP1 hit · move SL to entry</button><button class="btn o s" data-upd="' + c.id + ':tp2">TP2 hit</button><button class="btn o s" data-upd="' + c.id + ':sl">Stop hit</button></div><div class="pu"><input id="un' + c.id + '" maxlength="160" placeholder="Or write an update for everyone who copied this"><button class="btn o s" data-upd="' + c.id + ':note">Send</button></div>' : '')
     + '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">' + (open ? '<button class="btn" data-cp="' + c.id + '">Copy to my trade tracker</button>' : '') + (mine ? '<span class="note">You copied this ' + mine + (mine > 1 ? ' times' : ' time') + '</span>' : '')
     + (ADMIN || c.posted_by === ME ? '<span style="flex:1"></span>' + (open ? '<button class="btn o s" data-close="' + c.id + '">Mark closed</button><button class="btn o s" data-cancel="' + c.id + '">Cancel</button>' : '') + '<button class="btn o s" data-del="' + c.id + '">Delete</button>' : '') + '</div></div>'; }
 
@@ -128,6 +132,11 @@ async function place(){ const c = CP.call, M = +CP.margin || 0; CP.err = '';
 
 document.addEventListener('click', async e => { const t = e.target;
   if(t.dataset && t.dataset.cp){ openCopy(+t.dataset.cp); return; }
+  if(t.dataset && t.dataset.upd){ const [cid, kind] = t.dataset.upd.split(':'), n = +cid, inp = $('un' + n), txt = kind === 'note' ? (inp && inp.value.trim()) : ''; if(kind === 'note' && !txt){ if(inp) inp.focus(); return; }
+    t.disabled = true; const r = await A('/rest/v1/ttm_lev_updates', {method: 'POST', headers: {Prefer: 'return=representation'}, body: JSON.stringify({call_id: n, kind, text: txt})});
+    if(!r.ok || !r.json || !r.json[0]){ msg = 'Could not post the update. Run supabase/levcalls.sql again.'; t.disabled = false; paint(); return; }
+    let info = 'Update posted.'; try{ const cfg = window.ttmCfg(), tk = await window.ttmWho().token(), fr = await fetch(cfg.url + '/functions/v1/levcalls-watch', {method: 'POST', headers: {apikey: cfg.key, Authorization: 'Bearer ' + tk, 'Content-Type': 'application/json'}, body: JSON.stringify({update_id: r.json[0].id})}), fj = await fr.json(); info = fj && fj.ok ? 'Update posted. Alert sent to ' + fj.sent + ' of ' + fj.copiers + ' who copied it.' : 'Update posted, but the alert did not go out: ' + ((fj && (fj.error || fj.reason)) || 'unknown') + '. Deploy the levcalls-watch function.'; }catch(x){ info = 'Update posted, but the alert function is not deployed yet (levcalls-watch).'; }
+    await load(); msg = info; paint(); return; }
   if(t.dataset && t.dataset.showc){ e.preventDefault(); SHOWC = !SHOWC; paint(); return; }
   if(t.id === 'cx'){ CP = null; const o = $('ov'); if(o) o.remove(); return; }
   if(t.id === 'go'){ place(); return; }
@@ -146,6 +155,7 @@ async function load(){
   const r = await A('/rest/v1/rpc/ttm_holds_ok', {method: 'POST', body: '{}'}); OK = !!(r.ok && r.json === true); if(!OK){ paint(); return; }
   const [a, m] = await Promise.all([A('/rest/v1/ttm_lev_calls?select=*&order=created_at.desc&limit=200'), A('/rest/v1/ttm_lev_copies?select=call_id&user_id=eq.' + ME)]);
   if(!a.ok){ OK = false; msg = 'Lev Calls is not set up yet. Run supabase/levcalls.sql in the Supabase SQL editor.'; paint(); return; }
+  try{ const u = await A('/rest/v1/ttm_lev_updates?select=*&order=at.desc&limit=400'); UPD = {}; (u.ok ? u.json || [] : []).forEach(x => { (UPD[x.call_id] = UPD[x.call_id] || []).push(x); }); }catch(e){}
   R = a.json || []; MINE = {}; (m.json || []).forEach(x => { MINE[x.call_id] = (MINE[x.call_id] || 0) + 1; }); msg = ''; paint(); await prices(); if(!CP) paint(); }
 let tries = 0; const boot = setInterval(() => { const w = window.ttmWho ? window.ttmWho() : null; tries++; if(w && w.user && w.ready){ clearInterval(boot); load(); } else if(tries === 50){ OK = false; ME = null; paint(); } else if(tries > 400) clearInterval(boot); }, 150);
 setInterval(() => { if(OK && !CP && document.visibilityState === 'visible') prices().then(paint); }, 60000);
