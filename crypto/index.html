@@ -726,6 +726,8 @@ button.tkr{background:none;border:0;padding:0;margin:0;color:var(--gold2);font:i
 @media(max-width:640px){.cr-tk{grid-template-columns:24px 70px 1fr 90px}.cr-tk .c3x{display:none}}
 @keyframes crPulse{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--rc) 70%,transparent)}100%{box-shadow:0 0 0 14px transparent}}.cr-st.now i{animation:crPulse 1.8s ease-out infinite}.cr-row{position:relative;transition:background .15s}.cr-row:hover{background:rgba(255,255,255,.035)}.cr-row::before{content:"";position:absolute;left:-4px;top:12px;bottom:12px;width:3px;border-radius:2px;background:var(--vc,transparent)}.cr-card{box-shadow:0 8px 30px rgba(0,0,0,.28)}.cr-g{background:linear-gradient(180deg,rgba(255,255,255,.04),rgba(255,255,255,.01))}
 .cr-tip{position:absolute;display:none;pointer-events:none;background:rgba(14,14,16,.94);border:1px solid rgba(255,255,255,.14);border-radius:10px;padding:9px 11px;font-size:11.5px;z-index:5;box-shadow:0 10px 30px rgba(0,0,0,.5);min-width:150px}.cr-tip div{display:flex;align-items:center;gap:7px;padding:1.5px 0}.cr-tip i{width:8px;height:8px;border-radius:50%}.cr-tip b{margin-left:auto;padding-left:12px}.cr-tipd{color:var(--mute);font-size:10.5px;margin-bottom:4px;letter-spacing:.04em}#crMap{position:relative}.cr-up{color:var(--green);font-weight:700}.cr-dn{color:var(--red);font-weight:700}
+/* Trade Setups hidden for everyone for now (replaced by Lev Calls). To bring it back, delete this one rule. */
+.site-nav a[href="#setups"],.menu-tile[href="#setups"],a.menu-tile[href="#setups"],#setups{display:none!important}
 </style>
 <style>
 .mkt-strip{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin:0 0 22px}
