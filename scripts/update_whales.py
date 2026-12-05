@@ -124,6 +124,9 @@ def build(cb, vol_usd, ntx):
     }
 
 
+DIAG = []
+
+
 def hl_post(body):
     req = urllib.request.Request("https://api.hyperliquid.xyz/info", data=json.dumps(body).encode(), headers={**UA, "Content-Type": "application/json"})
     with urllib.request.urlopen(req, timeout=40) as r:
@@ -144,8 +147,10 @@ def backfill_positions(wallets, until_day):
         for _ in range(8):
             try:
                 part = hl_post({"type": "userFillsByTime", "user": addr, "startTime": start, "aggregateByTime": False})
+                if not part and not fills:   # fall back to the plain recent-fills call
+                    part = hl_post({"type": "userFills", "user": addr})
             except Exception as e:  # noqa
-                print("fills failed for", addr[:8], e); break
+                print("fills failed for", addr[:8], e); DIAG.append("fills failed " + addr[:8] + ": " + str(e)[:160]); break
             if not part:
                 break
             fills += part
@@ -153,6 +158,7 @@ def backfill_positions(wallets, until_day):
                 break
             start = max(int(f["time"]) for f in part) + 1
             _t.sleep(0.4)
+        DIAG.append("%s: %d fills fetched" % (addr[:8], len(fills)))
         tl = {}
         for f in sorted(fills, key=lambda x: int(x["time"])):
             c = f.get("coin", "")
@@ -226,6 +232,7 @@ def main():
     out["sources"] = ["blockchain.com charts", "Coinbase Exchange BTC-USD daily candles"]
     out["onchain_ok"] = bool(vol_usd)
     out["pos_hist"] = pos_history()
+    out["pos_diag"] = DIAG[:10]
     with open("whale_data.json", "w") as f:
         json.dump(out, f, separators=(",", ":"))
     print("days", len(out["days"]), "overall now", out["overall"][-1], "onchain", out["onchain_ok"])
