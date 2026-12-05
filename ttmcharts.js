@@ -615,7 +615,12 @@ async function cand(sym, tf, n, before){ let d = await EX[S.ex].candles(sym, tf,
   if(!curOn()) return d; const f = await fxLoad(); if(!f) throw new Error('TTM: AUD rate unavailable right now. Tap the A$ button to go back to USD.');
   return d.map(x => { const k = fxAt(f, x.t); return Object.assign({}, x, {o: x.o * k, h: x.h * k, l: x.l * k, c: x.c * k}); }); }
 let PANE = '';
-function setSym(sym){ S.sym = sym; lsSet('sym', sym); S.draw = ls(dk(sym), []); S.hist = []; S.lastSaved = JSON.stringify(S.draw); S.lastKey = dk(sym); S.sel = null; selBar(); syncSym(); loadAll(); wlRender(); }
+let panTok = 0;
+// LT Call and Lev Call boxes follow the chart: change the ticker with one open and it reloads for the new ticker (Lev Call keeps side, leverage, margin and thesis).
+function panelsFollow(){ const lv = $('tcLv'), lt = $('tcLt'); if(!lv && !lt) return; const cur = String(S.sym).toUpperCase(), tok = ++panTok; let again = '';
+  if(lv && lv.dataset.sym !== cur){ window.__levKeep = lv.__keep ? lv.__keep() : null; levClose(); again = 'lv'; } else if(lt && lt.dataset.sym !== cur){ ltClose(); again = 'lt'; } else return;
+  (async () => { for(let i = 0; i < 80; i++){ await new Promise(r => setTimeout(r, 200)); if(tok !== panTok || !S) return; if(!S.loading && S.data && S.data.length && String(S.sym).toUpperCase() === cur){ if(again === 'lv') levCall(); else ltCall(); return; } } })(); }
+function setSym(sym){ S.sym = sym; lsSet('sym', sym); S.draw = ls(dk(sym), []); S.hist = []; S.lastSaved = JSON.stringify(S.draw); S.lastKey = dk(sym); S.sel = null; selBar(); syncSym(); loadAll(); wlRender(); panelsFollow(); }
 const TVS = {'BTC.D': 'CRYPTOCAP:BTC.D', 'USDT.D': 'CRYPTOCAP:USDT.D', 'USDC.D': 'CRYPTOCAP:USDC.D', 'OTHERS.D': 'CRYPTOCAP:OTHERS.D', 'TOTAL': 'CRYPTOCAP:TOTAL', 'TOTAL3': 'CRYPTOCAP:TOTAL3', 'OTHERS': 'CRYPTOCAP:OTHERS', 'OTHERSBTC': 'CRYPTOCAP:OTHERS/CRYPTOCAP:BTC', '(OTHERS-USDT)/BTC': '(CRYPTOCAP:OTHERS-CRYPTOCAP:USDT)/CRYPTOCAP:BTC', '(TOTAL3-USDT)/BTC': '(CRYPTOCAP:TOTAL3-CRYPTOCAP:USDT)/CRYPTOCAP:BTC'};
 const TVI = {'1m': '1', '3m': '3', '5m': '5', '15m': '15', '30m': '30', '1h': '60', '2h': '120', '4h': '240', '6h': '360', '8h': '480', '12h': '720', '1d': 'D', '3d': '3D', '5d': 'D', '1w': 'W', '1M': 'M', '1Y': '12M'};
 function tvSync(){
@@ -671,7 +676,7 @@ async function ltCall(pre){ if(!S || !S.sym) return; if($('tcLt')){ ltClose(); i
   <label style="display:flex;flex-direction:column;gap:3px;font-size:11px;color:#9a9aa5;margin-top:8px">Short thesis (shows on the card and in the alert)<textarea id="ltTh" maxlength="300" style="min-height:54px;background:#101014;border:1px solid #33333b;color:#e6e6ea;border-radius:7px;padding:6px 7px;font:inherit;resize:vertical"></textarea></label>
   <div id="ltMsg" style="margin-top:6px;font-size:11.5px;color:#e8b038;min-height:14px"></div>
   <div style="display:flex;gap:8px;margin-top:6px"><button type="button" id="ltAdd" style="flex:1;background:linear-gradient(#f0c24a,#d9a021);color:#111;border:0;border-radius:9px;padding:9px;font-weight:800;cursor:pointer">Add to LT Calls</button><button type="button" id="ltReset" style="background:#1f1f25;color:#cfcfd6;border:1px solid #33333b;border-radius:9px;padding:9px;cursor:pointer">Reset split</button></div>`;
-  if(dock) $('tcCw').after(el); else root.appendChild(el); try{ window.dispatchEvent(new Event('resize')); }catch(e){} const q2 = id => el.querySelector('#' + id);
+  if(dock) $('tcCw').after(el); else root.appendChild(el); try{ window.dispatchEvent(new Event('resize')); }catch(e){} const q2 = id => el.querySelector('#' + id); el.dataset.sym = sym;
   const sum = k => { const row = (a, b, c) => `<div style="display:flex;justify-content:space-between;gap:8px"><span style="color:#9a9aa5">${a}</span><span>${b}${c ? ' <span style="color:#9a9aa5">' + c + '</span>' : ''}</span></div>`; let h = '';
     if(k.R.length){ h += row('Average entry', '<b style="color:#e8b038">' + pf(k.avg) + '</b>', k.R.length > 1 ? 'across ' + k.R.length + ' buys' : ''); h += row('Invested if all fill', money(k.inv)); }
     if(Math.abs(k.tot - 100) > 0.05) h += '<div style="color:#ff6b61">Split adds up to ' + k.tot.toFixed(1) + '%, it should be 100%.</div>';
@@ -731,7 +736,9 @@ async function levCall(){ if(!S || !S.sym) return; if($('tcLv')){ levClose(); re
   <label style="display:flex;flex-direction:column;gap:3px;font-size:11px;color:#9a9aa5;margin-top:8px">Short thesis<textarea id="lvTh" maxlength="300" style="min-height:48px;background:#101014;border:1px solid #33333b;color:#e6e6ea;border-radius:7px;padding:6px 7px;font:inherit;resize:vertical"></textarea></label>
   <div id="lvMsg" style="margin-top:6px;font-size:11.5px;color:#e8b038;min-height:14px"></div>
   <button type="button" id="lvAdd" style="width:100%;margin-top:4px;background:linear-gradient(#f0c24a,#d9a021);color:#111;border:0;border-radius:9px;padding:9px;font-weight:800;cursor:pointer">Post Lev Call</button>`;
-  if(dock) $('tcCw').after(el); else root.appendChild(el); try{ window.dispatchEvent(new Event('resize')); }catch(e){} const q2 = id => el.querySelector('#' + id);
+  if(dock) $('tcCw').after(el); else root.appendChild(el); try{ window.dispatchEvent(new Event('resize')); }catch(e){} const q2 = id => el.querySelector('#' + id); el.dataset.sym = sym;
+  { const kp = window.__levKeep; window.__levKeep = null; if(kp){ K.side = kp.side; K.lev = kp.lev; K.mg = kp.mg; q2('lvLev').value = K.lev; q2('lvRg').value = Math.min(50, Math.max(1, K.lev)); q2('lvMg').value = K.mg; q2('lvTh').value = kp.th || ''; } }
+  el.__keep = () => ({side: K.side, lev: K.lev, mg: K.mg, th: q2('lvTh').value});
   const calc = () => { const dir = K.side === 'long' ? 1 : -1, hi = +K.hi || 0, lo = +K.lo || 0, n = Math.max(1, Math.min(3, Math.round(+K.n) || 1)); let pts = [];
     if(hi > 0 && lo > 0 && lo !== hi && n > 1){ for(let i = 0; i < n; i++) pts.push(hi + (lo - hi) * i / (n - 1)); } else if(hi > 0) pts = [hi];
     const w = n === 1 || pts.length === 1 ? [100] : n === 2 ? [40, 60] : [20, 30, 50]; const E = pts.map((p, i) => ({p: rd(p), pct: w[i] || 0}));
