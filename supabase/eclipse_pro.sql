@@ -8,8 +8,8 @@ update public.ttm_settings
 
 -- STEP 1: test on just yourself. Run this alone first.
 insert into public.ttm_announce (title, body, url, audience) values
- ('🌑 Eclipse is now live for Pro', 'Bitcoin against the eclipse cycles: how price behaved around past solar and lunar eclipses, which phase we are in now, and the next dates. Now open to Pro members.', './crypto/index.html#lunacycles', 'admin');
+ ('🌑 Eclipse is now live for Pro', 'Bitcoin and the top 20 tokens against the eclipse cycles, with the phase we are in now and the projected schedule. Now open to Pro members.', './crypto/index.html#lunacycles', 'admin');
 
 -- STEP 2: when the test looks right, send to Pro members. Run this separately, once.
 -- insert into public.ttm_announce (title, body, url, audience) values
---  ('🌑 Eclipse is now live for Pro', 'Bitcoin against the eclipse cycles: how price behaved around past solar and lunar eclipses, which phase we are in now, and the next dates. Now open to Pro members.', './crypto/index.html#lunacycles', 'pro');
+--  ('🌑 Eclipse is now live for Pro', 'Bitcoin and the top 20 tokens against the eclipse cycles, with the phase we are in now and the projected schedule. Now open to Pro members.', './crypto/index.html#lunacycles', 'pro');
