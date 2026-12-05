@@ -66,7 +66,7 @@ header.top .brandname span{color:var(--mute);font-weight:400;font-size:11px;disp
 .home-strip{max-width:1180px;margin:6px auto 0;padding:0 20px;display:flex;gap:10px;flex-wrap:wrap;justify-content:center;position:relative;z-index:1;min-height:46px}
 .home-strip .hs{background:rgba(255,255,255,.035);border:1px solid var(--line);border-radius:999px;padding:7px 16px;display:flex;align-items:baseline;gap:9px;font-size:13px;font-variant-numeric:tabular-nums}.home-strip .hs small{color:var(--mute);font-weight:700;letter-spacing:.06em;font-size:11px}.home-strip .hs b{font-size:14px}.home-strip .up{color:#3fd68a}.home-strip .dn{color:#ff7a70}.home-strip .hs .live{width:6px;height:6px;border-radius:50%;background:#3fd68a;align-self:center;box-shadow:0 0 0 3px rgba(63,214,138,.18)}
 .sec-label{max-width:1180px;margin:18px auto 0;padding:0 20px;position:relative;z-index:1}.sec-label span{display:inline-flex;align-items:center;gap:12px;font-size:11px;font-weight:800;letter-spacing:.2em;text-transform:uppercase;color:var(--gold2);width:100%}.sec-label span::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,var(--line),transparent)}
-.chooser.tools{grid-template-columns:repeat(auto-fit,minmax(270px,1fr));padding-top:6px;gap:18px}
+.chooser.tools{grid-template-columns:repeat(3,minmax(0,1fr));padding-top:6px;gap:18px}@media (min-width:561px) and (max-width:860px){.chooser.tools{grid-template-columns:repeat(2,minmax(0,1fr))}}.market-card.tool-card h2{font-size:17px;padding-right:50px}@media (max-width:560px){.chooser.tools{grid-template-columns:1fr}}
 .market-card.tool-card{padding:20px 22px}.tool-card .icon-badge.sm{width:42px;height:42px;margin-bottom:12px;background:rgba(232,176,56,.07)}.tool-card .icon-badge.sm svg{width:21px;height:21px}
 .tool-card h2{font-size:19px;padding-right:52px;letter-spacing:.5px;display:flex;align-items:center;flex-wrap:wrap;gap:8px}.tool-card h2 .eng-badge{margin-left:0}.market-card.tool-card p.desc{font-size:13px;line-height:1.55;flex:1;margin:0 0 16px;display:block}.tool-card .eyebrow{margin-bottom:10px}
 .market-card:hover{box-shadow:0 10px 34px rgba(0,0,0,.4),0 0 0 1px rgba(232,176,56,.18)}
@@ -240,8 +240,8 @@ footer.landing{position:relative;z-index:1;text-align:center;color:var(--mute);f
   <a class="market-card tool-card eng-card" data-holds href="levcalls/index.html" style="display:none">
     <div class="icon-badge sm"><svg viewBox="0 0 24 24" fill="none" stroke="var(--gold2)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M13 3L5 14h6l-1 7 8-11h-6z"/></svg></div>
     <h2>TTM Lev Calls <i class="eng-badge">Team</i></h2>
-    <p class="eyebrow"><b>Leveraged</b> &middot; Copy to paper</p>
-    <p class="desc">Long and short setups with leverage. Press copy, enter your margin, and the size, liquidation price and a safe stop are worked out for you in your paper account. Open to the TTM team while it is tested.</p>
+    <p class="eyebrow"><b>Leveraged</b> &middot; Copy to tracker</p>
+    <p class="desc">Long and short setups with leverage. Copy one into your trade tracker, enter your margin, and get the size, liquidation price and a safe stop. Open to the TTM team while it is tested.</p>
     <span class="cta">Open Lev Calls
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M5 12h14M13 6l6 6-6 6" stroke-linecap="round" stroke-linejoin="round"/></svg>
     </span>
