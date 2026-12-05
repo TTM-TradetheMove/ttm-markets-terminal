@@ -50,7 +50,7 @@ async function candles(sym: string, fromMs: number): Promise<number[][]> {
   if (!/(USDT|USDC)$/i.test(sym)) sym = sym.toUpperCase() + "USDT";
   const age = Date.now() - fromMs, iv = age < 3 * 864e5 ? 5 : 60;
   try {
-    const j = await gj(`https://api.bybit.com/v5/market/kline?category=linear&symbol=${sym}&interval=${iv}&start=${Math.floor(fromMs)}&limit=1000`);
+    const j = await gj(`https://api.bybit.com/v5/market/kline?category=linear&symbol=${sym}&interval=${iv}&start=${Math.floor(fromMs)}&end=${Date.now()}&limit=1000`);
     const L = j?.result?.list; if (!L || !L.length) throw new Error("empty");
     return L.map((x: any) => [Number(x[0]), Number(x[1]), Number(x[2]), Number(x[3]), Number(x[4])]).reverse();
   } catch (_e) {
@@ -78,7 +78,12 @@ async function tick(): Promise<any> {
       const ev: {kind: string, text: string, at: number}[] = []; let closed = "", lastT = from;
       for (const k of cs) {
         const [t, , h, l] = k; if (t + 5 * 60e3 <= created) continue; lastT = t;
-        if (!entered) { if (long ? l <= e0 : h >= e0) { entered = true; enteredAt = new Date(Math.max(t, created)).toISOString(); } else continue; }
+        if (!entered) {
+          if (long ? l <= e0 : h >= e0) { entered = true; enteredAt = new Date(Math.max(t, created)).toISOString(); }
+          else if (long ? l <= sl : h >= sl) { ev.push({kind: "closed", at: t, text: `Price reached the stop level (${px(sl)}) before the entry (${px(e0)}) was filled, so the setup is off. Call closed, nothing to do if you had not entered.`}); closed = "Stop level reached before entry"; break; }
+          else if (tps.length && (long ? h >= Number(tps[0].p) : l <= Number(tps[0].p))) { ev.push({kind: "closed", at: t, text: `Price reached target 1 (${px(Number(tps[0].p))}) before the entry (${px(e0)}) was filled, so the setup is missed. Call closed.`}); closed = "Target reached before entry"; break; }
+          else continue;
+        }
         const stopP = tpHit >= 1 ? avgE : sl;
         if (long ? l <= stopP : h >= stopP) {
           if (tpHit >= 1) { ev.push({kind: "closed", at: t, text: `Price came back to the entry (${px(avgE)}) after TP${tpHit}. If you moved your stop to entry you are out at about break-even on the rest. Call closed.`}); closed = `Back at entry after TP${tpHit}`; }
@@ -113,6 +118,10 @@ Deno.serve(async (req) => {
   { const ek = Deno.env.get("ENGINE_KEY"); if (ek && req.headers.get("x-engine-key") === ek) return out(await tick()); }   // the 5-minute schedule
   const me = await callerId(req); if (!me) return out({ok: false, error: "Sign in first."}, 401);
   let body: any = {}; try { body = await req.json(); } catch (_e) { /* no body */ }
+  if (body && body.action === "tick") {   // the Lev Calls page asks for a check when a poster or admin opens it (so it works even before the 5-minute schedule is set up)
+    if (!(await accessIds()).includes(me)) return out({ok: false, error: "No access."}, 403);
+    return out(await tick());
+  }
   if (body && body.action === "announce") {   // a new call: tell everyone with access, once
     const c = (await get(`ttm_lev_calls?select=*&id=eq.${Number(body.call_id)}`))[0]; if (!c) return out({ok: false, error: "Call not found."});
     const pr = (await get(`ttm_profiles?select=is_admin&id=eq.${me}`))[0];

@@ -160,15 +160,21 @@ document.addEventListener('input', async e => { const t = e.target; if(!CP) retu
   else if(t.id === 'lv'){ const v = $('lvv'); if(v) v.textContent = t.value + '×'; } });
 document.addEventListener('change', async e => { if(e.target.id === 'em' && CP){ CP.em = e.target.value; CP.lev = null; dlg(); return; } if(e.target.id === 'tg' && CP){ CP.tgt = e.target.value; CP.lev = null; CP.err = ''; dlg(); return; } if(e.target.id === 'lv' && CP){ CP.lev = +e.target.value; dlg(); return; } if(e.target.id === 'acc' && CP){ CP.acc = e.target.value; CP.lev = null; await freeOf(); dlg(); } });
 
+let lastTick = 0;
+async function autoCheck(){   // posters and admins: ask the server to check open calls against price (stop hit, targets, closing); reloads if anything changed
+  try{ if(!(ADMIN || R.some(c => c.posted_by === ME)) || Date.now() - lastTick < 90000 || !R.some(c => c.status === 'open')) return; lastTick = Date.now();
+    const cfg = window.ttmCfg(), tk = await window.ttmWho().token(), fr = await fetch(cfg.url + '/functions/v1/levcalls-watch', {method: 'POST', headers: {apikey: cfg.key, Authorization: 'Bearer ' + tk, 'Content-Type': 'application/json'}, body: JSON.stringify({action: 'tick'})}), fj = await fr.json();
+    if(fj && fj.log && fj.log.some(x => !/failed/.test(x))){ lastTick = 0; await load(); } }catch(e){}
+}
 async function load(){
   const w = window.ttmWho ? window.ttmWho() : {}; if(!w.user){ OK = w.ready ? false : null; ME = null; paint(); return; } ME = w.id; ADMIN = !!w.admin;
   const r = await A('/rest/v1/rpc/ttm_holds_ok', {method: 'POST', body: '{}'}); OK = !!(r.ok && r.json === true); if(!OK){ paint(); return; }
   const [a, m] = await Promise.all([A('/rest/v1/ttm_lev_calls?select=*&order=created_at.desc&limit=200'), A('/rest/v1/ttm_lev_copies?select=call_id&user_id=eq.' + ME)]);
   if(!a.ok){ OK = false; msg = NAME + ' is not set up yet. Run supabase/levcalls.sql in the Supabase SQL editor.'; paint(); return; }
   try{ const u = await A('/rest/v1/ttm_lev_updates?select=*&order=at.desc&limit=400'); UPD = {}; (u.ok ? u.json || [] : []).forEach(x => { (UPD[x.call_id] = UPD[x.call_id] || []).push(x); }); }catch(e){}
-  R = (a.json || []).filter(c => (c.product || 'lev') === PROD); MINE = {}; (m.json || []).forEach(x => { MINE[x.call_id] = (MINE[x.call_id] || 0) + 1; }); msg = ''; paint(); await prices(); if(!CP) paint(); }
+  R = (a.json || []).filter(c => (c.product || 'lev') === PROD); MINE = {}; (m.json || []).forEach(x => { MINE[x.call_id] = (MINE[x.call_id] || 0) + 1; }); msg = ''; paint(); await prices(); if(!CP) paint(); autoCheck(); }
 let tries = 0; const boot = setInterval(() => { const w = window.ttmWho ? window.ttmWho() : null; tries++; if(w && w.user && w.ready){ clearInterval(boot); load(); } else if(tries === 50){ OK = false; ME = null; paint(); } else if(tries > 400) clearInterval(boot); }, 150);
-setInterval(() => { if(OK && !CP && document.visibilityState === 'visible') prices().then(paint); }, 60000);
+setInterval(() => { if(OK && !CP && document.visibilityState === 'visible'){ prices().then(paint); autoCheck(); } }, 60000);
 })();
 </script>
 </body></html>
