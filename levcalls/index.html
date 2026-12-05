@@ -125,7 +125,7 @@ async function place(){ const c = CP.call, M = +CP.margin || 0; CP.err = '';
     const lg = c.side === 'long', AS = String(c.feed_sym).replace(/USDT$/, '').replace(/^1000+/, '') || c.sym, L = lsGet(SK, []) || [], last = LIVE[c.feed_sym] || r0.entry;
     if(L.find(x => x && x.status === 'open' && x.snap && x.snap.asset === AS && (x.snap.acc || 'lev') === PROD && !!x.snap.long === lg) && !CP.dupOk){ CP.dupOk = true; CP.err = 'You already have an open ' + AS + ' ' + c.side + ' in your tracker. Press the button again to add this one as well.'; return dlg(); }
     const E0 = r0.entry, lev = CP.lev, units = M * lev / E0, now = Date.now(), pend = !r0.mkt;
-    const item = {id: now.toString(36) + Math.random().toString(36).slice(2, 7), venue: 'other', name: AS + ' ' + lev + '× ' + c.side + ' (' + ONE + ')', t: now, opened: now, s: {asset: AS, acc: PROD, ex: 'bybit_perp', mkt: 'fut', dir: c.side}, status: 'open', fill: pend ? 'pending' : 'filled', snap: {asset: AS, acc: PROD, tf: 'h1', long: lg, mkt: 'fut', lev, E: E0, SL: r0.sl, units, notional: M * lev, margin: M, riskUsd: Math.abs(E0 - r0.sl) * units, fee: 0.0006, tps: (c.tps || []).map(t => ({P: +t.p, share: +t.pct})), mm: 'iso', usedUnreal: 0, noSL: false, psl: null}}; if(pend) item.side = last > E0 ? 1 : -1;
+    const item = {lcId: c.id, id: now.toString(36) + Math.random().toString(36).slice(2, 7), venue: 'other', name: AS + ' ' + lev + '× ' + c.side + ' (' + ONE + ')', t: now, opened: now, s: {asset: AS, acc: PROD, ex: 'bybit_perp', mkt: 'fut', dir: c.side}, status: 'open', fill: pend ? 'pending' : 'filled', snap: {asset: AS, acc: PROD, tf: 'h1', long: lg, mkt: 'fut', lev, E: E0, SL: r0.sl, units, notional: M * lev, margin: M, riskUsd: Math.abs(E0 - r0.sl) * units, fee: 0.0006, tps: (c.tps || []).map(t => ({P: +t.p, share: +t.pct})), mm: 'iso', usedUnreal: 0, noSL: false, psl: null}}; if(pend) item.side = last > E0 ? 1 : -1;
     try{ L.unshift(item); localStorage.setItem(SK, JSON.stringify(L.slice(0, 500))); if(window.ttmSync && window.ttmSync.dirty) window.ttmSync.dirty(); }catch(e){ CP.err = 'Could not save (storage full).'; return dlg(); }
     await A('/rest/v1/ttm_lev_copies', {method: 'POST', headers: {Prefer: 'return=minimal'}, body: JSON.stringify({call_id: c.id, user_id: ME, account_id: null, margin: M, lev, sl_adjusted: p.tot.adj})}); MINE[c.id] = (MINE[c.id] || 0) + 1;
     CP.done = (pend ? 'Added to your trade tracker, waiting at ' + px(E0) : 'Added to your trade tracker') + (p.tot.adj ? ' (stop pulled in to keep clear of liquidation)' : '') + '. Find it in LENS under Portfolio.'; paint(); dlg(); return; }
@@ -160,6 +160,51 @@ document.addEventListener('input', async e => { const t = e.target; if(!CP) retu
   else if(t.id === 'lv'){ const v = $('lvv'); if(v) v.textContent = t.value + '×'; } });
 document.addEventListener('change', async e => { if(e.target.id === 'em' && CP){ CP.em = e.target.value; CP.lev = null; dlg(); return; } if(e.target.id === 'tg' && CP){ CP.tgt = e.target.value; CP.lev = null; CP.err = ''; dlg(); return; } if(e.target.id === 'lv' && CP){ CP.lev = +e.target.value; dlg(); return; } if(e.target.id === 'acc' && CP){ CP.acc = e.target.value; CP.lev = null; await freeOf(); dlg(); } });
 
+
+// Bank the call's progress in this member's own tracker trade: when a target is hit the share of the position for that target is booked as a closed part
+// (profit added to the trade's booked total), the stop moves to entry on TP1, and a stop / back-at-entry / all-targets update closes the rest. Runs here, on the member's own device.
+function bankTargets(){
+  let L; try{ L = lsGet(SK, []) || []; }catch(e){ return false; } if(!Array.isArray(L) || !L.length) return false; let ch = false;
+  const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7), rd = v => Math.round(v * 100) / 100;
+  R.forEach(c => {
+    const ups = (UPD[c.id] || []).slice().sort((a, b) => new Date(a.at) - new Date(b.at)); if(!ups.length) return;
+    const lg = c.side === 'long', E = (c.entries || []).filter(e => +e.p > 0), W = E.reduce((a, e) => a + (+e.pct || 1), 0) || 1, avg = E.length ? E.reduce((a, e) => a + e.p * (+e.pct || 1), 0) / W : 0, AS = String(c.feed_sym).replace(/USDT$/, '').replace(/^1000+/, '') || c.sym;
+    L.forEach((x, xi) => {
+      if(!x || x.status !== 'open' || !x.snap || (x.snap.acc || 'lev') !== PROD || x.parent) return;
+      if(x.lcId == null){ if(!(x.snap.asset === AS && !!x.snap.long === lg && avg > 0 && Math.abs(x.snap.E - avg) / avg < 0.003 && x.t >= new Date(c.created_at).getTime() - 120000) || L.some(y => y && y.lcId === c.id)) return; x.lcId = c.id; ch = true; }
+      if(x.lcId !== c.id) return;
+      const sn = x.snap; x.lcU0 = x.lcU0 || sn.units; x.lcTps = x.lcTps || (sn.tps || []).map(t => ({P: +t.P, share: +t.share})); x.lcTp = x.lcTp || 0; x.lcSeen = x.lcSeen || {};
+      ups.forEach(u => {
+        if(x.status !== 'open' || x.lcSeen[u.id] || new Date(u.at).getTime() < (x.t || 0) - 60000) return;
+        const at = new Date(u.at).getTime(), tpN = u.kind === 'tp1' ? 1 : u.kind === 'tp2' ? 2 : u.kind === 'tp3' ? 3 : 0;
+        if(tpN){
+          x.lcSeen[u.id] = 1; if(x.fill === 'pending'){ x.fill = 'filled'; }
+          while(x.lcTp < tpN && x.lcTp < x.lcTps.length){ const t = x.lcTps[x.lcTp], f0 = t.share / 100, pu = Math.min(sn.units, x.lcU0 * f0); if(!(pu > 0)) { x.lcTp++; continue; }
+            const f = pu / sn.units, mv = lg ? t.P - sn.E : sn.E - t.P, pnl = pu * mv - pu * sn.fee * (sn.E + t.P), part = JSON.parse(JSON.stringify(x));
+            part.id = uid(); part.parent = x.id; part.name = x.name + ' (TP' + (x.lcTp + 1) + ' banked)'; part.status = 'closed'; part.snap = Object.assign({}, sn);
+            ['units', 'notional', 'margin', 'riskUsd'].forEach(k => { part.snap[k] = sn[k] * f; sn[k] = sn[k] * (1 - f); });
+            part.snap.tps = []; part.res = {pnl: rd(pnl), r: part.snap.riskUsd ? pnl / part.snap.riskUsd : 0, how: 'TP' + (x.lcTp + 1) + ' hit at ' + px(t.P) + ' (banked automatically from the call)', closed: at}; ['hit', 'sent', 'lcSeen', 'lcTps'].forEach(k => delete part[k]); part.booked = undefined; delete part.booked;
+            x.booked = rd((x.booked || 0) + pnl); L.splice(xi + 1 + (x.__ins = (x.__ins || 0)), 0, part); x.__ins++; x.lcTp++; ch = true;
+            const rest = x.lcTps.slice(x.lcTp), rs = rest.reduce((a, q) => a + q.share, 0); sn.tps = rest.length ? rest.map(q => ({P: q.P, share: rs > 0 ? q.share / rs * 100 : 100 / rest.length})) : [];
+            if(x.hit) x.hit = sn.tps.map(() => false);
+          }
+          if(tpN >= 1 && sn.SL !== sn.E){ sn.SL = sn.E; sn.slMoved = true; } ch = true;
+          if(sn.units < 1e-9 || x.lcTp >= x.lcTps.length){ x.status = 'closed'; x.res = {pnl: 0, r: 0, how: 'All targets hit (banked automatically from the call)', closed: at}; }
+        } else if(u.kind === 'sl' || (u.kind === 'closed' && /^Auto-detected/.test(u.text || ''))){
+          const t = String(u.text || ''); x.lcSeen[u.id] = 1;
+          if(/before the entry/.test(t)){ if(x.fill === 'pending'){ L[xi] = null; ch = true; } return; }
+          const rest = u.kind === 'sl' ? sn.SL : /came back to the entry/.test(t) ? sn.E : null;
+          let pnl = 0; if(rest != null && sn.units > 1e-12){ const mv = lg ? rest - sn.E : sn.E - rest; pnl = sn.units * mv - sn.units * sn.fee * (sn.E + rest); }
+          x.status = 'closed'; x.res = {pnl: rd(pnl), r: sn.riskUsd ? pnl / sn.riskUsd : 0, how: (u.kind === 'sl' ? 'Stopped out at ' + px(sn.SL) : rest != null ? 'Rest closed at your entry' : 'All targets hit') + ' (closed automatically from the call)', closed: at}; ch = true;
+        }
+      });
+    });
+  });
+  L.forEach(x => { if(x && x.__ins != null) delete x.__ins; });
+  L = L.filter(Boolean);
+  if(ch){ try{ localStorage.setItem(SK, JSON.stringify(L.slice(0, 500))); if(window.ttmSync && window.ttmSync.dirty) window.ttmSync.dirty(); }catch(e){} }
+  return ch;
+}
 let lastTick = 0;
 async function autoCheck(){   // posters and admins: ask the server to check open calls against price (stop hit, targets, closing); reloads if anything changed
   try{ if(!(ADMIN || R.some(c => c.posted_by === ME)) || Date.now() - lastTick < 90000 || !R.some(c => c.status === 'open')) return; lastTick = Date.now();
@@ -172,7 +217,7 @@ async function load(){
   const [a, m] = await Promise.all([A('/rest/v1/ttm_lev_calls?select=*&order=created_at.desc&limit=200'), A('/rest/v1/ttm_lev_copies?select=call_id&user_id=eq.' + ME)]);
   if(!a.ok){ OK = false; msg = NAME + ' is not set up yet. Run supabase/levcalls.sql in the Supabase SQL editor.'; paint(); return; }
   try{ const u = await A('/rest/v1/ttm_lev_updates?select=*&order=at.desc&limit=400'); UPD = {}; (u.ok ? u.json || [] : []).forEach(x => { (UPD[x.call_id] = UPD[x.call_id] || []).push(x); }); }catch(e){}
-  R = (a.json || []).filter(c => (c.product || 'lev') === PROD); MINE = {}; (m.json || []).forEach(x => { MINE[x.call_id] = (MINE[x.call_id] || 0) + 1; }); msg = ''; paint(); await prices(); if(!CP) paint(); autoCheck(); }
+  R = (a.json || []).filter(c => (c.product || 'lev') === PROD); MINE = {}; (m.json || []).forEach(x => { MINE[x.call_id] = (MINE[x.call_id] || 0) + 1; }); msg = ''; try{ bankTargets(); }catch(e){} paint(); await prices(); if(!CP) paint(); autoCheck(); }
 let tries = 0; const boot = setInterval(() => { const w = window.ttmWho ? window.ttmWho() : null; tries++; if(w && w.user && w.ready){ clearInterval(boot); load(); } else if(tries === 50){ OK = false; ME = null; paint(); } else if(tries > 400) clearInterval(boot); }, 150);
 setInterval(() => { if(OK && !CP && document.visibilityState === 'visible'){ prices().then(paint); autoCheck(); } }, 60000);
 })();
