@@ -48,13 +48,26 @@ async function load(){
   paint();
 }
 
+let calOff = 0;
+function calHtml(fs){   // month grids (this month and next), days with free times are tappable and show how many
+  const first = new Date(fs[Object.keys(fs).sort((a, b) => fs[a][0] - fs[b][0])[0]][0]); const base = new Date(new Date().getFullYear(), new Date().getMonth() + calOff, 1), todayK = dkey(Date.now());
+  const lastK = Object.keys(fs).reduce((m, k) => Math.max(m, fs[k][fs[k].length - 1]), 0), lastD = new Date(lastK), maxOff = (lastD.getFullYear() - new Date().getFullYear()) * 12 + lastD.getMonth() - new Date().getMonth();
+  const month = off => { const m0 = new Date(base.getFullYear(), base.getMonth() + off, 1), y = m0.getFullYear(), m = m0.getMonth(), lead = (m0.getDay() + 6) % 7, n = new Date(y, m + 1, 0).getDate();
+    let g = '<div class="mon"><div class="mh">' + m0.toLocaleDateString(undefined, {month: 'long', year: 'numeric'}) + '</div><div class="cal">' + ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map(x => '<i>' + x + '</i>').join('');
+    for(let i = 0; i < lead; i++) g += '<span class="e"></span>';
+    for(let d = 1; d <= n; d++){ const k = y + '-' + (m + 1) + '-' + d, f = fs[k];
+      g += f ? '<button data-day="' + k + '" class="av' + (k === dayKey ? ' on' : '') + (k === todayK ? ' td' : '') + '"><b>' + d + '</b><small>' + f.length + ' free</small></button>' : '<span class="no' + (k === todayK ? ' td' : '') + '"><b>' + d + '</b></span>'; }
+    return g + '</div></div>'; };
+  return '<div class="calnav"><button data-cal="-1" ' + (calOff <= 0 ? 'disabled' : '') + '>&#8249; Earlier</button><span class="note">Tap a date with free times</span><button data-cal="1" ' + (calOff >= maxOff - 1 ? 'disabled' : '') + '>Later &#8250;</button></div><div class="mons">' + month(0) + month(1) + '</div>'
+    + (dayKey && fs[dayKey] ? '<div class="note" style="margin:2px 0"><b style="color:var(--text)">' + fmtD(fs[dayKey][0]) + '</b> · pick a time</div>' : '');
+}
 function bookHtml(){
   const fs = freeSlots(), keys = Object.keys(fs).sort((a, b) => fs[a][0] - fs[b][0]); if(!keys.includes(dayKey)) dayKey = keys[0] || '';
   let h = '<div class="panel"><h2>Request a 1:1 Zoom</h2>' + (CFG.intro ? '<p class="note" style="margin:0">' + esc(CFG.intro) + '</p>' : '')
     + '<div class="chips">' + CFG.durations.map(m => '<button data-dur="' + m + '" class="' + (dur === m ? 'on' : '') + '">' + m + ' min</button>').join('') + '</div>';
   if(!keys.length) h += '<p class="note">No free times in the next ' + CFG.max_days + ' days. Check back soon.</p>';
   else {
-    h += '<div class="days">' + keys.map(k => '<button data-day="' + k + '" class="' + (k === dayKey ? 'on' : '') + '"><b>' + fmtD(fs[k][0]) + '</b><small>' + fs[k].length + ' time' + (fs[k].length > 1 ? 's' : '') + '</small></button>').join('') + '</div>';
+    h += calHtml(fs);
     h += '<div class="slots">' + (fs[dayKey] || []).map(t => '<button data-slot="' + t + '" class="' + (slot === t ? 'on' : '') + '">' + fmtT(t) + '</button>').join('') + '</div>';
   }
   h += '<p class="note" style="margin:0">Times are in your time zone (' + esc(VTZ.replace('_', ' ')) + '). TTM is in ' + esc(CFG.tz.replace('_', ' ')) + '.</p>';
@@ -131,6 +144,7 @@ app.addEventListener('click', async ev => {
   const t = ev.target.closest('button,a'); if(!t) return; const d = t.dataset || {};
   if(d.tab){ tab = d.tab; msg = ''; paint(); return; }
   if(d.dur){ dur = +d.dur; slot = 0; paint(); return; }
+  if(d.cal){ calOff = Math.max(0, calOff + +d.cal); paint(); return; }
   if(d.day){ dayKey = d.day; slot = 0; paint(); return; }
   if(d.slot){ slot = +d.slot; paint(); const g = $('reqGo'); if(g) g.scrollIntoView({behavior: 'smooth', block: 'center'}); return; }
   if(t.id === 'signIn'){ if(window.ttmSignIn) window.ttmSignIn(); return; }
