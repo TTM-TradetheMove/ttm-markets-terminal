@@ -19,6 +19,7 @@ h1{font-size:26px;margin:0;letter-spacing:-.01em}.tag{font-size:11.5px;font-weig
 .th{font-size:13px;color:#cfcbc2;background:#101013;border-left:3px solid var(--gold);padding:7px 10px;border-radius:0 8px 8px 0}
 .btn{background:linear-gradient(#f0c24a,#d9a021);color:#111;border:0;border-radius:10px;padding:9px 14px;font:inherit;font-weight:800;cursor:pointer}.btn.o{background:transparent;color:var(--gold2);border:1px solid var(--gold)}.btn.s{padding:5px 10px;font-size:12px}.btn:disabled{opacity:.5;cursor:default}
 .rw span.up{color:#3fd68a}.rw span.dn{color:#ff7a70}.rw span.fl{color:#fff}.up{color:#3fd68a}.dn{color:#ff7a70}.fl{color:#fff}
+.kp{display:flex;gap:10px;flex-wrap:wrap}.kp>div{background:#141418;border:1px solid var(--line);border-radius:12px;padding:9px 16px;display:flex;flex-direction:column;min-width:120px}.kp small{font-size:11px;color:var(--mute)}.kp b{font-size:20px}
 .tkl{color:inherit;text-decoration:none;border-bottom:1px dashed #6b4a12}.tkl:hover{color:var(--gold2)}
 .ov{position:fixed;inset:0;background:rgba(0,0,0,.72);display:grid;place-items:center;z-index:50;padding:14px}.md{background:#0f0f13;border:1px solid var(--gold);border-radius:16px;width:min(560px,100%);max-height:92vh;overflow:auto;padding:16px 18px}
 .md h2{margin:0 0 4px;font-size:18px}.md label{display:flex;flex-direction:column;gap:3px;font-size:11.5px;color:var(--mute)}.md input,.md select{background:#101014;border:1px solid #33333b;color:var(--text);border-radius:8px;padding:8px 9px;font:inherit}
@@ -75,6 +76,25 @@ function card(c){ const lg = c.side === 'long', last = LIVE[c.feed_sym], cp = +c
     + '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">' + (open ? '<button class="btn" data-cp="' + c.id + '">Copy to my trade tracker</button>' : '') + (mine ? '<span class="note">You copied this ' + mine + (mine > 1 ? ' times' : ' time') + '</span>' : '')
     + (ADMIN || c.posted_by === ME ? '<span style="flex:1"></span>' + (open ? '<button class="btn o s" data-close="' + c.id + '">Mark closed</button><button class="btn o s" data-cancel="' + c.id + '">Cancel</button>' : '') + '<button class="btn o s" data-del="' + c.id + '">Delete</button>' : '') + '</div></div>'; }
 
+
+// Win ratio: a call is a WIN once it has hit target 1 (the stop then goes to entry), a LOSS if it was stopped out before any target. Calls that were cancelled, never filled or closed by hand with no result are not counted.
+function outcome(c){
+  const U = UPD[c.id] || [], K = new Set(U.map(u => u.kind)), tp = K.has('tp3') ? 3 : K.has('tp2') ? 2 : K.has('tp1') ? 1 : 0, note = String(c.result_note || '');
+  if(c.status === 'cancelled') return null;
+  const lg = c.side === 'long', E = (c.entries || []).filter(e => +e.p > 0), W = E.reduce((a, e) => a + (+e.pct || 1), 0) || 1, av = E.length ? E.reduce((a, e) => a + e.p * (+e.pct || 1), 0) / W : 0, T = (c.tps || []).filter(t => +t.p > 0), TS = T.reduce((a, t) => a + (+t.pct || 0), 0) || 100;
+  if(!(av > 0)) return null; const mv = p => (lg ? p / av - 1 : 1 - p / av) * 100;
+  if(tp >= 1){ let r = 0; for(let i = 0; i < Math.min(tp, T.length); i++) r += (+T[i].pct || 0) / TS * mv(+T[i].p); return {win: true, ret: r}; }
+  if(c.status === 'closed' && (K.has('sl') || /^Stop hit/.test(note))) return {win: false, ret: mv(+c.sl)};
+  if(c.status === 'closed' && /^All targets/.test(note)) return {win: true, ret: T.reduce((a, t) => a + (+t.pct || 0) / TS * mv(+t.p), 0)};
+  return null;
+}
+function statsHtml(){
+  const O = R.map(outcome).filter(Boolean), w = O.filter(o => o.win).length, l = O.length - w, rate = O.length ? w / O.length * 100 : null, avg = O.length ? O.reduce((a, o) => a + o.ret, 0) / O.length : null, open = R.filter(c => c.status === 'open').length;
+  const f = v => (v >= 0 ? '+' : '') + v.toFixed(1) + '%';
+  return '<div class="kp" style="margin:6px 0 2px"><div title="Calls that hit target 1 or better, out of all calls that have a result. Open calls with no result yet, cancelled and never-filled calls are not counted."><small>Win ratio</small><b class="' + (rate == null ? '' : rate >= 50 ? 'up' : 'dn') + '">' + (rate == null ? '—' : rate.toFixed(0) + '%') + '</b><small>' + (O.length ? w + ' won · ' + l + ' lost' : 'no results yet') + '</small></div>'
+    + '<div title="Average price move of the whole call, with each target weighted by its share of the position (leverage not included)."><small>Avg price result</small><b class="' + (avg == null ? '' : avg >= 0 ? 'up' : 'dn') + '">' + (avg == null ? '—' : f(avg)) + '</b><small>per call, before leverage</small></div>'
+    + '<div><small>Calls</small><b>' + R.filter(c => c.status !== 'cancelled').length + '</b><small>' + open + ' open</small></div></div>';
+}
 function paint(){
   document.title = 'TTM ' + NAME; const bb = document.querySelector('.brand b'), bs = document.querySelector('.brand small'); if(bb) bb.textContent = 'TTM ' + NAME; if(bs) bs.textContent = (CM ? 'Coin-margined setups' : 'Leveraged setups') + ' · copy to your trade tracker';
   if(OK === null){ app.innerHTML = '<div class="note">Loading…</div>'; return; }
@@ -82,6 +102,7 @@ function paint(){
   if(!OK){ app.innerHTML = '<div class="warn">' + esc(msg || NAME + ' are open to the TTM team while they are tested.') + '</div>'; return; }
   const open = R.filter(c => c.status === 'open'), done = R.filter(c => c.status === 'closed'), canc = R.filter(c => c.status === 'cancelled');
   app.innerHTML = '<div><div class="tag">TTM ' + NAME.toUpperCase() + '</div><h1>' + (CM ? 'Coin-M setups' : 'Leveraged setups') + '</h1><div class="note" style="max-width:700px;margin-top:4px">' + (CM ? 'Long or short Coin-M (coin-margined) setups' : 'Long or short setups') + ' with the entries, stop and targets. Press <b>Copy to my trade tracker</b>, type the margin you want to put in, and the size, liquidation price and a safe stop are worked out for you. Each copy is an isolated trade, so the most you can lose on it is the margin you enter. Simulated money only.</div></div>'
+    + statsHtml()
     + (msg ? '<div class="warn">' + esc(msg) + '</div>' : '')
     + (open.length ? '<div class="grid">' + open.map(card).join('') + '</div>' : '<div class="note">No open ' + NAME + ' right now.' + (ADMIN || TEAM ? ' Open a crypto chart in LENS and press ' + (CM ? '🪙 Coin-M Call' : '⚡ Lev Call') + '.' : '') + '</div>')
     + (done.length ? '<h3 style="margin:8px 0 0">Past calls</h3><div class="grid">' + done.map(card).join('') + '</div>' : '')
