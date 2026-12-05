@@ -280,7 +280,7 @@ app.addEventListener('click', async ev => {
     if(!(p > 0)){ msg = 'Could not get a live price for ' + h.sym + ', so it was not closed. Try again.'; paint(); return; }
     const when = new Date().toISOString(), body = {status: 'Exited', closed_at: when, closed_px: p, close_reason: 'manual'};
     const r = await A('/rest/v1/ttm_holds?id=eq.' + id, {method: 'PATCH', headers: {Prefer: 'return=minimal'}, body: JSON.stringify(body)});
-    if(!r.ok){ msg = 'Could not close it. Run supabase/holds.sql again (it adds the close columns), then try once more.'; paint(); return; }
+    if(!r.ok){ window.scrollTo({top: 0, behavior: 'smooth'}); msg = 'Could not close it. Run supabase/holds.sql again (it adds the close columns), then try once more.'; paint(); return; }
     const cr = +h.called_px > 0 ? (p / h.called_px - 1) * 100 : null;
     await A('/rest/v1/ttm_hold_updates', {method: 'POST', headers: {Prefer: 'return=minimal'}, body: JSON.stringify({hold_id: id, kind: 'status', text: 'Call closed at ' + natv(p) + (cr != null ? ' (' + (cr >= 0 ? '+' : '') + cr.toFixed(1) + '% from the call price)' : '') + '.', px: p})});
     msg = h.sym + ' closed at ' + natv(p) + '. Followers are being told.'; sel = id; await load(); fnCall({}); return; }
@@ -288,7 +288,7 @@ app.addEventListener('click', async ev => {
     const cur = filledOf(h), on = cur.includes(n), nx = on ? cur.filter(x => x !== n) : cur.concat([n]).sort((a, b) => a - b), rg = rungs(h).find(r => r.n === n); CUR = curOf(h);
     const body = {filled: nx}; if(!on && !h.entered_at) body.entered_at = new Date().toISOString();
     const r = await A('/rest/v1/ttm_holds?id=eq.' + id, {method: 'PATCH', headers: {Prefer: 'return=minimal'}, body: JSON.stringify(body)});
-    if(!r.ok){ msg = 'Could not save that. Run supabase/holds.sql again (it adds the filled column), then try once more.'; paint(); return; }
+    if(!r.ok){ msg = 'Could not save that. Run supabase/holds.sql again (it adds the filled column), then try once more.' + (r.json && r.json.message ? ' (' + r.json.message + ')' : ''); paint(); window.scrollTo({top: 0, behavior: 'smooth'}); return; }
     await A('/rest/v1/ttm_hold_updates', {method: 'POST', headers: {Prefer: 'return=minimal'}, body: JSON.stringify({hold_id: id, kind: 'note', text: 'Entry ' + n + (rg ? ' at ' + natv(rg.p) : '') + (on ? ' unmarked (was marked filled by mistake).' : ' filled.'), px: rg ? rg.p : null, notified: on})});
     sel = id; msg = ''; await load(); if(!on) fnCall({}); return; }
   if(t.dataset && t.dataset.dtab){ dtab = t.dataset.dtab; paint(); return; }
