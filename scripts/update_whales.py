@@ -41,7 +41,9 @@ def coinbase_daily(n):
         start = end - timedelta(days=290)
         rows = getj(CB.format(s=start.strftime("%Y-%m-%dT%H:%M:%SZ"), e=end.strftime("%Y-%m-%dT%H:%M:%SZ")))
         if not rows: break
-        for r in rows: out[day(r[0])] = (float(r[1]), float(r[2]), float(r[4]), float(r[5]))
+        for r in rows:
+            if int(r[0]) < int(datetime.now(timezone.utc).replace(hour=0, minute=0, second=0, microsecond=0).timestamp()):  # skip today's unfinished candle
+                out[day(r[0])] = (float(r[1]), float(r[2]), float(r[4]), float(r[5]))
         end = start - timedelta(days=1); time.sleep(0.4)
     return out
 
