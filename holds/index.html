@@ -54,8 +54,18 @@ button:focus-visible,a:focus-visible{outline:2px solid var(--gold2);outline-offs
 const $ = id => document.getElementById(id), esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
 const A = (p, o) => window.ttmApi(p, o), app = $('app');
 const px = v => v == null || v === '' ? '' : (v = +v) >= 1000 ? v.toLocaleString(undefined, {maximumFractionDigits: 0}) : v >= 100 ? String(+v.toFixed(2)) : v >= 1 ? String(+v.toFixed(3)) : String(+v.toPrecision(4));
-let CUR = '$'; const curOf = h => h && /\.AX$/i.test(String(h.feed_sym || '')) ? 'A$' : '$';   // ASX stocks are priced in Australian dollars
-const usd = v => v == null || v === '' ? '' : CUR + px(v);
+// Prices are stored in the asset's own currency (US dollars, or Australian dollars for .AX shares) and shown in the viewer's currency.
+// The viewer's currency comes from their device (time zone and language), the same way the rest of the terminal does it, so no location lookup is sent anywhere.
+let CUR = 'USD', RT = null;
+const SYM = {USD: '$', AUD: 'A$', NZD: 'NZ$', CAD: 'C$', GBP: '£', EUR: '€', JPY: '¥', SGD: 'S$', HKD: 'HK$'}, sy = c => SYM[c] || (c + ' ');
+const curOf = h => h && /\.AX$/i.test(String(h.feed_sym || '')) ? 'AUD' : 'USD';
+const vcur = () => { try{ const p = localStorage.getItem('ttm_holds_cur'); if(p) return p; }catch(e){} return window.ttmLocalCur ? (window.ttmLocalCur() || '') : ''; };
+const can = c => c === 'USD' || !!(RT && RT[c]);
+const dc = () => { const v = vcur(); return v && can(v) && can(CUR) ? v : CUR; };
+const conv = x => { x = +x; const d = dc(); if(d === CUR) return x; const a = CUR === 'USD' ? 1 : RT[CUR], b = d === 'USD' ? 1 : RT[d]; return x / a * b; };
+const usd = v => v == null || v === '' ? '' : sy(dc()) + px(conv(v)), natv = v => sy(CUR) + px(v);
+async function ratesLoad(){ try{ const c = JSON.parse(localStorage.getItem('ttm_holds_rates') || 'null'); if(c && c.r && Date.now() - c.t < 12 * 36e5){ RT = c.r; return; } }catch(e){}
+  try{ const r = await fetch('https://open.er-api.com/v6/latest/USD'), j = await r.json(); if(j && j.rates){ RT = j.rates; try{ localStorage.setItem('ttm_holds_rates', JSON.stringify({t: Date.now(), r: RT})); }catch(e){} } }catch(e){} }
 const dt = t => t ? new Date(t).toLocaleDateString(undefined, {day: 'numeric', month: 'short', year: 'numeric'}) : '';
 const ago = t => { if(!t) return 'not yet'; const m = Math.round((Date.now() - new Date(t).getTime()) / 60000); return m < 2 ? 'just now' : m < 60 ? m + ' min ago' : m < 1440 ? Math.round(m / 60) + ' h ago' : Math.round(m / 1440) + ' d ago'; };
 const CLS = ['All', 'Crypto', 'Metals', 'Stocks', 'ETFs', 'Commodities'], STS = ['Accumulate', 'Hold', 'Trim', 'Exited'], ALERTS = ['Price enters the accumulate zone', 'Weekly close below invalidation', 'Target 1, 2 or 3 hit', 'Status changes or the levels are updated'];
@@ -91,7 +101,7 @@ function card(h){ CUR = curOf(h);
     + '<div class="bt"><button class="b2" data-open="' + h.id + '">Open details</button><button class="' + (on ? 'b3' : 'b1') + '" data-fol="' + h.id + '">' + (on ? 'Following' : 'Follow') + '</button></div></div>';
 }
 function chartHtml(h){ return '<div class="wrapc"><canvas class="hcv" id="hcCv" role="img" aria-label="Weekly price with the zone, invalidation and targets"></canvas></div>'; }
-function drawChart(h){
+function drawChart(h){ CUR = curOf(h);
   const cv = $('hcCv'); if(!cv) return; const dpr = window.devicePixelRatio || 1, W = cv.clientWidth, H = cv.clientHeight; if(!W) return; cv.width = W * dpr; cv.height = H * dpr; const c = cv.getContext('2d'); c.setTransform(dpr, 0, 0, dpr, 0, 0);
   const hist = Array.isArray(h.hist) ? h.hist : []; if(hist.length < 2){ c.fillStyle = '#9a968c'; c.font = '13px system-ui'; c.textAlign = 'center'; c.fillText('Price history appears after the first hourly check.', W / 2, H / 2); return; }
   const lv = [['Zone', h.zone_lo, '#3fb47a'], ['Zone', h.zone_hi, '#3fb47a'], ['Invalid', h.invalid, '#e0554d'], ['T1', h.t1, '#3fb47a'], ['T2', h.t2, '#3fb47a'], ['T3', h.t3, '#3fb47a']].filter(x => +x[1] > 0);
@@ -100,9 +110,9 @@ function drawChart(h){
   c.font = '10px system-ui'; c.textAlign = 'left'; c.fillStyle = '#7d7d87';
   for(let k = 0; k < 4; k++){ const v = Math.exp(Math.log(lo) + (Math.log(hi) - Math.log(lo)) * k / 3); c.strokeStyle = 'rgba(255,255,255,.05)'; c.beginPath(); c.moveTo(L, Y(v)); c.lineTo(L + pw, Y(v)); c.stroke(); }
   if(+h.zone_lo > 0 && +h.zone_hi > 0){ c.fillStyle = 'rgba(63,180,122,.14)'; c.fillRect(L, Y(h.zone_hi), pw, Y(h.zone_lo) - Y(h.zone_hi)); }
-  lv.forEach(x => { if(x[0] === 'Zone') return; c.strokeStyle = x[2]; c.setLineDash([5, 4]); c.lineWidth = 1; c.beginPath(); c.moveTo(L, Y(x[1])); c.lineTo(L + pw, Y(x[1])); c.stroke(); c.setLineDash([]); c.fillStyle = x[2]; c.fillText(x[0] + ' ' + px(x[1]), L + pw + 6, Y(x[1]) + 3); });
+  lv.forEach(x => { if(x[0] === 'Zone') return; c.strokeStyle = x[2]; c.setLineDash([5, 4]); c.lineWidth = 1; c.beginPath(); c.moveTo(L, Y(x[1])); c.lineTo(L + pw, Y(x[1])); c.stroke(); c.setLineDash([]); c.fillStyle = x[2]; c.fillText(x[0] + ' ' + px(conv(x[1])), L + pw + 6, Y(x[1]) + 3); });
   c.strokeStyle = '#e8b038'; c.lineWidth = 1.8; c.lineJoin = 'round'; c.beginPath(); hist.forEach((x, i) => { i ? c.lineTo(X(i), Y(x[1])) : c.moveTo(X(i), Y(x[1])); }); c.stroke();
-  const lx = X(hist.length - 1), ly = Y(hist[hist.length - 1][1]); c.fillStyle = '#f2c14e'; c.beginPath(); c.arc(lx, ly, 4, 0, 7); c.fill(); c.textAlign = 'right'; c.font = '700 10px system-ui'; c.fillText('Now ' + px(hist[hist.length - 1][1]), lx - 7, Math.max(ly - 7, T + 10));
+  const lx = X(hist.length - 1), ly = Y(hist[hist.length - 1][1]); c.fillStyle = '#f2c14e'; c.beginPath(); c.arc(lx, ly, 4, 0, 7); c.fill(); c.textAlign = 'right'; c.font = '700 10px system-ui'; c.fillText('Now ' + px(conv(hist[hist.length - 1][1])), lx - 7, Math.max(ly - 7, T + 10));
   c.fillStyle = '#7d7d87'; c.textAlign = 'center'; [0, Math.floor(hist.length / 2), hist.length - 1].forEach(i => c.fillText(new Date(hist[i][0]).toLocaleDateString(undefined, {month: 'short', year: 'numeric'}), Math.min(Math.max(X(i), 24), L + pw - 14), H - 4));
 }
 function detail(h){ CUR = curOf(h);
@@ -150,7 +160,7 @@ function paint(){
   app.innerHTML = '<div style="display:flex;flex-wrap:wrap;gap:14px;align-items:flex-end;justify-content:space-between"><div><div class="tag">TTM HOLDS</div><h1>Long-term holds</h1><div class="note" style="max-width:640px;margin-top:4px">Calls for months and years, with the levels, a full update log, and alerts when you follow one. General information only, not personal advice.</div></div>'
     + '<div class="kp"><div><small>Open calls</small><b>' + open + '</b></div><div><small>You follow</small><b>' + F.size + '</b></div><div><small>Avg since call</small><b class="' + (avg == null ? 'm' : avg >= 0 ? 'g' : 'r') + '">' + (avg == null ? '—' : (avg >= 0 ? '+' : '') + avg.toFixed(1) + '%') + '</b></div></div></div>'
     + (msg ? '<div class="warn">' + esc(msg) + '</div>' : '')
-    + '<div class="chips">' + CLS.map(c => '<button data-cls="' + c + '" class="' + (cls === c ? 'on' : '') + '">' + c + '</button>').join('') + '<span style="flex:1 1 20px"></span><button data-only="1" class="' + (only ? 'on' : '') + '">Following only</button>' + (ADMIN ? '<button class="on" id="newCall">+ New call</button>' : '') + '</div>'
+    + '<div class="chips">' + CLS.map(c => '<button data-cls="' + c + '" class="' + (cls === c ? 'on' : '') + '">' + c + '</button>').join('') + (() => { const loc = window.ttmLocalCur ? window.ttmLocalCur() : ''; if(!loc || loc === 'USD' || !can(loc)) return ''; return '<button data-curt="1" title="Switch between your currency and US dollars" style="margin-left:6px">Prices in ' + (vcur() === 'USD' ? 'USD' : loc) + '</button>'; })() + '<span style="flex:1 1 20px"></span><button data-only="1" class="' + (only ? 'on' : '') + '">Following only</button>' + (ADMIN ? '<button class="on" id="newCall">+ New call</button>' : '') + '</div>'
     + '<div class="cols"><div class="list">' + (rows.length ? rows.map(card).join('') : '<div class="panel" style="grid-column:1/-1"><p class="note">' + (R.length ? 'No calls match this filter.' : ADMIN ? 'No calls yet. Press “+ New call” to post the first one.' : 'No calls have been posted yet.') + '</p></div>') + '</div>'
     + '<div class="det">' + (edit ? formHtml(edit) : detail(h)) + '</div></div>'
     + '<div class="disc">General information only, not personal financial advice, and it does not take your goals or situation into account. Following a call sends you notifications and does not place any trade. Past results do not guarantee future results. TTM and its team may hold the assets shown.</div>';
@@ -199,7 +209,7 @@ async function save(){
     if(!r.ok){ say('Could not save. ' + ((r.json && r.json.message) || '')); $('f_save').disabled = false; return; }
     const logs = [];
     if(row.status !== old.status) logs.push({kind: 'status', text: 'Status: ' + old.status + ' → ' + row.status + (note ? '. ' + note : '')});
-    CUR = curOf(row); const ch = LV.filter(x => (row[x[0]] == null ? null : +row[x[0]]) !== (old[x[0]] == null ? null : +old[x[0]])).map(x => x[1] + ' ' + (row[x[0]] == null ? 'removed' : usd(row[x[0]])));
+    CUR = curOf(row); const ch = LV.filter(x => (row[x[0]] == null ? null : +row[x[0]]) !== (old[x[0]] == null ? null : +old[x[0]])).map(x => x[1] + ' ' + (row[x[0]] == null ? 'removed' : natv(row[x[0]])));
     if(ch.length) logs.push({kind: 'levels', text: 'Levels updated: ' + ch.join(', ') + (note && row.status === old.status ? '. ' + note : '')});
     else if(note && row.status === old.status) logs.push({kind: 'note', text: note});
     for(const l of logs) await A('/rest/v1/ttm_hold_updates', {method: 'POST', headers: {Prefer: 'return=minimal'}, body: JSON.stringify({hold_id: old.id, kind: l.kind, text: l.text, px: row.status === old.status ? mk(old) : mk(old)})});
@@ -224,15 +234,17 @@ app.addEventListener('click', async ev => {
   else if(t.dataset.edit && ADMIN){ edit = Object.assign({}, R.find(x => x.id === +t.dataset.edit)); paint(); }
   else if(t.dataset.del && ADMIN){ if(!t.dataset.sure){ t.dataset.sure = 1; t.textContent = 'Tap again to delete for good'; setTimeout(() => { if(t.isConnected){ delete t.dataset.sure; t.textContent = 'Delete'; } }, 4000); return; }
     const r = await A('/rest/v1/ttm_holds?id=eq.' + t.dataset.del, {method: 'DELETE'}); sel = null; msg = r.ok ? 'Deleted.' : 'Could not delete.'; load(); }
+  else if(t.dataset && t.dataset.curt != null){ const loc = window.ttmLocalCur ? window.ttmLocalCur() : ''; try{ localStorage.setItem('ttm_holds_cur', vcur() === 'USD' ? loc : 'USD'); }catch(e){} paint(); }
   else if((t.id === 'testPush' || t.id === 'annGo') && ADMIN){ t.disabled = true; msg = 'Sending…'; paint(); const r = await fnCall(t.id === 'testPush' ? {action: 'test'} : {action: 'announce', hold_id: +t.dataset.id}), d = (r && r.dbg) || {};
     msg = !r || r.ok === false ? 'Could not run the alert function. ' + ((r && (r.error || r.reason)) || 'Check it is deployed.') : d.vapid === false ? 'The alert keys are missing on the holds-watch function. Check VAPID_PUBLIC and VAPID_PRIVATE are set under Edge Functions secrets.' : d.to === 0 ? 'Nobody to send to. No admin or Team account was found, or this call has no new-call alert waiting.' : d.subs === 0 ? 'No phone is registered for alerts. Turn phone alerts on (the button on this page), then try again.' : d.sent > 0 ? 'Sent to ' + d.sent + ' phone' + (d.sent === 1 ? '' : 's') + '.' : 'Phones refused the alert' + (d.errors && d.errors.length ? ' (' + d.errors.join(', ') + ')' : '') + '. Turn phone alerts off and on again in the app.'; paint(); }
   else if(t.id === 'noteGo' && ADMIN){ const x = $('noteTx'), s = x.value.trim(); if(!s) return; t.disabled = true; const h = R.find(q => q.id === sel);
     const r = await A('/rest/v1/ttm_hold_updates', {method: 'POST', headers: {Prefer: 'return=minimal'}, body: JSON.stringify({hold_id: sel, kind: 'note', text: s, px: h ? mk(h) : null})}); msg = r.ok ? 'Posted. Followers are being told.' : 'Could not post.'; await load(); if(r.ok) fnCall({}); }
   else if(t.id === 'f_cancel'){ edit = null; paint(); }
   else if(t.id === 'f_save'){ save(); }
-  else if(t.id === 'f_quote'){ CUR = /\.AX$/i.test(($('f_feed') || {}).value || '') ? 'A$' : '$'; const m = $('f_msg'); t.disabled = true; m.textContent = 'Checking the price…'; const r = await fnCall({action: 'quote', src: $('f_src').value, feed_sym: $('f_feed').value.trim()}); t.disabled = false; if(r.ok){ $('f_cp').value = r.px; m.textContent = 'Current price ' + usd(r.px) + ' filled in. The symbol works.'; } else m.textContent = 'Could not get a price: ' + (r.error || 'check the source and symbol.'); }
+  else if(t.id === 'f_quote'){ CUR = /\.AX$/i.test(($('f_feed') || {}).value || '') ? 'AUD' : 'USD'; const m = $('f_msg'); t.disabled = true; m.textContent = 'Checking the price…'; const r = await fnCall({action: 'quote', src: $('f_src').value, feed_sym: $('f_feed').value.trim()}); t.disabled = false; if(r.ok){ $('f_cp').value = r.px; m.textContent = 'Current price ' + natv(r.px) + ' filled in. The symbol works.'; } else m.textContent = 'Could not get a price: ' + (r.error || 'check the source and symbol.'); }
 });
 window.addEventListener('resize', () => { const h = edit ? null : R.find(x => x.id === sel); if(h) drawChart(h); });
+ratesLoad().then(() => { try{ if(R && R.length) paint(); }catch(e){} });
 let tries = 0, shown = false; const boot = setInterval(() => { const w = window.ttmWho ? window.ttmWho() : null; tries++; if(w && w.user && w.ready){ clearInterval(boot); load(); } else if(tries === 50){ shown = true; OK = false; paint(); } else if(tries > 400){ clearInterval(boot); } }, 150);
 setInterval(() => { if(OK && !edit && document.visibilityState === 'visible') liveRefresh(); }, 90000);
 })();
