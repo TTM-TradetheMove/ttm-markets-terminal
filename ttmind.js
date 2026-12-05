@@ -697,6 +697,7 @@ push({id: 'ltprev', name: 'LT Call preview', always: true, pane: 'overlay', calc
     (P.rungs || []).forEach((r, i) => line(r.p, '#2fc4b2', 'BUY ' + (i + 1) + ' \u00b7 ' + (+r.pct || 0).toFixed(1) + '%' + (r.usd ? ' \u00b7 $' + Math.round(r.usd) : ''), [4, 4]));
     line(P.avg, '#e8b038', 'AVG ENTRY', [2, 3], 1.8); line(P.sl, '#e5534b', 'STOP', [6, 4], 1.5);
     (P.tp || []).forEach((v, i) => line(v, '#3fb97a', 'TP' + (i + 1), [6, 4]));
+    (P.liq || []).forEach((v, i) => line(v, '#d86be8', 'LIQUIDATION' + (P.liq.length > 1 ? ' ' + (i + 1) : ''), [3, 3], 1.8));
     c.restore(); }});
 if(HLV) push({id: 'holdlv', name: 'TTM Holds levels', always: true, pane: 'overlay', calc: () => ({}),
   over: a => { const {c, g, Y, S} = a; if(!S || String(S.sym).toUpperCase() !== HLV.sym) return; c.save(); c.beginPath(); c.rect(0, g.mT, g.pw, g.mB - g.mT); c.clip();
