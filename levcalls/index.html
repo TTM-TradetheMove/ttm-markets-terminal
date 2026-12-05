@@ -19,6 +19,7 @@ h1{font-size:26px;margin:0;letter-spacing:-.01em}.tag{font-size:11.5px;font-weig
 .th{font-size:13px;color:#cfcbc2;background:#101013;border-left:3px solid var(--gold);padding:7px 10px;border-radius:0 8px 8px 0}
 .btn{background:linear-gradient(#f0c24a,#d9a021);color:#111;border:0;border-radius:10px;padding:9px 14px;font:inherit;font-weight:800;cursor:pointer}.btn.o{background:transparent;color:var(--gold2);border:1px solid var(--gold)}.btn.s{padding:5px 10px;font-size:12px}.btn:disabled{opacity:.5;cursor:default}
 .rw span.up{color:#3fd68a}.rw span.dn{color:#ff7a70}.rw span.fl{color:#fff}.up{color:#3fd68a}.dn{color:#ff7a70}.fl{color:#fff}
+.tkl{color:inherit;text-decoration:none;border-bottom:1px dashed #6b4a12}.tkl:hover{color:var(--gold2)}
 .ov{position:fixed;inset:0;background:rgba(0,0,0,.72);display:grid;place-items:center;z-index:50;padding:14px}.md{background:#0f0f13;border:1px solid var(--gold);border-radius:16px;width:min(560px,100%);max-height:92vh;overflow:auto;padding:16px 18px}
 .md h2{margin:0 0 4px;font-size:18px}.md label{display:flex;flex-direction:column;gap:3px;font-size:11.5px;color:var(--mute)}.md input,.md select{background:#101014;border:1px solid #33333b;color:var(--text);border-radius:8px;padding:8px 9px;font:inherit}
 .md table{width:100%;border-collapse:collapse;font-size:12.5px;margin-top:8px}.md th{color:var(--mute);font-weight:600;text-align:right;padding:4px 6px;border-bottom:1px solid var(--line)}.md td{text-align:right;padding:5px 6px;border-bottom:1px solid #1d1d22}.md th:first-child,.md td:first-child{text-align:left}
@@ -59,9 +60,10 @@ function plan(c, margin, lev, acc){
 }
 const maxDistOf = c => Math.max.apply(null, (c.entries || []).map(e => Math.abs(e.p - c.sl) / e.p).concat([0]));
 
+const lensTo = c => '../charts/index.html?ex=bybit_perp&sym=' + encodeURIComponent(String(c.feed_sym || c.sym).replace(/USDT$/, '')) + '&tf=1h&back=' + encodeURIComponent('levcalls/index.html' + location.search);
 function card(c){ const lg = c.side === 'long', last = LIVE[c.feed_sym], cp = +c.called_px, mv = last && cp ? (last / cp - 1) * 100 * (lg ? 1 : -1) : null, open = c.status === 'open', mine = MINE[c.id] || 0;
   const rw = (a, b) => '<div class="rw"><span>' + a + '</span><span>' + b + '</span></div>';
-  return '<div class="cd' + (open ? '' : ' closed') + '"><div class="hd"><b>' + esc(c.sym) + '</b><span class="pill ' + c.side + '">' + (lg ? '▲ LONG' : '▼ SHORT') + '</span><span class="pill lvp">⚡ up to ' + c.max_lev + '×</span><span style="flex:1"></span><span class="note">' + statusOf(c) + '</span></div>'
+  return '<div class="cd' + (open ? '' : ' closed') + '"><div class="hd"><b><a class="tkl" title="Open the chart in LENS" href="' + esc(lensTo(c)) + '">' + esc(c.sym) + '</a></b><span class="pill ' + c.side + '">' + (lg ? '▲ LONG' : '▼ SHORT') + '</span><span class="pill lvp">⚡ up to ' + c.max_lev + '×</span><span style="flex:1"></span><span class="note">' + statusOf(c) + '</span></div>'
     + (c.thesis ? '<div class="th">' + esc(c.thesis) + '</div>' : '')
     + '<div>' + (c.entries || []).map((e, i) => rw((c.entry_type === 'market' ? 'Market buy' : 'Limit ' + (lg ? 'buy' : 'sell')) + (c.entries.length > 1 ? ' ' + (i + 1) : '') + ' · ' + e.pct + '% of margin', '<b>' + (c.entry_type === 'market' ? '≈ ' : '') + px(e.p) + '</b>')).join('') + rw('Stop loss', '<b class="dn">' + px(c.sl) + '</b>') + (c.tps || []).map((t, i) => rw('Target ' + (i + 1) + ' · sell ' + t.pct + '%', '<b class="up">' + px(t.p) + '</b>')).join('')
     + rw('Live price', last ? px(last) + (mv != null ? ' <span class="' + (+mv.toFixed(1) === 0 ? 'fl' : mv > 0 ? 'up' : 'dn') + '">(' + (+mv.toFixed(1) > 0 ? '+' : '') + mv.toFixed(1) + '% since call)</span>' : '') : '—') + '</div>'
