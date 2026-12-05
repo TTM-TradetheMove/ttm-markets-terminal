@@ -89,11 +89,14 @@ function outcome(c){
   return null;
 }
 function statsHtml(){
-  const O = R.map(outcome).filter(Boolean), w = O.filter(o => o.win).length, l = O.length - w, rate = O.length ? w / O.length * 100 : null, avg = O.length ? O.reduce((a, o) => a + o.ret, 0) / O.length : null, open = R.filter(c => c.status === 'open').length;
-  const f = v => (v >= 0 ? '+' : '') + v.toFixed(1) + '%';
-  return '<div class="kp" style="margin:6px 0 2px"><div title="Calls that hit target 1 or better, out of all calls that have a result. Open calls with no result yet, cancelled and never-filled calls are not counted."><small>Win ratio</small><b class="' + (rate == null ? '' : rate >= 50 ? 'up' : 'dn') + '">' + (rate == null ? '—' : rate.toFixed(0) + '%') + '</b><small>' + (O.length ? w + ' won · ' + l + ' lost' : 'no results yet') + '</small></div>'
-    + '<div title="Average price move of the whole call, with each target weighted by its share of the position (leverage not included)."><small>Avg price result</small><b class="' + (avg == null ? '' : avg >= 0 ? 'up' : 'dn') + '">' + (avg == null ? '—' : f(avg)) + '</b><small>per call, before leverage</small></div>'
-    + '<div><small>Calls</small><b>' + R.filter(c => c.status !== 'cancelled').length + '</b><small>' + open + ' open</small></div></div>';
+  const O = R.map(outcome).filter(Boolean), w = O.filter(o => o.win).length, rate = O.length ? w / O.length * 100 : null, avgC = O.length ? O.reduce((a, o) => a + o.ret, 0) / O.length : null;
+  const op = R.filter(c => c.status === 'open'), mvs = op.map(c => { const l = LIVE[c.feed_sym], cp = +c.called_px; return l && cp ? (l / cp - 1) * 100 * (c.side === 'long' ? 1 : -1) : null; }).filter(x => x != null), avgS = mvs.length ? mvs.reduce((a, b) => a + b, 0) / mvs.length : null;
+  const f = v => (+v.toFixed(1) > 0 ? '+' : '') + v.toFixed(1) + '%', cl = v => v == null ? '' : +v.toFixed(1) === 0 ? 'fl' : v > 0 ? 'up' : 'dn';
+  return '<div class="kp" style="margin:6px 0 2px"><div><small>Open calls</small><b>' + op.length + '</b></div>'
+    + '<div><small>You copied</small><b>' + Object.keys(MINE).length + '</b></div>'
+    + '<div title="Average move since the calls were posted, open calls only, in the direction of each call (price move, before leverage)."><small>Avg since call</small><b class="' + cl(avgS) + '">' + (avgS == null ? '—' : f(avgS)) + '</b></div>'
+    + '<div title="Calls that hit target 1 or better, out of all calls that have a result. Open calls with no result yet, cancelled and never-filled calls are not counted."><small>Win rate</small><b class="' + (rate == null ? '' : rate >= 50 ? 'up' : 'dn') + '">' + (rate == null ? '—' : rate.toFixed(0) + '%') + '</b><small>' + (O.length ? w + ' of ' + O.length + ' decided' : 'no results yet') + '</small></div>'
+    + (avgC != null ? '<div title="Average price move of a whole call, each target weighted by its share of the position (before leverage)."><small>Avg closed return</small><b class="' + cl(avgC) + '">' + f(avgC) + '</b><small>' + O.length + ' closed</small></div>' : '') + '</div>';
 }
 function paint(){
   document.title = 'TTM ' + NAME; const bb = document.querySelector('.brand b'), bs = document.querySelector('.brand small'); if(bb) bb.textContent = 'TTM ' + NAME; if(bs) bs.textContent = (CM ? 'Coin-margined setups' : 'Leveraged setups') + ' · copy to your trade tracker';
