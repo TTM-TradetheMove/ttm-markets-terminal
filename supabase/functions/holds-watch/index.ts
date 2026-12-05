@@ -100,7 +100,16 @@ Deno.serve(async (req) => {
     try {
       const q = await quote(h.src, h.feed_sym); checked++;
       await rest(`ttm_holds?id=eq.${h.id}`, {method: "PATCH", body: JSON.stringify({last_px: q.px, last_px_at: new Date().toISOString(), hist: q.hist})});
-      if (h.status === "Exited") continue;
+      if (h.status === "Exited" || h.closed_at) continue;
+      // outcome tracking for the win rate: first time in the zone, highest target reached, weekly close below invalidation
+      const oc: any = {}, nowIso = new Date().toISOString();
+      const hasZone = h.zone_lo != null && h.zone_hi != null, inZoneNow = hasZone && q.px >= num(h.zone_lo) && q.px <= num(h.zone_hi);
+      if (!h.entered_at && inZoneNow) { oc.entered_at = nowIso; h.entered_at = nowIso; }
+      let tpHi = Number(h.tp_hit) || 0;
+      if (h.entered_at || !hasZone) for (const i of [1, 2, 3]) { const t = h["t" + i]; if (t != null && q.px >= num(t)) tpHi = Math.max(tpHi, i); }
+      if (tpHi !== (Number(h.tp_hit) || 0)) oc.tp_hit = tpHi;
+      if (!h.stopped_at && h.invalid != null && q.wk != null && q.wk < num(h.invalid)) oc.stopped_at = nowIso;
+      if (Object.keys(oc).length) { try { await rest(`ttm_holds?id=eq.${h.id}`, {method: "PATCH", body: JSON.stringify(oc)}); } catch (_e) { /* outcome columns not added yet (run holds.sql) */ } }
       const fol = (await get(`ttm_hold_follows?select=user_id&hold_id=eq.${h.id}`)).map((f: any) => f.user_id);
       const st: Record<string, string> = {}; (await get(`ttm_hold_state?select=key,val&hold_id=eq.${h.id}`)).forEach((s: any) => { st[s.key] = s.val; });
       const save = (key: string, val: string) => rest("ttm_hold_state?on_conflict=hold_id,key", {method: "POST", headers: {Prefer: "resolution=merge-duplicates"}, body: JSON.stringify({hold_id: h.id, key, val, at: new Date().toISOString()})});

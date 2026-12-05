@@ -89,6 +89,14 @@ create policy hfol_del on public.ttm_hold_follows for delete using (user_id = au
 alter table public.ttm_holds add column if not exists ladder jsonb;
 alter table public.ttm_holds add column if not exists position_usd numeric;
 
+-- outcomes: the watcher records when price first enters the zone, the highest target reached (0 to 3) and a weekly close below invalidation; the Close button records a manual close at the live price
+alter table public.ttm_holds add column if not exists entered_at timestamptz;
+alter table public.ttm_holds add column if not exists tp_hit int not null default 0;
+alter table public.ttm_holds add column if not exists stopped_at timestamptz;
+alter table public.ttm_holds add column if not exists closed_at timestamptz;
+alter table public.ttm_holds add column if not exists closed_px numeric;
+alter table public.ttm_holds add column if not exists close_reason text;
+
 -- keep updated_at fresh
 create or replace function public.ttm_holds_touch() returns trigger language plpgsql as $$ begin new.updated_at := now(); return new; end $$;
 drop trigger if exists ttm_holds_touch on public.ttm_holds;
