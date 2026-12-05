@@ -63,6 +63,8 @@ header.top .brandname span{color:var(--mute);font-weight:400;font-size:11px;disp
 
 .chooser{position:relative;z-index:1;display:grid;grid-template-columns:1fr 1fr;gap:22px;padding:14px 20px 4px;max-width:1180px;margin:0 auto}
 @media (max-width:860px){.chooser{grid-template-columns:1fr}.chooser.tools{grid-template-columns:1fr}}
+.home-strip{max-width:1180px;margin:6px auto 0;padding:0 20px;display:flex;gap:10px;flex-wrap:wrap;justify-content:center;position:relative;z-index:1;min-height:46px}
+.home-strip .hs{background:rgba(255,255,255,.035);border:1px solid var(--line);border-radius:999px;padding:7px 16px;display:flex;align-items:baseline;gap:9px;font-size:13px;font-variant-numeric:tabular-nums}.home-strip .hs small{color:var(--mute);font-weight:700;letter-spacing:.06em;font-size:11px}.home-strip .hs b{font-size:14px}.home-strip .up{color:#3fd68a}.home-strip .dn{color:#ff7a70}.home-strip .hs .live{width:6px;height:6px;border-radius:50%;background:#3fd68a;align-self:center;box-shadow:0 0 0 3px rgba(63,214,138,.18)}
 .sec-label{max-width:1180px;margin:18px auto 0;padding:0 20px;position:relative;z-index:1}.sec-label span{display:inline-flex;align-items:center;gap:12px;font-size:11px;font-weight:800;letter-spacing:.2em;text-transform:uppercase;color:var(--gold2);width:100%}.sec-label span::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,var(--line),transparent)}
 .chooser.tools{grid-template-columns:repeat(auto-fit,minmax(270px,1fr));padding-top:6px;gap:18px}
 .market-card.tool-card{padding:20px 22px}.tool-card .icon-badge.sm{width:42px;height:42px;margin-bottom:12px;background:rgba(232,176,56,.07)}.tool-card .icon-badge.sm svg{width:21px;height:21px}
@@ -171,6 +173,7 @@ footer.landing{position:relative;z-index:1;text-align:center;color:var(--mute);f
 </div>
 
 <div id="landWall" style="display:none;max-width:560px;margin:10px auto;padding:0 20px"><div class="lock-panel"><h3>Sign in to continue</h3><p>Create a free TTM account, or sign in, to open the terminals.</p><button class="ttm-btn" id="wallSignIn">Sign in / create free account</button></div></div>
+<div class="home-strip" id="homeStrip" aria-label="Live market snapshot"></div>
 <div class="sec-label"><span>Markets</span></div>
 <div class="chooser">
   <a class="market-card" href="crypto/index.html">
@@ -181,14 +184,13 @@ footer.landing{position:relative;z-index:1;text-align:center;color:var(--mute);f
     <p class="eyebrow"><b>Digital Assets</b> &middot; On-Chain &middot; Derivatives</p>
     <p class="desc">Live crypto markets — macro calendar, funding &amp; open interest, real liquidation data, token events, and the full TTM report library.</p>
     <ul>
-      <li><span class="dot"></span>Economic Calendar — live, scraped &amp; filterable</li>
-      <li><span class="dot"></span>Trading Hours — ASIA / London / New York</li>
+      <li><span class="dot"></span>Economic calendar &amp; trading hours (Asia / London / New York)</li>
       <li><span class="dot"></span>Fear &amp; Greed, funding rate &amp; open interest</li>
-      <li><span class="dot"></span>Real liquidation map (Binance + Bybit)</li>
-      <li><span class="dot"></span>RSI &amp; volume heatmaps, Market Pulse, Max Pain (options) with RSI confluence</li>
+      <li><span class="dot"></span>Liquidation map (Binance + Bybit)</li>
+      <li><span class="dot"></span>RSI &amp; volume heatmaps, Market Pulse, Max Pain</li>
       <li><span class="dot"></span>Token unlocks, listings &amp; airdrops</li>
       <li><span class="dot"></span>Asset Reviews, Deep Dives &amp; Congress Watch</li>
-      <li><span class="dot"></span>Risk management &amp; portfolio tracker — risk/reward calculator, trade tracker, live forecast</li>
+      <li><span class="dot"></span>Risk calculator, trade tracker &amp; live forecast</li>
     </ul>
     <span class="cta">Enter Crypto Terminal
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M5 12h14M13 6l6 6-6 6" stroke-linecap="round" stroke-linejoin="round"/></svg>
@@ -203,8 +205,7 @@ footer.landing{position:relative;z-index:1;text-align:center;color:var(--mute);f
     <p class="eyebrow"><b>Forex</b> &middot; Indices &middot; Commodities &middot; Stocks</p>
     <p class="desc">Traditional markets terminal — global indices, yields and central banks, intermarket signals and event risk, with the same live calendar and session clock as Crypto.</p>
     <ul>
-<li><span class="dot"></span>Economic Calendar — live, scraped &amp; filterable</li>
-      <li><span class="dot"></span>Trading Hours — ASIA / London / New York</li>
+      <li><span class="dot"></span>Economic calendar &amp; trading hours (Asia / London / New York)</li>
       <li><span class="dot"></span>Global indices, VIX, breadth &amp; market status</li>
       <li><span class="dot"></span>Treasury &amp; AU yields, curve, central banks</li>
       <li><span class="dot"></span>Intermarket, risk-on/off &amp; correlations</li>
@@ -247,6 +248,17 @@ footer.landing{position:relative;z-index:1;text-align:center;color:var(--mute);f
   </a>
 </div>
 
+<script>
+(function(){ const box = document.getElementById('homeStrip'); if(!box) return; const D = {};
+  const pf = v => v >= 1000 ? '$' + Math.round(v).toLocaleString() : v >= 100 ? '$' + v.toFixed(1) : '$' + v.toFixed(2), pc = c => c == null ? '' : '<span class="' + (c >= 0 ? 'up' : 'dn') + '">' + (c >= 0 ? '+' : '') + c.toFixed(2) + '%</span>';
+  const draw = () => { const o = []; [['BTC', 'BTC'], ['ETH', 'ETH'], ['SOL', 'SOL'], ['GOLD', 'Gold']].forEach(k => { const d = D[k[0]]; if(d) o.push('<div class="hs"><small>' + k[1] + '</small><b>' + pf(d.p) + '</b>' + pc(d.c) + '</div>'); });
+    if(D.fg != null){ const v = D.fg, lab = v < 25 ? 'Extreme fear' : v < 45 ? 'Fear' : v <= 55 ? 'Neutral' : v < 75 ? 'Greed' : 'Extreme greed'; o.push('<div class="hs"><small>FEAR &amp; GREED</small><b>' + v + '</b><span class="' + (v >= 50 ? 'up' : 'dn') + '">' + lab + '</span></div>'); }
+    box.innerHTML = o.length ? '<div class="hs"><span class="live" title="Live"></span><small>LIVE</small></div>' + o.join('') : ''; };
+  const get = async (k, sym) => { try{ const j = await (await fetch('https://api.bybit.com/v5/market/tickers?category=spot&symbol=' + sym)).json(), t = j.result && j.result.list && j.result.list[0]; if(t && +t.lastPrice > 0) D[k] = {p: +t.lastPrice, c: +t.price24hPcnt * 100}; }catch(e){} };
+  const run = async () => { await Promise.all([get('BTC', 'BTCUSDT'), get('ETH', 'ETHUSDT'), get('SOL', 'SOLUSDT'), get('GOLD', 'XAUTUSDT'), fetch('https://api.alternative.me/fng/?limit=1').then(r => r.json()).then(j => { D.fg = +j.data[0].value; }).catch(() => {})]); draw(); };
+  run(); setInterval(() => { if(document.visibilityState === 'visible') run(); }, 60000);
+})();
+</script>
 <div class="acct-wrap"><div class="rr-card"><h3>Plans</h3><div id="memPlans"></div></div></div>
 <div class="acct-wrap" id="account"><div class="rr-card" id="memAcct"></div></div>
 <section class="about-band" id="about">
@@ -269,6 +281,6 @@ footer.landing{position:relative;z-index:1;text-align:center;color:var(--mute);f
   TTM &middot; Trade The Move — for information purposes only, not financial advice. &middot; <a href="privacy/" style="color:inherit">Privacy</a>
 </footer>
 
-<script src="accounts.js?v=1796441900"></script>
+<script src="accounts.js?v=1796442900"></script>
 </body>
 </html>
