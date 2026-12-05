@@ -881,18 +881,23 @@ function batHead(x, n){ const u = n / 100; x.save(); x.lineJoin = x.lineCap = 'r
 /* ---------- TTM Market Cycle: our own market-psychology picture, drawn as a see-through overlay you can place on any chart ---------- */
 let cycI = null;
 function cycSvg(){
-  const W = 1000, H = 560, P = [[18, 470, 'Depression', 'b'], [100, 452, 'Disbelief', 'b'], [190, 404, 'Hope', 'b'], [290, 335, 'Optimism', 'b'], [395, 255, 'Belief', 'b'], [490, 160, 'Thrill', 'b'], [575, 62, 'EUPHORIA', 't'], [650, 112, 'Complacency', 't'], [720, 190, 'Anxiety', 't'], [785, 240, 'Denial', 't'], [845, 330, 'Panic', 't'], [895, 418, 'Capitulation', 't'], [945, 478, 'Anger', 't'], [985, 524, 'Despair', 't']];
+  const W = 1000, H = 560, P = [   // x, y, label, label dx, label dy, anchor  (points with no label just shape the curve: the pullbacks and bounces)
+    [14, 436], [58, 508, 'Depression', 0, 24, 'middle'], [125, 462, 'Disbelief', 0, -16, 'middle'], [172, 484], [232, 416, 'Hope', -10, -14, 'end'], [276, 440], [334, 352, 'Optimism', -10, -14, 'end'],
+    [378, 388], [434, 276, 'Belief', -10, -14, 'end'], [474, 306], [524, 188, 'Thrill', -10, -14, 'end'], [558, 222], [612, 58, 'EUPHORIA', 0, -18, 'middle'],
+    [662, 132, 'Complacency', -14, 24, 'end'], [694, 112], [738, 206, 'Anxiety', -14, 24, 'end'], [792, 148, 'Denial', 0, -16, 'middle'], [826, 262],
+    [866, 352, 'Panic', -14, 24, 'end'], [898, 330], [934, 456, 'Capitulation', -14, 26, 'end'], [958, 412, 'Anger', 0, -16, 'middle'], [986, 528, 'Despair', -14, 20, 'end']];
   let d = 'M' + P[0][0] + ',' + P[0][1];
   for(let i = 0; i < P.length - 1; i++){ const p0 = P[Math.max(0, i - 1)], p1 = P[i], p2 = P[i + 1], p3 = P[Math.min(P.length - 1, i + 2)]; d += ' C' + (p1[0] + (p2[0] - p0[0]) / 6).toFixed(1) + ',' + (p1[1] + (p2[1] - p0[1]) / 6).toFixed(1) + ' ' + (p2[0] - (p3[0] - p1[0]) / 6).toFixed(1) + ',' + (p2[1] - (p3[1] - p1[1]) / 6).toFixed(1) + ' ' + p2[0] + ',' + p2[1]; }
-  const lab = P.map((q, i) => { const big = i === 6, fall = i > 6; let tx = q[0] + 14, ty = q[1] + 24, anchor = 'start';
-    if(big){ tx = q[0]; ty = q[1] - 18; anchor = 'middle'; } else if(i === 7){ tx = q[0] + 16; ty = q[1] - 10; } else if(fall){ tx = q[0] - 14; ty = q[1] + 24; anchor = 'end'; } else if(i === 0){ tx = q[0] + 6; ty = q[1] - 22; }
-    return '<circle cx="' + q[0] + '" cy="' + q[1] + '" r="' + (big ? 7 : 5) + '" fill="url(#cg)" stroke="#0b0b0e" stroke-width="2"/><text x="' + tx + '" y="' + ty + '" text-anchor="' + anchor + '" font-size="' + (big ? 21 : 16) + '" font-weight="800" fill="#fff" stroke="#0b0b0e" stroke-width="4.5" paint-order="stroke" stroke-linejoin="round" letter-spacing="' + (big ? 1.5 : .3) + '">' + q[2] + '</text>'; }).join('');
+  const tag = (x, y, t, a, col) => '<text x="' + x + '" y="' + y + '" text-anchor="' + (a || 'start') + '" font-size="12.5" font-style="italic" font-weight="700" fill="' + col + '" stroke="#0b0b0e" stroke-width="3.5" paint-order="stroke">' + t + '</text>';
+  const lab = P.filter(q => q[2]).map(q => { const big = q[2] === 'EUPHORIA';
+    return '<circle cx="' + q[0] + '" cy="' + q[1] + '" r="' + (big ? 7 : 5) + '" fill="url(#cg)" stroke="#0b0b0e" stroke-width="2"/><text x="' + (q[0] + q[3]) + '" y="' + (q[1] + q[4]) + '" text-anchor="' + q[5] + '" font-size="' + (big ? 21 : 16) + '" font-weight="800" fill="#fff" stroke="#0b0b0e" stroke-width="4.5" paint-order="stroke" stroke-linejoin="round" letter-spacing="' + (big ? 1.5 : .3) + '">' + q[2] + '</text>'; }).join('')
+    + tag(392, 424, 'wall of worry: every dip gets bought', 'start', '#d9d9de') + tag(824, 150, 'bull trap', 'start', '#ff9f68') + tag(898, 306, 'dead-cat bounce', 'middle', '#ffb86b');
   const sv = '<svg xmlns="http://www.w3.org/2000/svg" width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '" font-family="system-ui,-apple-system,Segoe UI,Roboto,sans-serif">'
     + '<defs><linearGradient id="cg" gradientUnits="userSpaceOnUse" x1="0" y1="60" x2="0" y2="530"><stop offset="0" stop-color="#ff5a52"/><stop offset=".45" stop-color="#f3b63a"/><stop offset="1" stop-color="#34d399"/></linearGradient></defs>'
     + '<rect x="0" y="0" width="' + W + '" height="120" fill="#e0554d" opacity=".12"/><rect x="0" y="440" width="' + W + '" height="120" fill="#3fb47a" opacity=".12"/>'
     + '<line x1="0" y1="120" x2="' + W + '" y2="120" stroke="#e0554d" stroke-width="1.5" stroke-dasharray="6 6" opacity=".6"/><line x1="0" y1="440" x2="' + W + '" y2="440" stroke="#3fb47a" stroke-width="1.5" stroke-dasharray="6 6" opacity=".6"/>'
     + '<text x="18" y="28" font-size="14" font-weight="800" fill="#ff7b72" stroke="#0b0b0e" stroke-width="4" paint-order="stroke" letter-spacing="1">MAXIMUM RISK · THE CROWD FEELS SAFEST</text>'
-    + '<text x="18" y="536" font-size="14" font-weight="800" fill="#56d391" stroke="#0b0b0e" stroke-width="4" paint-order="stroke" letter-spacing="1">MAXIMUM OPPORTUNITY · THE CROWD FEELS WORST</text>'
+    + '<text x="18" y="550" font-size="14" font-weight="800" fill="#56d391" stroke="#0b0b0e" stroke-width="4" paint-order="stroke" letter-spacing="1">MAXIMUM OPPORTUNITY · THE CROWD FEELS WORST</text>'
     + '<path d="' + d + '" fill="none" stroke="#0b0b0e" stroke-width="11" stroke-linecap="round" opacity=".55"/><path d="' + d + '" fill="none" stroke="url(#cg)" stroke-width="6" stroke-linecap="round"/>'
     + lab
     + '<text x="' + (W - 14) + '" y="30" text-anchor="end" font-size="18" font-weight="900" fill="#dba118" stroke="#0b0b0e" stroke-width="4.5" paint-order="stroke" letter-spacing="1.2">TTM MARKET CYCLE</text>'
