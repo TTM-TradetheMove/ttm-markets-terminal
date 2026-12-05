@@ -60,7 +60,9 @@ function plan(c, margin, lev, acc){
 }
 const maxDistOf = c => Math.max.apply(null, (c.entries || []).map(e => Math.abs(e.p - c.sl) / e.p).concat([0]));
 
-const lensTo = c => '../charts/index.html?ex=bybit_perp&sym=' + encodeURIComponent(String(c.feed_sym || c.sym).replace(/USDT$/, '')) + '&tf=1h&back=' + encodeURIComponent('levcalls/index.html' + location.search);
+const lensTo = c => { const E = (c.entries || []).filter(e => +e.p > 0), T = (c.tps || []).filter(t => +t.p > 0), W = E.reduce((a, e) => a + (+e.pct || 1), 0) || 1, av = E.length > 1 ? E.reduce((a, e) => a + e.p * (+e.pct || 1), 0) / W : 0, lv = [];
+  E.slice(0, 3).forEach((e, i) => lv.push('e' + (i + 1) + ':' + e.p)); if(av) lv.push('av:' + av); lv.push('sl:' + c.sl); T.slice(0, 3).forEach((t, i) => lv.push('q' + (i + 1) + ':' + t.p));
+  return '../charts/index.html?ex=bybit_perp&sym=' + encodeURIComponent(String(c.feed_sym || c.sym).replace(/USDT$/, '')) + '&tf=1h&lv=' + lv.join(',') + '&back=' + encodeURIComponent('levcalls/index.html' + location.search); };
 function card(c){ const lg = c.side === 'long', last = LIVE[c.feed_sym], cp = +c.called_px, mv = last && cp ? (last / cp - 1) * 100 * (lg ? 1 : -1) : null, open = c.status === 'open', mine = MINE[c.id] || 0;
   const rw = (a, b) => '<div class="rw"><span>' + a + '</span><span>' + b + '</span></div>';
   return '<div class="cd' + (open ? '' : ' closed') + '"><div class="hd"><b><a class="tkl" title="Open the chart in LENS" href="' + esc(lensTo(c)) + '">' + esc(c.sym) + '</a></b><span class="pill ' + c.side + '">' + (lg ? '▲ LONG' : '▼ SHORT') + '</span><span class="pill lvp">⚡ up to ' + c.max_lev + '×</span><span style="flex:1"></span><span class="note">' + statusOf(c) + '</span></div>'
