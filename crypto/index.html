@@ -2244,7 +2244,11 @@ var iv = setInterval(function(){ start(); if(started) clearInterval(iv); }, 800)
     $('wsDate').textContent = fd(D.days[idx]) + ' · Bitcoin ' + pf(D.btc[idx]);
     const S = SC, g = (t, v, sub) => '<div><h4>' + t + '</h4>' + gauge(v, false) + '<div class="ws-rt" style="color:' + band(v)[1] + '">' + band(v)[0] + '</div><small>' + sub + '</small></div>';
     let pos = '';
-    if(POS){ const rt = POS.sh < 40 ? 'Net long' : POS.sh > 60 ? 'Net short' : 'Balanced', col = POS.sh < 40 ? '#3fb47a' : POS.sh > 60 ? '#e0554d' : '#e3b23c';
+    const ph = (D.pos_hist || []).filter(x => x[0] <= D.days[idx]), pv = ph.length ? ph[ph.length - 1] : null, last = idx >= D.days.length - 2;   // replay: use the snapshot from that day, if we were recording then
+    if(!last && D.pos_hist && D.pos_hist.length){ if(pv){ const sh = pv[1], rt = sh < 40 ? 'Net long' : sh > 60 ? 'Net short' : 'Balanced', col = sh < 40 ? '#3fb47a' : sh > 60 ? '#e0554d' : '#e3b23c';
+        pos = '<div><h4>Whale Positioning</h4>' + gauge(sh, false, sh.toFixed(0) + '%') + '<div class="ws-rt" style="color:' + col + '">' + rt + '</div><small>' + sh.toFixed(0) + '% of tracked whale notional was short on ' + fd(pv[0]) + '</small></div>'; }
+      else pos = '<div><h4>Whale Positioning</h4>' + gauge(null, false) + '<div class="ws-rt" style="color:#8a8a95">No data</div><small>Recording started ' + fd(D.pos_hist[0][0]) + '. No free history exists before that.</small></div>'; }
+    else if(POS){ const rt = POS.sh < 40 ? 'Net long' : POS.sh > 60 ? 'Net short' : 'Balanced', col = POS.sh < 40 ? '#3fb47a' : POS.sh > 60 ? '#e0554d' : '#e3b23c';
       pos = '<div><h4>Whale Positioning</h4>' + gauge(POS.sh, false, POS.sh.toFixed(0) + '%') + '<div class="ws-rt" style="color:' + col + '">' + rt + '</div><small>Live: ' + POS.sh.toFixed(0) + '% of tracked whale notional is short (' + usd(POS.sht) + ' short, ' + usd(POS.lng) + ' long)</small></div>'; }
     $('wsGauges').innerHTML = g('Whale Transactions', val(S.whale, idx), D.onchain_ok ? usd(val(D.raw.tx_usd, idx)) + ' moved a day' : 'on-chain data unavailable')
       + g('Exchange Activity', val(S.exch, idx), usd(val(D.raw.exch_usd, idx)) + ' a day on Coinbase')

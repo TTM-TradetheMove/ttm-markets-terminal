@@ -122,6 +122,27 @@ def build(cb, vol_usd, ntx):
     }
 
 
+def pos_history():
+    """Whale Positioning has no free history, so keep our own: one snapshot a day (percent of tracked whale notional that is short),
+    appended every run and carried over from the previous whale_data.json. The replay uses it from the day we started recording."""
+    hist = []
+    try:
+        with open("whale_data.json") as f:
+            hist = json.load(f).get("pos_hist") or []
+    except Exception:
+        hist = []
+    try:
+        with open("mm_positions.json") as f:
+            j = json.load(f)
+        l = sum(float(w.get("longs") or 0) for w in j.get("wallets", [])); sh = sum(float(w.get("shorts") or 0) for w in j.get("wallets", []))
+        if l + sh > 0:
+            day = int(datetime.now(timezone.utc).replace(hour=0, minute=0, second=0, microsecond=0).timestamp() * 1000)
+            hist = [x for x in hist if x[0] != day] + [[day, round(sh / (l + sh) * 100, 1), round(l), round(sh)]]
+    except Exception as e:  # noqa
+        print("positioning snapshot skipped:", e)
+    return sorted(hist, key=lambda x: x[0])[-1500:]
+
+
 def main():
     cb = coinbase_daily(DAYS + WIN + 30)
     if len(cb) < 200:
@@ -134,6 +155,7 @@ def main():
     out["updated"] = datetime.now(timezone.utc).isoformat(timespec="seconds")
     out["sources"] = ["blockchain.com charts", "Coinbase Exchange BTC-USD daily candles"]
     out["onchain_ok"] = bool(vol_usd)
+    out["pos_hist"] = pos_history()
     with open("whale_data.json", "w") as f:
         json.dump(out, f, separators=(",", ":"))
     print("days", len(out["days"]), "overall now", out["overall"][-1], "onchain", out["onchain_ok"])
