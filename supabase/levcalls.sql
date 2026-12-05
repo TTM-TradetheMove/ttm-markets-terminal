@@ -25,6 +25,7 @@ create table if not exists public.ttm_lev_calls (
   entry_type text not null default 'limit' check (entry_type in ('limit','market'))   -- market = members enter at the live price when they copy
 );
 alter table public.ttm_lev_calls add column if not exists entry_type text not null default 'limit';
+alter table public.ttm_lev_calls add column if not exists announced boolean not null default false;   -- the new-call phone alert has gone out
 alter table public.ttm_lev_calls add column if not exists posted_by uuid default auth.uid();
 create index if not exists ttm_lev_calls_idx on public.ttm_lev_calls (published, status, created_at desc);
 

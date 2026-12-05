@@ -1,5 +1,5 @@
 import webpush from "npm:web-push@3.6.7";
-// TTM Lev Calls alerts: when the person who posted a Lev Call posts an update (TP1 hit and move the stop to entry, a note,
+// TTM Lev Calls alerts: a new Lev Call is announced once to everyone with access (admins, Team switch, Team badge), and when the person who posted a Lev Call posts an update (TP1 hit and move the stop to entry, a note,
 // stop hit, closed), everyone who copied that call gets a phone alert. Called by the Lev Calls page right after the update is saved.
 // Secrets: VAPID_PUBLIC / VAPID_PRIVATE (the same ones the other functions use; VAPID_SUBJECT is optional). Keep Verify JWT OFF.
 const URL_ = Deno.env.get("SUPABASE_URL")!, KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
@@ -30,6 +30,12 @@ async function pushTo(userIds: string[], title: string, body: string): Promise<n
     return n;
   } catch (e) { dbg.errors.push(String(e).slice(0, 80)); return 0; }
 }
+// everyone who may use Lev Calls (same people as Holds): admins, the Team switch, or the Team badge
+async function accessIds(): Promise<string[]> {
+  const a = await get("ttm_profiles?select=id&or=(is_admin.eq.true,team.eq.true)"), b = await get("ttm_profiles?select=id&badges=cs.%7Bteam%7D");
+  return [...new Set([...a, ...b].map((x: any) => String(x.id)))];
+}
+const px = (v: number) => v >= 1000 ? Math.round(v).toLocaleString("en-US") : v >= 100 ? v.toFixed(2) : v >= 1 ? v.toFixed(3) : v.toPrecision(4);
 const TITLE: Record<string, (s: string) => string> = {
   tp1: (s) => `🎯 ${s}: TP1 hit · move your stop to entry`, tp2: (s) => `🎯 ${s}: TP2 hit`, tp3: (s) => `🎯 ${s}: final target hit`,
   sl: (s) => `⚠ ${s}: stop hit`, closed: (s) => `✅ ${s}: call closed`, note: (s) => `📝 ${s}: update`,
@@ -39,6 +45,17 @@ Deno.serve(async (req) => {
   dbg.to = 0; dbg.subs = 0; dbg.sent = 0; dbg.vapid = true; dbg.errors = [];
   const me = await callerId(req); if (!me) return out({ok: false, error: "Sign in first."}, 401);
   let body: any = {}; try { body = await req.json(); } catch (_e) { /* no body */ }
+  if (body && body.action === "announce") {   // a new call: tell everyone with access, once
+    const c = (await get(`ttm_lev_calls?select=*&id=eq.${Number(body.call_id)}`))[0]; if (!c) return out({ok: false, error: "Call not found."});
+    const pr = (await get(`ttm_profiles?select=is_admin&id=eq.${me}`))[0];
+    if (!(pr && pr.is_admin) && String(c.posted_by) !== me) return out({ok: false, error: "Only the person who posted this call can announce it."}, 403);
+    if (c.announced) return out({ok: true, sent: 0, already: true});
+    const e0 = (c.entries || [])[0], tp1 = (c.tps || [])[0];
+    const txt = String(c.thesis || "").trim() || ((c.entry_type === "market" ? "Market " : "Limit ") + (c.side === "long" ? "buy" : "sell") + (e0 ? " " + px(Number(e0.p)) : "") + " · stop " + px(Number(c.sl)) + (tp1 ? " · TP1 " + px(Number(tp1.p)) : "") + " · up to " + c.max_lev + "×");
+    const ids = await accessIds(), sent = await pushTo(ids, `⚡ New Lev Call: ${c.sym} ${c.side}`, txt.slice(0, 180));
+    await rest(`ttm_lev_calls?id=eq.${c.id}`, {method: "PATCH", body: JSON.stringify({announced: true})});
+    return out({ok: true, people: ids.length, sent, dbg});
+  }
   const u = (await get(`ttm_lev_updates?select=*&id=eq.${Number(body.update_id)}`))[0]; if (!u) return out({ok: false, error: "Update not found."});
   const call = (await get(`ttm_lev_calls?select=*&id=eq.${u.call_id}`))[0]; if (!call) return out({ok: false, error: "Call not found."});
   const prof = (await get(`ttm_profiles?select=is_admin&id=eq.${me}`))[0];
