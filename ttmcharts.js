@@ -597,7 +597,7 @@ function syncCur(){ const b = $('tcCur'); if(!b) return; b.style.display = S && 
 const ltClose = () => { const e = $('tcLt'); if(e) e.remove(); window.ttmLtPrev = null; try{ window.dispatchEvent(new Event('resize')); paint(); }catch(e2){} };
 async function ltCall(pre){ if(!S || !S.sym) return; if($('tcLt')){ ltClose(); if(!pre || !pre.pts) return; } pre = pre && pre.pts ? pre : null;
   const ex = S.ex || '', sym = String(S.sym).toUpperCase(), last = S.data && S.data.length ? +S.data[S.data.length - 1].c : 0; let src = 'bybit', feed = sym, cls = 'Crypto';
-  if(ex === 'stocks_us' || ex === 'stocks_au'){ src = 'yahoo'; cls = 'Stocks'; feed = ex === 'stocks_au' && sym.indexOf('.') < 0 ? sym + '.AX' : sym; } else if(/^binance/.test(ex)) src = 'binance';
+  if(ex === 'stocks_us' || ex === 'stocks_au'){ src = 'yahoo'; cls = 'Stocks'; feed = ex === 'stocks_au' && sym.indexOf('.') < 0 ? sym + '.AX' : sym; } else { if(/^binance/.test(ex)) src = 'binance'; if(!/(USDT|USDC)$/.test(feed)) feed = feed + 'USDT'; }
   const tick = sym.replace(/(USDT|USDC|USD|PERP)$/, '').replace(/^1000+/, '') || sym, cur = (EX[ex] && EX[ex].aud) ? 'A$' : '$';
   let nm = ''; if(cls === 'Stocks'){ try{ const L = await stkList(), hit = (ex === 'stocks_au' ? L.au : L.us).find(x => String(x[0]).toUpperCase() === sym); if(hit && hit[1] && String(hit[1]).toUpperCase() !== sym) nm = String(hit[1]); }catch(e){} }
   const rd = v => v >= 100 ? +v.toFixed(2) : v >= 1 ? +v.toFixed(3) : +v.toPrecision(4), pf = v => v >= 100 ? v.toFixed(2) : v >= 1 ? v.toFixed(3) : v.toPrecision(4), money = v => cur + Math.round(v).toLocaleString('en-US');

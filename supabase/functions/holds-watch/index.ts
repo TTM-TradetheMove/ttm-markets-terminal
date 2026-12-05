@@ -39,6 +39,7 @@ async function accessIds(): Promise<string[]> {
 type Q = {px: number, wk: number | null, wkT: number | null, hist: number[][]};
 const fin = (hist: number[][], price: number): Q => { const i = hist.length - 2; return {px: price, wk: i >= 0 ? hist[i][1] : null, wkT: i >= 0 ? hist[i][0] : null, hist}; };
 async function quote(src: string, sym: string): Promise<Q> {
+  if (src !== "yahoo" && !/(USDT|USDC)$/i.test(sym)) sym = sym.toUpperCase() + "USDT";   // a crypto call saved as "BTC" is checked as BTCUSDT
   if (src === "yahoo") {
     const j = await gj(`https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(sym)}?interval=1wk&range=2y`);
     const r = j?.chart?.result?.[0]; if (!r) throw new Error("no data for " + sym);
