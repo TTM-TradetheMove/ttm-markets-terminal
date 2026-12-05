@@ -42,6 +42,7 @@ canvas.hcv{width:100%;height:230px;display:block;border-radius:12px;background:#
 select,input,textarea{color-scheme:dark}
 .nt{display:flex;gap:8px}.sk{border-radius:12px;background:linear-gradient(90deg,#17171a 25%,#232327 50%,#17171a 75%);background-size:200% 100%;animation:sh 1.2s infinite}@keyframes sh{to{background-position:-200% 0}}
 button:focus-visible,a:focus-visible{outline:2px solid var(--gold2);outline-offset:2px}
+.kv{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0 2px;padding:10px 0 2px;border-top:1px solid rgba(255,255,255,.07)}.kv small{display:block;font-size:10.5px;letter-spacing:.04em;text-transform:uppercase;color:#7d7d87;margin-bottom:2px}.kv b{display:block;font-size:13px}.kv em{font-style:normal;font-size:11px}.kv em.g{color:#3fd68a}.kv em.r{color:#ff6b61}.kv em.m{color:#8a8a94}
 </style></head>
 <body data-terminal="holds">
 <header><a class="back" href="../index.html">&larr; Terminal</a><div class="brand"><div class="logo">TTM</div><div><b>TTM Holds</b><small>Long-term calls &middot; months and years</small></div></div><button type="button" class="acct-btn" id="acctBtn">Sign in</button></header>
@@ -55,7 +56,7 @@ const A = (p, o) => window.ttmApi(p, o), app = $('app');
 const px = v => v == null || v === '' ? '' : (v = +v) >= 1000 ? v.toLocaleString(undefined, {maximumFractionDigits: 0}) : v >= 100 ? String(+v.toFixed(2)) : v >= 1 ? String(+v.toFixed(3)) : String(+v.toPrecision(4));
 let CUR = '$'; const curOf = h => h && /\.AX$/i.test(String(h.feed_sym || '')) ? 'A$' : '$';   // ASX stocks are priced in Australian dollars
 const usd = v => v == null || v === '' ? '' : CUR + px(v);
-const dt = t => t ? new Date(t).toLocaleDateString(undefined, {day: 'numeric', month: 'short', year: '2-digit'}) : '';
+const dt = t => t ? new Date(t).toLocaleDateString(undefined, {day: 'numeric', month: 'short', year: 'numeric'}) : '';
 const ago = t => { if(!t) return 'not yet'; const m = Math.round((Date.now() - new Date(t).getTime()) / 60000); return m < 2 ? 'just now' : m < 60 ? m + ' min ago' : m < 1440 ? Math.round(m / 60) + ' h ago' : Math.round(m / 1440) + ' d ago'; };
 const CLS = ['All', 'Crypto', 'Metals', 'Stocks', 'ETFs', 'Commodities'], STS = ['Accumulate', 'Hold', 'Trim', 'Exited'], ALERTS = ['Price enters the accumulate zone', 'Weekly close below invalidation', 'Target 1, 2 or 3 hit', 'Status changes or the levels are updated'];
 let FW = {}, NM = {}, OK = null, ADMIN = false, ME = null, R = [], U = {}, F = new Set(), FC = {}, cls = 'All', only = false, sel = null, edit = null, msg = '', push = '?', live = {}, err = '';
@@ -76,11 +77,16 @@ function ladder(h){
   if(p != null) s += '<span class="p" style="left:' + pos(p) + '%"></span>';
   return s + '</div>';
 }
+function keyLv(h, p){ const lo = +h.zone_lo, hi = +h.zone_hi, tg = [h.t1, h.t2, h.t3].map(Number).filter(x => x > 0); let zone = '', zc = 'm', tx = '', tc = 'm';
+  if(lo > 0 && hi > 0){ zone = usd(lo) + ' to ' + usd(hi); if(p != null){ if(p > hi){ zone += ''; zc = 'm'; var zn = ((p - hi) / hi * 100).toFixed(0) + '% above the zone'; } else if(p >= lo){ var zn = 'Price is in the zone'; zc = 'g'; } else { var zn = ((lo - p) / lo * 100).toFixed(0) + '% below the zone'; zc = 'r'; } } }
+  if(tg.length){ const nx = p != null ? (tg.find(x => x > p) || tg[tg.length - 1]) : tg[0]; tx = usd(nx); if(p != null && p > 0) { var tn = (nx >= p ? '+' : '') + ((nx - p) / p * 100).toFixed(0) + '% from here'; } }
+  if(!zone && !tx) return '';
+  return '<div class="kv">' + (zone ? '<div><small>Accumulate zone</small><b>' + zone + '</b><em class="' + zc + '">' + (zn || '') + '</em></div>' : '') + (tx ? '<div><small>Next target</small><b>' + tx + '</b><em class="m">' + (tn || '') + '</em></div>' : '') + '</div>'; }
 function card(h){ CUR = curOf(h);
   const p = mk(h), s = since(h), on = F.has(h.id);
   return '<div class="hc' + (sel === h.id ? ' sel' : '') + '"><div class="top"><div><span class="tk">' + esc(h.sym) + '</span><span class="cls">' + esc(h.asset_class) + '</span><div class="note">' + esc(h.name) + '</div></div><span class="st ' + h.status + '">' + h.status + '</span></div>'
     + '<div class="pr"><div><small>Price</small><b>' + (p != null ? usd(p) : '—') + '</b></div><div style="text-align:right"><small>Since call</small><b class="' + (s == null ? 'm' : s >= 0 ? 'g' : 'r') + '">' + (s == null ? '—' : (s >= 0 ? '+' : '') + s.toFixed(1) + '%') + '</b></div></div>'
-    + ladder(h) + '<div class="th">' + esc(h.thesis) + '</div>'
+    + ladder(h) + keyLv(h, p) + (h.thesis ? '<div class="th">' + esc(h.thesis) + '</div>' : '')
     + '<div class="meta"><span>Called ' + dt(h.called_at) + (+h.called_px > 0 ? ' at ' + usd(h.called_px) : '') + '</span>' + (h.horizon ? '<span>Horizon ' + esc(h.horizon) + '</span>' : '') + (h.review_on ? '<span>Review ' + dt(h.review_on) + '</span>' : '') + '</div>'
     + '<div class="bt"><button class="b2" data-open="' + h.id + '">Open details</button><button class="' + (on ? 'b3' : 'b1') + '" data-fol="' + h.id + '">' + (on ? 'Following' : 'Follow') + '</button></div></div>';
 }
@@ -97,7 +103,7 @@ function drawChart(h){
   lv.forEach(x => { if(x[0] === 'Zone') return; c.strokeStyle = x[2]; c.setLineDash([5, 4]); c.lineWidth = 1; c.beginPath(); c.moveTo(L, Y(x[1])); c.lineTo(L + pw, Y(x[1])); c.stroke(); c.setLineDash([]); c.fillStyle = x[2]; c.fillText(x[0] + ' ' + px(x[1]), L + pw + 6, Y(x[1]) + 3); });
   c.strokeStyle = '#e8b038'; c.lineWidth = 1.8; c.lineJoin = 'round'; c.beginPath(); hist.forEach((x, i) => { i ? c.lineTo(X(i), Y(x[1])) : c.moveTo(X(i), Y(x[1])); }); c.stroke();
   const lx = X(hist.length - 1), ly = Y(hist[hist.length - 1][1]); c.fillStyle = '#f2c14e'; c.beginPath(); c.arc(lx, ly, 4, 0, 7); c.fill(); c.textAlign = 'right'; c.font = '700 10px system-ui'; c.fillText('Now ' + px(hist[hist.length - 1][1]), lx - 7, Math.max(ly - 7, T + 10));
-  c.fillStyle = '#7d7d87'; c.textAlign = 'center'; [0, Math.floor(hist.length / 2), hist.length - 1].forEach(i => c.fillText(new Date(hist[i][0]).toLocaleDateString(undefined, {month: 'short', year: '2-digit'}), Math.min(Math.max(X(i), 24), L + pw - 14), H - 4));
+  c.fillStyle = '#7d7d87'; c.textAlign = 'center'; [0, Math.floor(hist.length / 2), hist.length - 1].forEach(i => c.fillText(new Date(hist[i][0]).toLocaleDateString(undefined, {month: 'short', year: 'numeric'}), Math.min(Math.max(X(i), 24), L + pw - 14), H - 4));
 }
 function detail(h){ CUR = curOf(h);
   if(!h) return '<div class="panel"><h3>Pick a call</h3><p class="note">Click “Open details” on a card to see the levels, the write-up and the update log.</p></div>';
