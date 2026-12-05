@@ -27,7 +27,7 @@ h1{font-size:26px;margin:0;letter-spacing:-.01em}.tag{font-size:11.5px;font-weig
 .disc{color:var(--mute);font-size:12px;border-top:1px solid var(--line);padding-top:12px}
 </style></head>
 <body data-terminal="levcalls">
-<header><a class="back" href="../index.html">&larr; Terminal</a><div class="brand"><div class="logo">TTM</div><div><b>TTM Lev Calls</b><small>Leveraged setups &middot; copy to your paper account</small></div></div></header>
+<header><a class="back" href="../index.html">&larr; Terminal</a><div class="brand"><div class="logo">TTM</div><div><b>TTM Lev Calls</b><small>Leveraged setups &middot; copy to your trade tracker</small></div></div></header>
 <main id="app"><div class="note">Loading…</div></main>
 <script src="../accounts.js"></script>
 <script src="../ttmwm.js"></script>
@@ -62,7 +62,7 @@ function card(c){ const lg = c.side === 'long', last = LIVE[c.feed_sym], cp = +c
     + '<div>' + (c.entries || []).map((e, i) => rw('Entry ' + (i + 1) + ' · ' + e.pct + '% of margin', '<b>' + px(e.p) + '</b>')).join('') + rw('Stop loss', '<b class="dn">' + px(c.sl) + '</b>') + (c.tps || []).map((t, i) => rw('Target ' + (i + 1) + ' · sell ' + t.pct + '%', '<b class="up">' + px(t.p) + '</b>')).join('')
     + rw('Live price', last ? px(last) + (mv != null ? ' <span class="' + (mv >= 0 ? 'up' : 'dn') + '">(' + (mv >= 0 ? '+' : '') + mv.toFixed(1) + '% since call)</span>' : '') : '—') + '</div>'
     + (c.result_note ? '<div class="note">' + esc(c.result_note) + '</div>' : '')
-    + '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">' + (open ? '<button class="btn" data-cp="' + c.id + '">Copy to my paper account</button>' : '') + (mine ? '<span class="note">You copied this ' + mine + (mine > 1 ? ' times' : ' time') + '</span>' : '')
+    + '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">' + (open ? '<button class="btn" data-cp="' + c.id + '">Copy to my trade tracker</button>' : '') + (mine ? '<span class="note">You copied this ' + mine + (mine > 1 ? ' times' : ' time') + '</span>' : '')
     + (ADMIN || c.posted_by === ME ? '<span style="flex:1"></span>' + (open ? '<button class="btn o s" data-close="' + c.id + '">Mark closed</button><button class="btn o s" data-cancel="' + c.id + '">Cancel</button>' : '') + '<button class="btn o s" data-del="' + c.id + '">Delete</button>' : '') + '</div></div>'; }
 
 function paint(){
@@ -70,7 +70,7 @@ function paint(){
   if(!ME){ app.innerHTML = '<div class="warn">Sign in to see Lev Calls.</div>'; return; }
   if(!OK){ app.innerHTML = '<div class="warn">' + esc(msg || 'Lev Calls are open to the TTM team while they are tested.') + '</div>'; return; }
   const open = R.filter(c => c.status === 'open'), done = R.filter(c => c.status !== 'open');
-  app.innerHTML = '<div><div class="tag">TTM LEV CALLS</div><h1>Leveraged setups</h1><div class="note" style="max-width:700px;margin-top:4px">Long or short setups with the entries, stop and targets. Press <b>Copy to my paper account</b>, type the margin you want to put in, and the size, liquidation price and a safe stop are worked out for you. Each copy is an isolated trade, so the most you can lose on it is the margin you enter. Simulated money only.</div></div>'
+  app.innerHTML = '<div><div class="tag">TTM LEV CALLS</div><h1>Leveraged setups</h1><div class="note" style="max-width:700px;margin-top:4px">Long or short setups with the entries, stop and targets. Press <b>Copy to my trade tracker</b>, type the margin you want to put in, and the size, liquidation price and a safe stop are worked out for you. Each copy is an isolated trade, so the most you can lose on it is the margin you enter. Simulated money only.</div></div>'
     + (msg ? '<div class="warn">' + esc(msg) + '</div>' : '')
     + (open.length ? '<div class="grid">' + open.map(card).join('') + '</div>' : '<div class="note">No open Lev Calls right now.' + (ADMIN || TEAM ? ' Open a crypto perp chart in LENS and press ⚡ Lev Call.' : '') + '</div>')
     + (done.length ? '<h3 style="margin:8px 0 0">Past calls</h3><div class="grid">' + done.map(card).join('') + '</div>' : '')
@@ -79,27 +79,44 @@ function paint(){
 
 async function prices(){ try{ const j = await (await fetch('https://api.bybit.com/v5/market/tickers?category=linear')).json(); (j.result && j.result.list || []).forEach(x => { LIVE[x.symbol] = +x.lastPrice; }); }catch(e){} }
 
-/* ---- copy dialog ---- */
-function dlg(){ const c = CP.call, a = ACC.find(x => x.id === CP.acc), ov = $('ov') || (() => { const d = document.createElement('div'); d.id = 'ov'; d.className = 'ov'; document.body.appendChild(d); return d; })();
-  if(!a){ ov.innerHTML = '<div class="md"><h2>Copy ' + esc(c.sym) + ' ' + c.side + '</h2><p class="note">You need a paper account to copy into.</p><div class="sm"><label>Account name<input id="nm" value="My paper account"></label><label>Start balance ($)<input id="bal" type="number" value="10000"></label><button class="btn" id="mk">Create paper account</button><button class="btn o" id="cx">Cancel</button></div><div id="mm">' + (CP.err ? '<div class="er">' + esc(CP.err) + '</div>' : '') + '</div></div>'; return; }
-  const cap = Math.max(1, Math.min(+a.max_leverage || 20, +c.max_lev || 20)), safeAll = safeLevFor(maxDistOf(c));
-  if(CP.lev == null) CP.lev = Math.min(cap, safeAll);
-  CP.lev = Math.max(1, Math.min(+a.max_leverage || 20, +CP.lev || 1)); const M = +CP.margin || 0, p = plan(c, M, CP.lev, a), free = CP.free;
-  const pr = p.rows, risk = p.tot.risk, gainAll = pr.reduce((s, r) => s + r.gain, 0);
-  ov.innerHTML = '<div class="md"><h2>Copy ' + esc(c.sym) + ' ' + (c.side === 'long' ? '▲ long' : '▼ short') + ' · isolated margin</h2><div class="note">Into <b>' + esc(a.name) + '</b>. Free balance <b>' + usd(free) + '</b>.</div>'
-    + (ACC.length > 1 ? '<div class="sm"><label>Paper account<select id="acc">' + ACC.map(x => '<option value="' + x.id + '"' + (x.id === a.id ? ' selected' : '') + '>' + esc(x.name) + '</option>').join('') + '</select></label></div>' : '')
-    + '<div class="sm"><label>Margin to put in ($)<input id="mg" type="number" min="1" step="any" value="' + (CP.margin || '') + '" style="width:150px" placeholder="e.g. 500"></label><label style="flex:1;min-width:200px">Leverage: <b style="color:var(--gold2)" id="lvv">' + CP.lev + '×</b><input id="lv" type="range" min="1" max="' + Math.min(+a.max_leverage || 20, 125) + '" step="1" value="' + Math.round(CP.lev) + '"></label></div>'
+/* ---- copy dialog: into the trade tracker (Leverage / futures portfolio) by default, or into a paper account ---- */
+const SK = 'ttm_rr_saved_v1', BK = 'ttm_rr_bals_v1';
+const lsGet = (k, d) => { try{ const v = JSON.parse(localStorage.getItem(k) || 'null'); return v == null ? d : v; }catch(e){ return d; } };
+const trkBal = () => parseFloat((lsGet(BK, {}) || {}).lev) || 0;
+const trkUsed = () => (lsGet(SK, []) || []).filter(x => x && x.status === 'open' && x.snap && (x.snap.acc || 'lev') === 'lev').reduce((t, x) => t + (+x.snap.margin || 0), 0);
+const asTracker = c => { const E = c.entries || [], avg = E.reduce((t, e) => t + e.p * e.pct, 0) / (E.reduce((t, e) => t + (+e.pct || 0), 0) || 100); return Object.assign({}, c, {entries: [{p: avg, pct: 100}]}); };
+function dlg(){ const c = CP.call, tr = CP.tgt === 'tracker', a = ACC.find(x => x.id === CP.acc), ov = $('ov') || (() => { const d = document.createElement('div'); d.id = 'ov'; d.className = 'ov'; document.body.appendChild(d); return d; })();
+  const pick = '<div class="sm"><label>Copy into<select id="tg"><option value="tracker"' + (tr ? ' selected' : '') + '>My trade tracker (Leverage / futures)</option><option value="paper"' + (!tr ? ' selected' : '') + '>A paper account</option></select></label></div>';
+  if(!tr && !a){ ov.innerHTML = '<div class="md"><h2>Copy ' + esc(c.sym) + ' ' + c.side + '</h2>' + pick + '<p class="note">You need a paper account to copy into.</p><div class="sm"><label>Account name<input id="nm" value="My paper account"></label><label>Start balance ($)<input id="bal" type="number" value="10000"></label><button class="btn" id="mk">Create paper account</button><button class="btn o" id="cx">Cancel</button></div><div id="mm">' + (CP.err ? '<div class="er">' + esc(CP.err) + '</div>' : '') + '</div></div>'; return; }
+  const maxLev = tr ? 125 : Math.min(+a.max_leverage || 20, 125), cs = tr ? asTracker(c) : c, safeAll = safeLevFor(maxDistOf(cs));
+  if(CP.lev == null) CP.lev = Math.min(maxLev, +c.max_lev || 10, safeAll);
+  CP.lev = Math.max(1, Math.min(maxLev, +CP.lev || 1)); const M = +CP.margin || 0, p = plan(cs, M, CP.lev, a), free = tr ? trkBal() - trkUsed() : CP.free;
+  const pr = p.rows, risk = p.tot.risk, gainAll = pr.reduce((s, r) => s + r.gain, 0), noBal = tr && !(trkBal() > 0);
+  ov.innerHTML = '<div class="md"><h2>Copy ' + esc(c.sym) + ' ' + (c.side === 'long' ? '▲ long' : '▼ short') + ' · isolated margin</h2>' + pick
+    + (tr ? (noBal ? '<div class="sm"><label>Your Leverage / futures balance ($)<input id="lb" type="number" min="1" step="any" placeholder="e.g. 5000" style="width:170px"></label><button class="btn o s" id="lbs">Save balance</button></div><div class="note">Saved in your trade tracker so it also shows in LENS.</div>' : '<div class="note">Into your <b>trade tracker · Leverage / futures</b>. Balance <b>' + usd(trkBal()) + '</b>, free <b>' + usd(free) + '</b>.</div>')
+      : '<div class="note">Into <b>' + esc(a.name) + '</b>. Free balance <b>' + usd(free) + '</b>.</div>' + (ACC.length > 1 ? '<div class="sm"><label>Paper account<select id="acc">' + ACC.map(x => '<option value="' + x.id + '"' + (x.id === a.id ? ' selected' : '') + '>' + esc(x.name) + '</option>').join('') + '</select></label></div>' : ''))
+    + '<div class="sm"><label>Margin to put in ($)<input id="mg" type="number" min="1" step="any" value="' + (CP.margin || '') + '" style="width:150px" placeholder="e.g. 500"></label><label style="flex:1;min-width:200px">Leverage: <b style="color:var(--gold2)" id="lvv">' + CP.lev + '×</b><input id="lv" type="range" min="1" max="' + Math.min(maxLev, 50) + '" step="1" value="' + Math.round(CP.lev) + '"></label></div>'
     + '<div class="note">TTM suggests up to ' + c.max_lev + '×. The highest leverage that keeps the call\'s own stop clear of liquidation is <b>' + safeAll + '×</b>.' + (CP.lev > safeAll ? ' <span class="dn">You are above that, so the stop below is pulled in closer to keep you away from liquidation.</span>' : '') + '</div>'
     + (M > 0 ? '<table><thead><tr><th>Entry</th><th>Margin</th><th>Size</th><th>Liq.</th><th>Stop</th><th>Target</th></tr></thead><tbody>' + pr.map(r => '<tr><td>' + px(r.entry) + (r.mkt ? ' <small class="note">now</small>' : '') + '</td><td>' + usd(r.m) + '</td><td>' + (+r.qty.toPrecision(4)) + '</td><td>' + (r.liq ? px(r.liq) : 'none') + '</td><td class="' + (r.adj ? 'dn' : '') + '">' + px(r.sl) + (r.adj ? ' ◂ adjusted' : '') + '</td><td class="up">' + px(r.tp) + ' <small class="note">' + r.tp_pct + '%</small></td></tr>').join('') + '</tbody></table>'
-      + '<div class="sm" style="gap:22px"><div><div class="note">Loss if every stop hits</div><b class="dn">' + usd(-risk) + '</b> <span class="note">(' + (M > 0 ? (risk / M * 100).toFixed(0) : 0) + '% of margin)</span></div><div><div class="note">Gain if every target hits</div><b class="up">+' + usd(gainAll) + '</b></div><div><div class="note">Most you can lose</div><b>' + usd(-M) + '</b></div></div>' : '<p class="note">Type the margin to see the numbers.</p>')
+      + '<div class="sm" style="gap:22px"><div><div class="note">Loss if the stop hits</div><b class="dn">' + usd(-risk) + '</b> <span class="note">(' + (M > 0 ? (risk / M * 100).toFixed(0) : 0) + '% of margin)</span></div><div><div class="note">Gain if every target hits</div><b class="up">+' + usd(gainAll) + '</b></div><div><div class="note">Most you can lose</div><b>' + usd(-M) + '</b></div></div>' : '<p class="note">Type the margin to see the numbers.</p>')
     + (CP.err ? '<div class="er">' + esc(CP.err) + '</div>' : '') + (CP.done ? '<div class="ok">' + esc(CP.done) + '</div>' : '')
-    + '<div class="sm"><button class="btn" id="go"' + (CP.done || !(M > 0) ? ' disabled' : '') + '>' + (MINE[c.id] && !CP.done ? 'Copy again' : 'Place ' + pr.length + ' paper order' + (pr.length === 1 ? '' : 's')) + '</button><button class="btn o" id="cx">' + (CP.done ? 'Close' : 'Cancel') + '</button></div>'
-    + '<div class="note" style="font-size:11.5px">Entries that are already at or past the live price open now at the live price; the rest wait as limit orders. Nothing here touches a real exchange.</div></div>'; }
-async function openCopy(id){ const c = R.find(x => x.id === id); if(!c) return; await prices(); await loadAcc(); CP = {call: c, acc: (ACC[0] || {}).id, margin: '', lev: null, err: '', done: '', free: 0}; await freeOf(); dlg(); }
+    + '<div class="sm"><button class="btn" id="go"' + (CP.done || !(M > 0) || noBal ? ' disabled' : '') + '>' + (MINE[c.id] && !CP.done ? 'Copy again' : tr ? 'Add to my trade tracker' : 'Place ' + pr.length + ' paper order' + (pr.length === 1 ? '' : 's')) + '</button><button class="btn o" id="cx">' + (CP.done ? 'Close' : 'Cancel') + '</button></div>'
+    + '<div class="note" style="font-size:11.5px">' + (tr ? 'This logs the trade in your own tracker (the same one in LENS under Portfolio). Nothing is sent to an exchange.' : 'Entries already at or past the live price open now at the live price; the rest wait as limit orders. Nothing here touches a real exchange.') + '</div></div>'; }
+async function openCopy(id){ const c = R.find(x => x.id === id); if(!c) return; await prices(); await loadAcc(); CP = {call: c, tgt: 'tracker', acc: (ACC[0] || {}).id, margin: '', lev: null, err: '', done: '', free: 0}; await freeOf(); dlg(); }
 async function loadAcc(){ const r = await A('/rest/v1/ttm_paper_accounts?user_id=eq.' + ME + '&comp_id=is.null&select=*&order=created_at.asc'); ACC = r.ok ? r.json : []; }
 async function freeOf(){ const a = ACC.find(x => x.id === CP.acc); if(!a){ CP.free = 0; return; } const r = await A('/rest/v1/ttm_paper_trades?account_id=eq.' + a.id + '&status=in.(open,pending)&select=margin'); CP.used = r.ok ? r.json.reduce((s, t) => s + (+t.margin || 0), 0) : 0; CP.nOpen = r.ok ? r.json.length : 0; CP.free = a.balance - CP.used; }
-async function place(){ const c = CP.call, a = ACC.find(x => x.id === CP.acc), M = +CP.margin || 0; CP.err = '';
-  if(!(M > 0)) { CP.err = 'Enter the margin first.'; return dlg(); } if(M > CP.free + 1e-9){ CP.err = 'Not enough free balance. You need ' + usd(M) + ' and have ' + usd(CP.free) + '.'; return dlg(); }
+async function place(){ const c = CP.call, M = +CP.margin || 0; CP.err = '';
+  if(!(M > 0)){ CP.err = 'Enter the margin first.'; return dlg(); }
+  if(CP.tgt === 'tracker'){ const free = trkBal() - trkUsed(); if(M > free + 1e-9){ CP.err = 'Not enough free balance. You need ' + usd(M) + ' and have ' + usd(free) + '.'; return dlg(); }
+    await prices(); const p = plan(asTracker(c), M, CP.lev, null), r0 = p.rows[0]; if(!r0){ CP.err = 'Nothing to add.'; return dlg(); }
+    const lg = c.side === 'long', AS = String(c.feed_sym).replace(/USDT$/, '').replace(/^1000+/, '') || c.sym, L = lsGet(SK, []) || [], last = LIVE[c.feed_sym] || r0.entry;
+    if(L.find(x => x && x.status === 'open' && x.snap && x.snap.asset === AS && (x.snap.acc || 'lev') === 'lev' && !!x.snap.long === lg) && !CP.dupOk){ CP.dupOk = true; CP.err = 'You already have an open ' + AS + ' ' + c.side + ' in your tracker. Press the button again to add this one as well.'; return dlg(); }
+    const E0 = r0.entry, lev = CP.lev, units = M * lev / E0, now = Date.now(), pend = !r0.mkt;
+    const item = {id: now.toString(36) + Math.random().toString(36).slice(2, 7), venue: 'other', name: AS + ' ' + lev + '× ' + c.side + ' (Lev Call)', t: now, opened: now, s: {asset: AS, acc: 'lev', ex: 'bybit_perp', mkt: 'fut', dir: c.side}, status: 'open', fill: pend ? 'pending' : 'filled', snap: {asset: AS, acc: 'lev', tf: 'h1', long: lg, mkt: 'fut', lev, E: E0, SL: r0.sl, units, notional: M * lev, margin: M, riskUsd: Math.abs(E0 - r0.sl) * units, fee: 0.0006, tps: (c.tps || []).map(t => ({P: +t.p, share: +t.pct})), mm: 'iso', usedUnreal: 0, noSL: false, psl: null}}; if(pend) item.side = last > E0 ? 1 : -1;
+    try{ L.unshift(item); localStorage.setItem(SK, JSON.stringify(L.slice(0, 500))); if(window.ttmSync && window.ttmSync.dirty) window.ttmSync.dirty(); }catch(e){ CP.err = 'Could not save (storage full).'; return dlg(); }
+    await A('/rest/v1/ttm_lev_copies', {method: 'POST', headers: {Prefer: 'return=minimal'}, body: JSON.stringify({call_id: c.id, user_id: ME, account_id: null, margin: M, lev, sl_adjusted: p.tot.adj})}); MINE[c.id] = (MINE[c.id] || 0) + 1;
+    CP.done = (pend ? 'Added to your trade tracker, waiting at ' + px(E0) : 'Added to your trade tracker') + (p.tot.adj ? ' (stop pulled in to keep clear of liquidation)' : '') + '. Find it in LENS under Portfolio.'; paint(); dlg(); return; }
+  const a = ACC.find(x => x.id === CP.acc); if(M > CP.free + 1e-9){ CP.err = 'Not enough free balance. You need ' + usd(M) + ' and have ' + usd(CP.free) + '.'; return dlg(); }
   await prices(); const p = plan(c, M, CP.lev, a), pr = p.rows; if(a.max_open && CP.nOpen + pr.length > a.max_open){ CP.err = 'That would go over this account\'s max open trades (' + a.max_open + ').'; return dlg(); }
   const lg = c.side === 'long', sym = String(c.feed_sym).replace(/USDT$/, ''), body = pr.map(r => ({account_id: a.id, user_id: ME, sym, mkt: 'perp', side: c.side, lev: CP.lev, margin: r.m, qty: r.qty, entry: r.entry, sl: r.sl, tp: r.tp, status: r.mkt ? 'open' : 'pending', reason: r.mkt ? null : 'limit'}));
   const b = $('go'); if(b){ b.disabled = true; b.textContent = 'Placing…'; }
@@ -111,6 +128,7 @@ document.addEventListener('click', async e => { const t = e.target;
   if(t.dataset && t.dataset.cp){ openCopy(+t.dataset.cp); return; }
   if(t.id === 'cx'){ CP = null; const o = $('ov'); if(o) o.remove(); return; }
   if(t.id === 'go'){ place(); return; }
+  if(t.id === 'lbs'){ const v = parseFloat($('lb').value); if(!(v > 0)){ CP.err = 'Enter your balance.'; return dlg(); } const B = lsGet(BK, {}) || {}; B.lev = v; try{ localStorage.setItem(BK, JSON.stringify(B)); if(window.ttmSync && window.ttmSync.dirty) window.ttmSync.dirty(); }catch(x){} CP.err = ''; dlg(); return; }
   if(t.id === 'mk'){ const nm = ($('nm').value || '').trim() || 'My paper account', bal = Math.max(100, +$('bal').value || 10000), w = window.ttmWho(); const r = await A('/rest/v1/ttm_paper_accounts', {method: 'POST', headers: {Prefer: 'return=representation'}, body: JSON.stringify({user_id: ME, name: nm, handle: w.handle || '', start_balance: bal, balance: bal, equity: bal, max_leverage: 20, fee_pct: 0.06, max_open: 0, markets: 'both'})});
     if(!r.ok || !r.json || !r.json[0]){ CP.err = 'Could not create the account. Run supabase/paper_trading.sql first.'; return dlg(); } await loadAcc(); CP.acc = r.json[0].id; await freeOf(); CP.err = ''; dlg(); return; }
   const id = t.dataset && (t.dataset.close || t.dataset.cancel || t.dataset.del); if(id){ const n = +id;
@@ -118,7 +136,7 @@ document.addEventListener('click', async e => { const t = e.target;
     else await A('/rest/v1/ttm_lev_calls?id=eq.' + n, {method: 'PATCH', body: JSON.stringify({status: t.dataset.close ? 'closed' : 'cancelled', closed_at: new Date().toISOString()})}); await load(); } });
 document.addEventListener('input', async e => { const t = e.target; if(!CP) return; if(t.id === 'mg'){ CP.margin = t.value; const pos = t.selectionStart; dlg(); const n = $('mg'); if(n){ n.focus(); try{ n.setSelectionRange(pos, pos); }catch(x){} } }
   else if(t.id === 'lv'){ const v = $('lvv'); if(v) v.textContent = t.value + '×'; } });
-document.addEventListener('change', async e => { if(e.target.id === 'lv' && CP){ CP.lev = +e.target.value; dlg(); return; } if(e.target.id === 'acc' && CP){ CP.acc = e.target.value; CP.lev = null; await freeOf(); dlg(); } });
+document.addEventListener('change', async e => { if(e.target.id === 'tg' && CP){ CP.tgt = e.target.value; CP.lev = null; CP.err = ''; dlg(); return; } if(e.target.id === 'lv' && CP){ CP.lev = +e.target.value; dlg(); return; } if(e.target.id === 'acc' && CP){ CP.acc = e.target.value; CP.lev = null; await freeOf(); dlg(); } });
 
 async function load(){
   const w = window.ttmWho ? window.ttmWho() : {}; if(!w.user){ OK = w.ready ? false : null; ME = null; paint(); return; } ME = w.id; ADMIN = !!w.admin;
