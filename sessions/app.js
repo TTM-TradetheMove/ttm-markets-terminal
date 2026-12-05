@@ -127,7 +127,7 @@ function paint(){
   if(OK === null){ app.innerHTML = '<div class="sk" style="height:120px"></div><div class="sk" style="height:300px"></div>'; return; }
   const w = window.ttmWho ? window.ttmWho() : {};
   if(!w.user){ app.innerHTML = '<div class="panel"><h2>TTM Sessions</h2><p class="note">Sign in to book a Zoom session.</p><div class="bt"><button class="b1" id="signIn">Sign in</button></div></div>'; return; }
-  if(!OK){ app.innerHTML = '<div class="panel"><h2>TTM Sessions</h2><p class="note">' + (err ? esc(err) : 'TTM Sessions is coming soon to Pro members.') + '</p></div>'; return; }
+  if(!OK){ app.innerHTML = '<div class="panel"><h2>TTM Sessions</h2><p class="note">' + (err ? esc(err) : 'TTM Sessions is not open to your plan yet.') + '</p></div>'; return; }
   const pend = REQ.filter(r => r.status === 'pending' && new Date(r.end_at) > Date.now()).length;
   const tabs = [['book', 'Book 1:1'], ['events', 'Group & events'], ['mine', 'My sessions']].concat(ADMIN ? [['reqs', 'Requests' + (pend ? ' (' + pend + ')' : '')], ['avail', 'Availability'], ['newev', 'New session']] : []); if(!tabs.some(t => t[0] === tab)) tab = 'book';
   const body = tab === 'book' ? bookHtml() : tab === 'events' ? eventsHtml() : tab === 'mine' ? mineHtml() : tab === 'reqs' ? reqsHtml() : tab === 'avail' ? availHtml() : newEvHtml();

@@ -26,7 +26,7 @@ const isAdmin = async (id: string | null) => { if (!id) return false; const p = 
 const engineCall = (req: Request) => { const s = Deno.env.get("ENGINE_KEY"); return !!s && req.headers.get("x-engine-key") === s; };
 const adminIds = async (): Promise<string[]> => (await get("ttm_profiles?select=id&is_admin=eq.true")).map((x: any) => String(x.id));
 async function accessIds(): Promise<string[]> {   // everyone who may open Sessions right now: admins/Team, plus the plan(s) ticked in the Admin access list
-  const set = (await get("ttm_settings?select=value&key=eq.access"))[0], a: string[] = (set && set.value && set.value["c:sessions"]) || ["soon"];
+  const set = (await get("ttm_settings?select=value&key=eq.access"))[0], a: string[] = (set && set.value && set.value["c:sessions"]) || ["free"];
   const staff = [...(await get("ttm_profiles?select=id&or=(is_admin.eq.true,team.eq.true)")), ...(await get("ttm_profiles?select=id&badges=cs.%7Bteam%7D"))];
   let plans: string[] = []; if (!a.includes("soon")) { const rk = a.includes("free") ? 0 : a.includes("premium") ? 1 : 2; plans = rk === 0 ? ["free", "premium", "pro", "crypto", "tradfi"] : rk === 1 ? ["premium", "pro", "crypto", "tradfi"] : ["pro"]; }
   const m = plans.length ? await get(`ttm_profiles?select=id,plan_until,plan&plan=in.(${plans.join(",")})`) : [];

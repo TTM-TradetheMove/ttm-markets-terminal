@@ -1,16 +1,16 @@
 -- TTM Sessions: Zoom bookings. Members request 1:1 sessions from the free times you set; you accept or decline;
--- group and special-event sessions are published by you and members join. Pro members only (controlled by the Admin access list, key c:sessions).
+-- group and special-event sessions are published by you and members join. Open to every signed-in member by default (controlled by the Admin access list, key c:sessions).
 -- Run once in the Supabase SQL editor. Safe to run again. Then deploy the `sessions` function (supabase/functions/sessions/index.ts).
 
 -- who may use Sessions: admins and the Team switch/badge always; everyone else follows the Admin access list for c:sessions
--- (Coming soon = admin only until you tick a plan; tick Pro to open it to Pro members). An expired plan counts as Free.
+-- (default Free = every signed-in member; tick Premium/Pro to limit it, or Coming soon for admin only). An expired plan counts as Free.
 create or replace function public.ttm_sess_ok() returns boolean language sql stable security definer set search_path = public as $$
   with me as (
     select is_admin, coalesce(team, false) as team, coalesce(badges, '{}') as badges,
            case when plan_until is not null and plan_until < now() and coalesce(plan, 'free') <> 'free' then 0
                 when plan = 'pro' then 2 when plan in ('premium', 'crypto', 'tradfi') then 1 else 0 end as r
     from public.ttm_profiles where id = auth.uid()),
-  acc as (select coalesce((select value from public.ttm_settings where key = 'access') -> 'c:sessions', '["soon"]'::jsonb) as a),
+  acc as (select coalesce((select value from public.ttm_settings where key = 'access') -> 'c:sessions', '["free"]'::jsonb) as a),
   need as (select coalesce((select min(case x when 'free' then 0 when 'premium' then 1 when 'pro' then 2 end) from acc, jsonb_array_elements_text(acc.a) x where x in ('free', 'premium', 'pro')), 2) as n)
   select coalesce((select me.is_admin or me.team or 'team' = any(me.badges)
                           or (not (acc.a ? 'soon') and me.r >= need.n) from me, acc, need), false)
@@ -192,3 +192,6 @@ end $do$;
 -- select cron.schedule('ttm-sessions-tick', '*/5 * * * *', $$
 --   select net.http_post(url := 'https://zqolxnufjsseylzgfztz.supabase.co/functions/v1/sessions',
 --     headers := '{"Content-Type":"application/json","x-engine-key":"PASTE_ENGINE_KEY"}'::jsonb, body := '{"action":"tick"}'::jsonb) $$);
+
+-- open Sessions to everyone now (overrides any earlier Coming soon / Pro setting in the Admin access list)
+update public.ttm_settings set value = jsonb_set(coalesce(value, '{}'::jsonb), '{c:sessions}', '["free"]'::jsonb, true) where key = 'access';
