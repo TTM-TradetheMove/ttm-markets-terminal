@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow">
+<link rel="preconnect" href="https://zqolxnufjsseylzgfztz.supabase.co" crossorigin><link rel="icon" type="image/png" href="../favicon.png"><title>TTM Sessions</title>
+<style>
+
+:root{--bg:#0b0b0c;--card:#121214;--card2:#18181b;--line:#2a2a2e;--text:#e8e6e1;--mute:#9a968c;--gold:#dba118;--gold2:#f2c14e;--g:#3fb47a;--r:#e0554d}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(1100px 480px at 75% -12%,rgba(219,161,24,.11) 0,transparent 62%),var(--bg);color:var(--text);font:14.5px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;min-height:100vh}
+header{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:12px max(16px,env(safe-area-inset-left,0px));border-bottom:1px solid var(--line);background:rgba(11,11,12,.78);backdrop-filter:blur(10px);position:sticky;top:0;z-index:20}
+header a.back{color:var(--text);text-decoration:none;border:1px solid var(--line);border-radius:999px;padding:6px 12px;font-size:13px}
+.brand{display:flex;align-items:center;gap:10px;flex:1;min-width:190px}.logo{width:36px;height:30px;border-radius:9px;background:linear-gradient(135deg,var(--gold),#b97a0c);display:grid;place-items:center;color:#16120a;font-weight:900;font-size:12px}
+.brand b{font-size:15px;letter-spacing:.02em}.brand small{display:block;color:var(--mute);font-size:11.5px;margin-top:-2px}
+.acct-btn{background:transparent;border:1px solid var(--gold);color:var(--gold2);padding:7px 12px;border-radius:999px;font:inherit;font-size:12.5px;font-weight:700;cursor:pointer;max-width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.eye-btn{background:transparent;border:1px solid var(--line);color:var(--mute);width:34px;height:34px;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;padding:0}
+main{max-width:1280px;margin:0 auto;padding:18px max(16px,env(safe-area-inset-left,0px)) 70px;display:flex;flex-direction:column;gap:16px}
+h1{font-size:26px;margin:0;letter-spacing:-.01em}.tag{font-size:11.5px;font-weight:800;letter-spacing:.12em;color:var(--gold2)}
+.note{color:var(--mute);font-size:13px}.g{color:var(--g)}.r{color:var(--r)}.m{color:var(--mute)}
+.kp{display:flex;gap:10px;flex-wrap:wrap}.kp div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:9px 16px;display:flex;flex-direction:column}.kp small{font-size:11px;color:var(--mute)}.kp b{font-size:19px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.chips button,.btn2{background:var(--card);color:#d6d6dc;border:1px solid #33333b;border-radius:999px;padding:8px 15px;font:inherit;font-size:13px;font-weight:600;cursor:pointer;min-height:40px}
+.chips button.on{background:var(--gold2);color:#17120a;border-color:var(--gold2)}
+.cols{display:flex;flex-wrap:wrap;gap:20px;align-items:flex-start}.list{flex:999 1 620px;min-width:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(285px,1fr));gap:14px}
+.det{flex:1 1 400px;min-width:0;max-width:540px}
+.hc{background:linear-gradient(180deg,var(--card2),var(--card));border:1px solid var(--line);border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:12px;min-width:0}.hc.sel{border-color:var(--gold2)}
+.hc .top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}.hc .tk{font-size:20px;font-weight:800;letter-spacing:-.01em}.cls{font-size:11px;font-weight:600;color:#c9c9d0;background:#1c1c21;border-radius:6px;padding:2px 8px;margin-left:8px;vertical-align:middle}
+.st{font-size:12px;font-weight:700;border-radius:999px;padding:4px 12px;white-space:nowrap}.st.Accumulate{background:#12301f;color:#3fd68a}.st.Hold{background:#2a2412;color:#e8b038}.st.Trim{background:#33191a;color:#ff7a70}.st.Exited{background:#1f1f24;color:#a3a3ae}
+.pr{display:flex;justify-content:space-between;align-items:flex-end}.pr small{display:block;font-size:11px;color:var(--mute)}.pr b{font-size:18px}
+.lad{position:relative;height:26px;border-radius:8px;background:#17171b;border:1px solid #2a2a2e}.lad i{position:absolute;top:0;bottom:0;width:2px;font-style:normal}.lad .z{position:absolute;top:0;bottom:0;background:rgba(63,180,122,.22);border-radius:4px}.lad .p{position:absolute;top:50%;width:11px;height:11px;border-radius:50%;background:var(--gold2);border:2px solid #0b0b0d;transform:translate(-50%,-50%)}
+.th{font-size:13px;line-height:1.5;color:#c9c9d0;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.meta{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12px;color:var(--mute)}
+.bt{display:flex;gap:8px}.bt button,.bt a{flex:1;text-align:center;text-decoration:none;font:inherit;font-size:13px;font-weight:700;border-radius:10px;padding:10px 12px;min-height:44px;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.b1{background:linear-gradient(180deg,var(--gold2),var(--gold));color:#17120a;border:0}.b2{background:#1c1c21;color:var(--text);border:1px solid #33333b}.b3{background:#12301f;color:#3fd68a;border:1px solid #1f5a3a}
+.panel{background:linear-gradient(180deg,var(--card2),var(--card));border:1px solid var(--line);border-radius:16px;padding:18px;display:flex;flex-direction:column;gap:16px}
+.panel h3{margin:0 0 6px;font-size:13px}.panel h2{margin:0;font-size:24px;letter-spacing:-.01em}
+.row{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-top:1px solid var(--line);font-size:13px}.row span:first-child{color:#a3a3ae}
+.al{display:flex;align-items:center;justify-content:space-between;gap:10px;background:#17171b;border-radius:10px;padding:9px 12px;font-size:13px;margin-bottom:6px}
+.pill{font-size:11px;font-weight:700;border-radius:999px;padding:3px 10px}.pill.on{background:#12301f;color:#3fd68a}.pill.off{background:#1f1f24;color:#a3a3ae}
+.lg{display:flex;gap:12px;padding:9px 0;border-top:1px solid var(--line);font-size:13px}.lg time{color:var(--mute);white-space:nowrap;min-width:78px}.lg b{font-size:11px;color:var(--gold2);letter-spacing:.06em;text-transform:uppercase;display:block}
+canvas.hcv{width:100%;height:230px;display:block;border-radius:12px;background:#17171b;border:1px solid #2a2a2e}
+.wrapc{position:relative}
+.warn{border:1px solid var(--gold);background:rgba(219,161,24,.08);border-radius:10px;padding:10px 12px;font-size:13px}
+.disc{font-size:12px;line-height:1.6;color:#8d8d98;border-top:1px solid var(--line);padding-top:14px;max-width:900px}
+.form{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}.form label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--mute)}.form .w2{grid-column:1/-1}
+.form input,.form select,.form textarea,.nt input{background:#17171b;border:1px solid #33333b;color:var(--text);border-radius:8px;padding:8px 10px;font:inherit;font-size:13.5px;width:100%}.form textarea{min-height:76px;resize:vertical}
+select,input,textarea{color-scheme:dark}
+.nt{display:flex;gap:8px}.sk{border-radius:12px;background:linear-gradient(90deg,#17171a 25%,#232327 50%,#17171a 75%);background-size:200% 100%;animation:sh 1.2s infinite}@keyframes sh{to{background-position:-200% 0}}
+button:focus-visible,a:focus-visible{outline:2px solid var(--gold2);outline-offset:2px}
+
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);overflow-x:auto;scrollbar-width:none}.tabs button{background:none;border:0;border-bottom:2px solid transparent;color:var(--mute);font:inherit;font-size:13.5px;font-weight:700;padding:11px 16px;cursor:pointer;white-space:nowrap;margin-bottom:-1px}.tabs button.on{color:var(--gold2);border-bottom-color:var(--gold2)}
+.days{display:flex;gap:8px;overflow-x:auto;padding:2px 0 8px;scrollbar-width:thin}.days button{flex:0 0 auto;min-width:84px;background:var(--card);border:1px solid #33333b;color:var(--text);border-radius:12px;padding:9px 10px;font:inherit;cursor:pointer;text-align:center}.days button b{display:block;font-size:15px}.days button small{display:block;color:var(--mute);font-size:11px}.days button.on{border-color:var(--gold2);background:rgba(232,176,56,.1)}.days button.no{opacity:.35;cursor:default}
+.slots{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px}.slots button{background:#17171b;border:1px solid #33333b;color:var(--text);border-radius:10px;padding:10px 6px;font:inherit;font-weight:700;cursor:pointer;font-variant-numeric:tabular-nums}.slots button.on{background:var(--gold2);color:#17120a;border-color:var(--gold2)}
+.cd{background:linear-gradient(180deg,var(--card2),var(--card));border:1px solid var(--line);border-radius:14px;padding:14px 16px;display:flex;flex-direction:column;gap:8px}.cd h3{margin:0;font-size:16px}.grid2{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px}
+.pill2{font-size:11px;font-weight:800;letter-spacing:.04em;border-radius:999px;padding:3px 10px;white-space:nowrap}.pill2.pending{background:#2a2412;color:#e8b038}.pill2.accepted{background:#12301f;color:#3fd68a}.pill2.declined,.pill2.cancelled{background:#33191a;color:#ff7a70}.pill2.group{background:#16213f;color:#8fb0ff}.pill2.event{background:#2b2105;color:#e8b038}
+.wk{display:grid;grid-template-columns:70px 1fr;gap:6px 12px;align-items:start;padding:8px 0;border-top:1px solid var(--line)}.wk:first-child{border-top:0}.wk b{padding-top:8px}.win{display:flex;gap:6px;align-items:center;margin-bottom:6px}.win input{width:auto}.x{background:none;border:1px solid #3a3a42;color:#ff9a92;border-radius:8px;padding:5px 9px;cursor:pointer;font:inherit}
+.row2{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.bt button,.bt a{min-height:40px}
+a.zl{display:inline-flex;align-items:center;justify-content:center;background:linear-gradient(180deg,var(--gold2),var(--gold));color:#17120a;border-radius:10px;padding:10px 16px;font-weight:800;text-decoration:none}
+</style></head>
+<body data-terminal="sessions">
+<header><a class="back" href="../index.html">&larr; Terminal</a><div class="brand"><div class="logo">TTM</div><div><b>TTM Sessions</b><small>Book a Zoom &middot; 1:1, group and special events</small></div></div><button type="button" class="acct-btn" id="acctBtn">Sign in</button></header>
+<main id="app"><div class="sk" style="height:120px"></div><div class="sk" style="height:300px"></div></main>
+<script src="../accounts.js"></script>
+<script src="../ttmwm.js"></script>
+<script src="app.js?v=1"></script>
+</body></html>
