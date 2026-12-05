@@ -53,7 +53,8 @@ button:focus-visible,a:focus-visible{outline:2px solid var(--gold2);outline-offs
 const $ = id => document.getElementById(id), esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
 const A = (p, o) => window.ttmApi(p, o), app = $('app');
 const px = v => v == null || v === '' ? '' : (v = +v) >= 1000 ? v.toLocaleString(undefined, {maximumFractionDigits: 0}) : v >= 100 ? String(+v.toFixed(2)) : v >= 1 ? String(+v.toFixed(3)) : String(+v.toPrecision(4));
-const usd = v => v == null || v === '' ? '' : '$' + px(v);
+let CUR = '$'; const curOf = h => h && /\.AX$/i.test(String(h.feed_sym || '')) ? 'A$' : '$';   // ASX stocks are priced in Australian dollars
+const usd = v => v == null || v === '' ? '' : CUR + px(v);
 const dt = t => t ? new Date(t).toLocaleDateString(undefined, {day: 'numeric', month: 'short', year: '2-digit'}) : '';
 const ago = t => { if(!t) return 'not yet'; const m = Math.round((Date.now() - new Date(t).getTime()) / 60000); return m < 2 ? 'just now' : m < 60 ? m + ' min ago' : m < 1440 ? Math.round(m / 60) + ' h ago' : Math.round(m / 1440) + ' d ago'; };
 const CLS = ['All', 'Crypto', 'Metals', 'Stocks', 'ETFs', 'Commodities'], STS = ['Accumulate', 'Hold', 'Trim', 'Exited'], ALERTS = ['Price enters the accumulate zone', 'Weekly close below invalidation', 'Target 1, 2 or 3 hit', 'Status changes or the levels are updated'];
@@ -75,7 +76,7 @@ function ladder(h){
   if(p != null) s += '<span class="p" style="left:' + pos(p) + '%"></span>';
   return s + '</div>';
 }
-function card(h){
+function card(h){ CUR = curOf(h);
   const p = mk(h), s = since(h), on = F.has(h.id);
   return '<div class="hc' + (sel === h.id ? ' sel' : '') + '"><div class="top"><div><span class="tk">' + esc(h.sym) + '</span><span class="cls">' + esc(h.asset_class) + '</span><div class="note">' + esc(h.name) + '</div></div><span class="st ' + h.status + '">' + h.status + '</span></div>'
     + '<div class="pr"><div><small>Price</small><b>' + (p != null ? usd(p) : '—') + '</b></div><div style="text-align:right"><small>Since call</small><b class="' + (s == null ? 'm' : s >= 0 ? 'g' : 'r') + '">' + (s == null ? '—' : (s >= 0 ? '+' : '') + s.toFixed(1) + '%') + '</b></div></div>'
@@ -98,7 +99,7 @@ function drawChart(h){
   const lx = X(hist.length - 1), ly = Y(hist[hist.length - 1][1]); c.fillStyle = '#f2c14e'; c.beginPath(); c.arc(lx, ly, 4, 0, 7); c.fill(); c.textAlign = 'right'; c.font = '700 10px system-ui'; c.fillText('Now ' + px(hist[hist.length - 1][1]), lx - 7, Math.max(ly - 7, T + 10));
   c.fillStyle = '#7d7d87'; c.textAlign = 'center'; [0, Math.floor(hist.length / 2), hist.length - 1].forEach(i => c.fillText(new Date(hist[i][0]).toLocaleDateString(undefined, {month: 'short', year: '2-digit'}), Math.min(Math.max(X(i), 24), L + pw - 14), H - 4));
 }
-function detail(h){
+function detail(h){ CUR = curOf(h);
   if(!h) return '<div class="panel"><h3>Pick a call</h3><p class="note">Click “Open details” on a card to see the levels, the write-up and the update log.</p></div>';
   const on = F.has(h.id), ups = U[h.id] || [], p = mk(h), K = {call: 'Call', note: 'Note', status: 'Status', levels: 'Levels'};
   const lvRows = [['Accumulate zone', +h.zone_lo > 0 && +h.zone_hi > 0 ? usd(h.zone_lo) + ' to ' + usd(h.zone_hi) : ''], ['Invalidation (weekly close below)', usd(h.invalid)], ['Target 1', usd(h.t1)], ['Target 2', usd(h.t2)], ['Target 3', usd(h.t3)]].filter(x => x[1]);
@@ -192,7 +193,7 @@ async function save(){
     if(!r.ok){ say('Could not save. ' + ((r.json && r.json.message) || '')); $('f_save').disabled = false; return; }
     const logs = [];
     if(row.status !== old.status) logs.push({kind: 'status', text: 'Status: ' + old.status + ' → ' + row.status + (note ? '. ' + note : '')});
-    const ch = LV.filter(x => (row[x[0]] == null ? null : +row[x[0]]) !== (old[x[0]] == null ? null : +old[x[0]])).map(x => x[1] + ' ' + (row[x[0]] == null ? 'removed' : usd(row[x[0]])));
+    CUR = curOf(row); const ch = LV.filter(x => (row[x[0]] == null ? null : +row[x[0]]) !== (old[x[0]] == null ? null : +old[x[0]])).map(x => x[1] + ' ' + (row[x[0]] == null ? 'removed' : usd(row[x[0]])));
     if(ch.length) logs.push({kind: 'levels', text: 'Levels updated: ' + ch.join(', ') + (note && row.status === old.status ? '. ' + note : '')});
     else if(note && row.status === old.status) logs.push({kind: 'note', text: note});
     for(const l of logs) await A('/rest/v1/ttm_hold_updates', {method: 'POST', headers: {Prefer: 'return=minimal'}, body: JSON.stringify({hold_id: old.id, kind: l.kind, text: l.text, px: row.status === old.status ? mk(old) : mk(old)})});
@@ -223,7 +224,7 @@ app.addEventListener('click', async ev => {
     const r = await A('/rest/v1/ttm_hold_updates', {method: 'POST', headers: {Prefer: 'return=minimal'}, body: JSON.stringify({hold_id: sel, kind: 'note', text: s, px: h ? mk(h) : null})}); msg = r.ok ? 'Posted. Followers are being told.' : 'Could not post.'; await load(); if(r.ok) fnCall({}); }
   else if(t.id === 'f_cancel'){ edit = null; paint(); }
   else if(t.id === 'f_save'){ save(); }
-  else if(t.id === 'f_quote'){ const m = $('f_msg'); t.disabled = true; m.textContent = 'Checking the price…'; const r = await fnCall({action: 'quote', src: $('f_src').value, feed_sym: $('f_feed').value.trim()}); t.disabled = false; if(r.ok){ $('f_cp').value = r.px; m.textContent = 'Current price ' + usd(r.px) + ' filled in. The symbol works.'; } else m.textContent = 'Could not get a price: ' + (r.error || 'check the source and symbol.'); }
+  else if(t.id === 'f_quote'){ CUR = /\.AX$/i.test(($('f_feed') || {}).value || '') ? 'A$' : '$'; const m = $('f_msg'); t.disabled = true; m.textContent = 'Checking the price…'; const r = await fnCall({action: 'quote', src: $('f_src').value, feed_sym: $('f_feed').value.trim()}); t.disabled = false; if(r.ok){ $('f_cp').value = r.px; m.textContent = 'Current price ' + usd(r.px) + ' filled in. The symbol works.'; } else m.textContent = 'Could not get a price: ' + (r.error || 'check the source and symbol.'); }
 });
 window.addEventListener('resize', () => { const h = edit ? null : R.find(x => x.id === sel); if(h) drawChart(h); });
 let tries = 0, shown = false; const boot = setInterval(() => { const w = window.ttmWho ? window.ttmWho() : null; tries++; if(w && w.user && w.ready){ clearInterval(boot); load(); } else if(tries === 50){ shown = true; OK = false; paint(); } else if(tries > 400){ clearInterval(boot); } }, 150);
