@@ -133,58 +133,55 @@ def hl_post(body):
         return json.loads(r.read())
 
 
-def backfill_positions(wallets, until_day):
-    """Free backfill: rebuild each tracked wallet's past perp positions from its own Hyperliquid trade history (every fill carries the position before it).
-    Hyperliquid only serves the 10,000 most recent fills per wallet, so how far back this goes depends on how active the wallet is.
-    Positions in coins with no fill inside that window are unknown, so the early days can understate. Entries are marked as rebuilt (5th value = 1)."""
+def backfill_positions(wallets, until_day, lookback_days=200):
+    """Free backfill: Hyperliquid pays funding every hour on every open perp position, and each payment records the signed position size (szi).
+    That gives each tracked wallet's hourly position by coin far back; we take the last reading of each UTC day and value it at that day's close
+    (candleSnapshot). A coin with no payment that day is treated as flat. Entries are marked as rebuilt (5th value = 1)."""
     import time as _t
-    days = {}  # day_ms -> [long_usd, short_usd]
+    now = int(datetime.now(timezone.utc).timestamp() * 1000); t_from = now - lookback_days * 86400000
+    pos = {}   # (wallet, coin, day_ms) -> signed size, last reading of that day
     for w in wallets:
         addr = w.get("address")
         if not addr:
             continue
-        fills, start = [], int((datetime.now(timezone.utc).timestamp() - 400 * 86400) * 1000)
-        for _ in range(8):
+        start, calls = t_from, 0
+        while calls < 400:
+            calls += 1
             try:
-                part = hl_post({"type": "userFillsByTime", "user": addr, "startTime": start, "aggregateByTime": False})
-                if not part and not fills:   # fall back to the plain recent-fills call
-                    part = hl_post({"type": "userFills", "user": addr})
+                part = hl_post({"type": "userFunding", "user": addr, "startTime": start})
             except Exception as e:  # noqa
-                print("fills failed for", addr[:8], e); DIAG.append("fills failed " + addr[:8] + ": " + str(e)[:160]); break
+                DIAG.append("funding failed " + addr[:8] + ": " + str(e)[:160]); break
             if not part:
                 break
-            fills += part
-            if len(part) < 2000:
+            for x in part:
+                d = x.get("delta") or {}
+                try:
+                    t = int(x["time"]); pos[(addr, d["coin"], t - t % 86400000)] = float(d["szi"])
+                except Exception:  # noqa
+                    continue
+            last = max(int(x["time"]) for x in part)
+            if len(part) < 500 or last <= start:
                 break
-            start = max(int(f["time"]) for f in part) + 1
-            _t.sleep(0.4)
-        DIAG.append("%s: %d fills fetched, first %s" % (addr[:8], len(fills), min((int(f["time"]) for f in fills), default=0)))
-        tl = {}
-        for f in sorted(fills, key=lambda x: int(x["time"])):
-            c = f.get("coin", "")
-            if c.startswith("@") or "/" in c:
-                continue  # spot
-            try:
-                after = float(f["startPosition"]) + (float(f["sz"]) if f["side"] == "B" else -float(f["sz"]))
-                tl.setdefault(c, []).append((int(f["time"]), after, float(f["px"])))
-            except Exception:  # noqa
-                continue
-        if not tl:
+            start = last + 1; _t.sleep(2.2)   # stay inside the public rate limit
+        DIAG.append("%s: %d funding readings in %d calls" % (addr[:8], len(pos), calls))
+    coins = sorted({k[1] for k in pos})
+    px = {}
+    for c in coins:
+        try:
+            for k in hl_post({"type": "candleSnapshot", "req": {"coin": c, "interval": "1d", "startTime": t_from - 86400000, "endTime": now}}):
+                px[(c, int(k["t"]))] = float(k["c"])
+        except Exception as e:  # noqa
+            DIAG.append("candles failed " + c + ": " + str(e)[:80])
+        _t.sleep(0.3)
+    days = {}
+    for (addr, c, d), sz in pos.items():
+        if d > until_day or abs(sz) == 0:
             continue
-        first = min(v[0][0] for v in tl.values()); d = first - first % 86400000
-        while d <= until_day:
-            end = d + 86400000 - 1; lg = sh = 0.0
-            for c, v in tl.items():
-                last = None
-                for x in v:
-                    if x[0] <= end: last = x
-                    else: break
-                if last and abs(last[1]) > 0:
-                    n = abs(last[1]) * last[2]
-                    if last[1] > 0: lg += n
-                    else: sh += n
-            e = days.setdefault(d, [0.0, 0.0]); e[0] += lg; e[1] += sh
-            d += 86400000
+        p_ = px.get((c, d))
+        if p_ is None:
+            continue
+        e = days.setdefault(d, [0.0, 0.0]); e[0 if sz > 0 else 1] += abs(sz) * p_
+    DIAG.append("priced %d coins, %d days" % (len(coins), len(days)))
     return [[d, round(v[1] / (v[0] + v[1]) * 100, 1), round(v[0]), round(v[1]), 1] for d, v in sorted(days.items()) if v[0] + v[1] > 0]
 
 
