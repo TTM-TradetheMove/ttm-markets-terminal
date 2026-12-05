@@ -1,8 +1,6 @@
-Run at 2026-12-05T17:14:37.569306+00:00
+Run at 2026-12-05T23:17:29.363427+00:00
 
-Attempt 1: HTTP 200, 42023 bytes
-CoinGecko returned 100 total derivative tickers
-OK: Binance (Futures) BTCUSDT funding=5.693e-05 oi=5138165955.2
-OK: Bybit (Futures) BTCUSDT funding=4.265e-05 oi=1529940083.67
-OK: Binance (Futures) ETHUSDT funding=-9.11e-06 oi=3472142587.06
-OK: Bybit (Futures) ETHUSDT funding=0.0001 oi=515267800.9
+Attempt 1: HTTPError 429 Too Many Requests -- body: {"status":{"error_code":429,"error_message":"You've exceeded the Rate Limit. Please visit https://www.coingecko.com/en/api/pricing to subscribe to our API plans for higher rate limits."}}
+Attempt 2: HTTPError 429 Too Many Requests -- body: {"status":{"error_code":429,"error_message":"You've exceeded the Rate Limit. Please visit https://www.coingecko.com/en/api/pricing to subscribe to our API plans for higher rate limits."}}
+Attempt 3: HTTPError 429 Too Many Requests -- body: {"status":{"error_code":429,"error_message":"You've exceeded the Rate Limit. Please visit https://www.coingecko.com/en/api/pricing to subscribe to our API plans for higher rate limits."}}
+All attempts failed: HTTP Error 429: Too Many Requests
