@@ -1,10 +1,12 @@
 import webpush from "npm:web-push@3.6.7";
 // TTM Lev Calls alerts: a new Lev Call is announced once to everyone with access (admins, Team switch, Team badge), and when the person who posted a Lev Call posts an update (TP1 hit and move the stop to entry, a note,
 // stop hit, closed), everyone who copied that call gets a phone alert. Called by the Lev Calls page right after the update is saved.
-// Secrets: VAPID_PUBLIC / VAPID_PRIVATE (the same ones the other functions use; VAPID_SUBJECT is optional). Keep Verify JWT OFF.
+// Also runs every 5 minutes on a schedule (x-engine-key, see levcalls.sql): it checks the price of every OPEN call against its entry, targets and stop, posts the update by itself
+// (TP1 / TP2 / TP3 hit, stop hit, back at entry after TP1, all targets hit), closes the call when it is over and sends the phone alert to everyone who copied it.
+// Secrets: ENGINE_KEY, VAPID_PUBLIC / VAPID_PRIVATE (the same ones the other functions use; VAPID_SUBJECT is optional). Keep Verify JWT OFF.
 const URL_ = Deno.env.get("SUPABASE_URL")!, KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 const H = {apikey: KEY, Authorization: "Bearer " + KEY, "Content-Type": "application/json"};
-const CORS = {"Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info", "Access-Control-Allow-Methods": "POST, OPTIONS"};
+const CORS = {"Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info, x-engine-key", "Access-Control-Allow-Methods": "POST, OPTIONS"};
 const out = (o: unknown, s = 200) => new Response(JSON.stringify(o), {status: s, headers: {...CORS, "Content-Type": "application/json"}});
 const rest = (p: string, o: any = {}) => fetch(URL_ + "/rest/v1/" + p, {...o, headers: {...H, ...(o.headers || {})}});
 const get = async (p: string) => { const r = await rest(p); const j = await r.json(); return Array.isArray(j) ? j : []; };
@@ -40,9 +42,75 @@ const TITLE: Record<string, (s: string) => string> = {
   tp1: (s) => `🎯 ${s}: TP1 hit · move your stop to entry`, tp2: (s) => `🎯 ${s}: TP2 hit`, tp3: (s) => `🎯 ${s}: final target hit`,
   sl: (s) => `⚠ ${s}: stop hit`, closed: (s) => `✅ ${s}: call closed`, note: (s) => `📝 ${s}: update`,
 };
+
+// ---- automatic watcher: price vs each open call ----
+const gj = async (u: string) => { const r = await fetch(u, {headers: {"User-Agent": "Mozilla/5.0 TTM-levcalls-watch"}}); if (!r.ok) throw new Error("http " + r.status); return r.json(); };
+// candles since fromMs, oldest first: [startMs, open, high, low, close]
+async function candles(sym: string, fromMs: number): Promise<number[][]> {
+  if (!/(USDT|USDC)$/i.test(sym)) sym = sym.toUpperCase() + "USDT";
+  const age = Date.now() - fromMs, iv = age < 3 * 864e5 ? 5 : 60;
+  try {
+    const j = await gj(`https://api.bybit.com/v5/market/kline?category=linear&symbol=${sym}&interval=${iv}&start=${Math.floor(fromMs)}&limit=1000`);
+    const L = j?.result?.list; if (!L || !L.length) throw new Error("empty");
+    return L.map((x: any) => [Number(x[0]), Number(x[1]), Number(x[2]), Number(x[3]), Number(x[4])]).reverse();
+  } catch (_e) {
+    const L = await gj(`https://api.binance.com/api/v3/klines?symbol=${sym}&interval=${iv === 5 ? "5m" : "1h"}&startTime=${Math.floor(fromMs)}&limit=1000`);
+    if (!Array.isArray(L) || !L.length) throw new Error("no data for " + sym);
+    return L.map((x: any) => [Number(x[0]), Number(x[1]), Number(x[2]), Number(x[3]), Number(x[4])]);
+  }
+}
+async function tick(): Promise<any> {
+  const calls = await get("ttm_lev_calls?select=*&status=eq.open&published=eq.true&order=id.asc&limit=200");
+  const log: string[] = []; let sent = 0;
+  for (const c of calls) {
+    try {
+      const ups = await get(`ttm_lev_updates?select=kind&call_id=eq.${c.id}`), kinds = new Set(ups.map((u: any) => u.kind));
+      if (kinds.has("sl") || kinds.has("closed")) continue;   // the poster already closed it by hand
+      const long = c.side === "long", ent = (c.entries || []).filter((e: any) => Number(e.p) > 0), tps = (c.tps || []).filter((t: any) => Number(t.p) > 0);
+      if (!ent.length) continue;
+      const wsum = ent.reduce((a: number, e: any) => a + (Number(e.pct) || 0), 0) || ent.length;
+      const avgE = ent.reduce((a: number, e: any) => a + Number(e.p) * ((Number(e.pct) || 0) || 1), 0) / (ent.reduce((a: number, e: any) => a + ((Number(e.pct) || 0) || 1), 0) || wsum);
+      const e0 = Number(ent[0].p), sl = Number(c.sl);
+      let tpHit = Math.max(Number(c.tp_hit) || 0, ...["tp1", "tp2", "tp3"].map((k, i) => kinds.has(k) ? i + 1 : 0));
+      let entered = !!c.entered_at || c.entry_type === "market", enteredAt: string | null = c.entered_at || (c.entry_type === "market" ? c.created_at : null);
+      const created = new Date(c.created_at).getTime(), from = Math.max(created, c.last_chk ? new Date(c.last_chk).getTime() : created);
+      const cs = await candles(String(c.feed_sym || c.sym), from - 5 * 60e3);
+      const ev: {kind: string, text: string, at: number}[] = []; let closed = "", lastT = from;
+      for (const k of cs) {
+        const [t, , h, l] = k; if (t + 5 * 60e3 <= created) continue; lastT = t;
+        if (!entered) { if (long ? l <= e0 : h >= e0) { entered = true; enteredAt = new Date(Math.max(t, created)).toISOString(); } else continue; }
+        const stopP = tpHit >= 1 ? avgE : sl;
+        if (long ? l <= stopP : h >= stopP) {
+          if (tpHit >= 1) { ev.push({kind: "closed", at: t, text: `Price came back to the entry (${px(avgE)}) after TP${tpHit}. If you moved your stop to entry you are out at about break-even on the rest. Call closed.`}); closed = `Back at entry after TP${tpHit}`; }
+          else { ev.push({kind: "sl", at: t, text: `Stop loss hit at ${px(sl)}. Call closed.`}); closed = "Stop hit"; }
+          break;
+        }
+        while (tpHit < tps.length && (long ? h >= Number(tps[tpHit].p) : l <= Number(tps[tpHit].p))) {
+          const i = tpHit; tpHit++;
+          ev.push({kind: "tp" + Math.min(tpHit, 3), at: t, text: tpHit === 1 ? `Target 1 hit at ${px(Number(tps[i].p))}. Take your first profit and move your stop loss to your entry price.` : `Target ${tpHit} hit at ${px(Number(tps[i].p))}.`});
+        }
+        if (tps.length && tpHit >= tps.length) { ev.push({kind: "closed", at: t, text: "All targets hit. Call closed."}); closed = "All targets hit"; break; }
+      }
+      PURL = c.product === "coinm" ? "?p=coinm" : "";
+      const copiers = [...new Set((await get(`ttm_lev_copies?select=user_id&call_id=eq.${c.id}`)).map((x: any) => String(x.user_id)))];
+      const sym = (c.product === "coinm" ? "Coin-M " : "") + String(c.sym) + " " + String(c.side);
+      for (const e of ev) {
+        const r = await rest("ttm_lev_updates", {method: "POST", headers: {Prefer: "return=representation"}, body: JSON.stringify({call_id: c.id, kind: e.kind, text: "Auto-detected: " + e.text, notified: true, at: new Date(e.at).toISOString(), posted_by: c.posted_by})});
+        if (!r.ok) { log.push(sym + " update failed"); continue; }
+        sent += await pushTo(copiers, (TITLE[e.kind] || TITLE.note)(sym), e.text.slice(0, 180)); log.push(sym + " " + e.kind);
+      }
+      const patch: any = {last_chk: new Date(lastT).toISOString(), tp_hit: tpHit};
+      if (enteredAt && !c.entered_at) patch.entered_at = enteredAt;
+      if (closed) { patch.status = "closed"; patch.closed_at = new Date().toISOString(); patch.result_note = closed + " (auto)"; }
+      await rest(`ttm_lev_calls?id=eq.${c.id}`, {method: "PATCH", body: JSON.stringify(patch)});
+    } catch (e) { log.push(String(c.sym) + " failed: " + String(e).slice(0, 80)); }
+  }
+  return {ok: true, checked: calls.length, sent, log, dbg};
+}
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", {headers: CORS});
   dbg.to = 0; dbg.subs = 0; dbg.sent = 0; dbg.vapid = true; dbg.errors = [];
+  { const ek = Deno.env.get("ENGINE_KEY"); if (ek && req.headers.get("x-engine-key") === ek) return out(await tick()); }   // the 5-minute schedule
   const me = await callerId(req); if (!me) return out({ok: false, error: "Sign in first."}, 401);
   let body: any = {}; try { body = await req.json(); } catch (_e) { /* no body */ }
   if (body && body.action === "announce") {   // a new call: tell everyone with access, once

@@ -86,3 +86,24 @@ create policy levu_ins on public.ttm_lev_updates for insert with check (
   public.ttm_holds_admin() or (public.ttm_holds_ok() and exists (select 1 from public.ttm_lev_calls c where c.id = call_id and c.posted_by = auth.uid())));
 grant select, insert on public.ttm_lev_updates to authenticated;
 grant usage, select on sequence public.ttm_lev_updates_id_seq to authenticated;
+
+-- ---- automatic checking (every 5 minutes): the levcalls-watch function compares price with each OPEN call, posts TP1/TP2/TP3 hit, stop hit,
+-- "back at entry after TP1" and "all targets hit" updates by itself, closes the call and sends the phone alert to everyone who copied it.
+-- It also catches up on calls that are already open. Deploy the function first (needs the ENGINE_KEY secret, the same one holds-watch uses).
+alter table public.ttm_lev_calls add column if not exists entered_at timestamptz;   -- when price first reached the first entry (limit calls)
+alter table public.ttm_lev_calls add column if not exists tp_hit int not null default 0;   -- highest target reached so far
+alter table public.ttm_lev_calls add column if not exists last_chk timestamptz;   -- how far the watcher has checked
+create extension if not exists pg_cron with schema pg_catalog;
+create extension if not exists pg_net;
+do $do$
+declare k text;
+begin
+  select substring(command from '"x-engine-key"\s*:\s*"([^"]+)"') into k from cron.job where jobname in ('ttm-engine-tick', 'ttm-lens-alerts', 'lens-alerts', 'ttm-cbot-tick', 'ttm-holds-watch') and command like '%x-engine-key%' limit 1;
+  if k is null or k = 'PASTE_ENGINE_KEY' then raise notice 'no engine schedule found, so the 5-minute schedule was skipped. Tables are set up. Use the manual block below for the schedule.'; return; end if;
+  begin perform cron.unschedule('ttm-levcalls-watch'); exception when others then null; end;
+  perform cron.schedule('ttm-levcalls-watch', '*/5 * * * *', format($c$ select net.http_post(url := 'https://zqolxnufjsseylzgfztz.supabase.co/functions/v1/levcalls-watch', headers := jsonb_build_object('Content-Type', 'application/json', 'x-engine-key', %L), body := '{}'::jsonb) $c$, k));
+end $do$;
+-- MANUAL BLOCK (only if the block above failed): replace PASTE_ENGINE_KEY, select these lines and run them.
+-- select cron.schedule('ttm-levcalls-watch', '*/5 * * * *', $$
+--   select net.http_post(url := 'https://zqolxnufjsseylzgfztz.supabase.co/functions/v1/levcalls-watch',
+--     headers := '{"Content-Type":"application/json","x-engine-key":"PASTE_ENGINE_KEY"}'::jsonb, body := '{}'::jsonb) $$);
