@@ -74,7 +74,7 @@ function card(c){ const lg = c.side === 'long', last = LIVE[c.feed_sym], cp = +c
     + (() => { const L = UPD[c.id] || [], tp = L.find(u => u.kind === 'tp1'); return (tp ? '<div class="tpn">🎯 TP1 hit · move your stop to your entry price</div>' : '') + (L.length ? '<div class="up2">' + L.slice(0, 4).map(u => '<div class="u"><time>' + ago(u.at) + '</time><span>' + esc(u.text || ({tp1: 'TP1 hit. Move your stop to entry.', tp2: 'TP2 hit.', tp3: 'Final target hit.', sl: 'Stop hit.', closed: 'Call closed.'}[u.kind] || '')) + '</span></div>').join('') + '</div>' : ''); })()
     + (open && (ADMIN || c.posted_by === ME) && c.announced !== true ? '<div class="pu"><button class="btn s" data-ann="' + c.id + '">📣 Alert everyone with access about this call</button></div>' : '') + (open && (ADMIN || c.posted_by === ME) ? '<div class="pu"><button class="btn o s" data-upd="' + c.id + ':tp1">🎯 TP1 hit · move SL to entry</button><button class="btn o s" data-upd="' + c.id + ':tp2">TP2 hit</button><button class="btn o s" data-upd="' + c.id + ':sl">Stop hit</button></div><div class="pu"><input id="un' + c.id + '" maxlength="160" placeholder="Or write an update for everyone who copied this"><button class="btn o s" data-upd="' + c.id + ':note">Send</button></div>' : '')
     + '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">' + (open ? '<button class="btn" data-cp="' + c.id + '">Copy to my trade tracker</button>' : '') + (mine ? '<span class="note">You copied this ' + mine + (mine > 1 ? ' times' : ' time') + '</span>' : '')
-    + (ADMIN || c.posted_by === ME ? '<span style="flex:1"></span>' + (open ? '<button class="btn o s" data-close="' + c.id + '">Mark closed</button><button class="btn o s" data-cancel="' + c.id + '">Cancel</button>' : '') + '<button class="btn o s" data-del="' + c.id + '">Delete</button>' : '') + '</div></div>'; }
+    + (ADMIN || c.posted_by === ME ? '<span style="flex:1"></span>' + (open ? '<button class="btn o s" data-edit="' + c.id + '">Edit levels</button><button class="btn o s" data-close="' + c.id + '">Mark closed</button><button class="btn o s" data-cancel="' + c.id + '">Cancel</button>' : '') + '<button class="btn o s" data-del="' + c.id + '">Delete</button>' : '') + '</div></div>'; }
 
 
 // Win ratio: a call is a WIN once it has hit target 1 (the stop then goes to entry), a LOSS if it was stopped out before any target. Calls that were cancelled, never filled or closed by hand with no result are not counted.
@@ -146,7 +146,7 @@ async function place(){ const c = CP.call, M = +CP.margin || 0; CP.err = '';
     const lg = c.side === 'long', AS = String(c.feed_sym).replace(/USDT$/, '').replace(/^1000+/, '') || c.sym, L = lsGet(SK, []) || [], last = LIVE[c.feed_sym] || r0.entry;
     if(L.find(x => x && x.status === 'open' && x.snap && x.snap.asset === AS && (x.snap.acc || 'lev') === PROD && !!x.snap.long === lg) && !CP.dupOk){ CP.dupOk = true; CP.err = 'You already have an open ' + AS + ' ' + c.side + ' in your tracker. Press the button again to add this one as well.'; return dlg(); }
     const E0 = r0.entry, lev = CP.lev, units = M * lev / E0, now = Date.now(), pend = !r0.mkt;
-    const item = {lcId: c.id, id: now.toString(36) + Math.random().toString(36).slice(2, 7), venue: 'other', name: AS + ' ' + lev + '× ' + c.side + ' (' + ONE + ')', t: now, opened: now, s: {asset: AS, acc: PROD, ex: 'bybit_perp', mkt: 'fut', dir: c.side}, status: 'open', fill: pend ? 'pending' : 'filled', snap: {asset: AS, acc: PROD, tf: 'h1', long: lg, mkt: 'fut', lev, E: E0, SL: r0.sl, units, notional: M * lev, margin: M, riskUsd: Math.abs(E0 - r0.sl) * units, fee: 0.0006, tps: (c.tps || []).map(t => ({P: +t.p, share: +t.pct})), mm: 'iso', usedUnreal: 0, noSL: false, psl: null}}; if(pend) item.side = last > E0 ? 1 : -1;
+    const item = {lcId: c.id, lcLv: lvKey(c), id: now.toString(36) + Math.random().toString(36).slice(2, 7), venue: 'other', name: AS + ' ' + lev + '× ' + c.side + ' (' + ONE + ')', t: now, opened: now, s: {asset: AS, acc: PROD, ex: 'bybit_perp', mkt: 'fut', dir: c.side}, status: 'open', fill: pend ? 'pending' : 'filled', snap: {asset: AS, acc: PROD, tf: 'h1', long: lg, mkt: 'fut', lev, E: E0, SL: r0.sl, units, notional: M * lev, margin: M, riskUsd: Math.abs(E0 - r0.sl) * units, fee: 0.0006, tps: (c.tps || []).map(t => ({P: +t.p, share: +t.pct})), mm: 'iso', usedUnreal: 0, noSL: false, psl: null}}; if(pend) item.side = last > E0 ? 1 : -1;
     try{ L.unshift(item); localStorage.setItem(SK, JSON.stringify(L.slice(0, 500))); if(window.ttmSync && window.ttmSync.dirty) window.ttmSync.dirty(); }catch(e){ CP.err = 'Could not save (storage full).'; return dlg(); }
     await A('/rest/v1/ttm_lev_copies', {method: 'POST', headers: {Prefer: 'return=minimal'}, body: JSON.stringify({call_id: c.id, user_id: ME, account_id: null, margin: M, lev, sl_adjusted: p.tot.adj})}); MINE[c.id] = (MINE[c.id] || 0) + 1;
     CP.done = (pend ? 'Added to your trade tracker, waiting at ' + px(E0) : 'Added to your trade tracker') + (p.tot.adj ? ' (stop pulled in to keep clear of liquidation)' : '') + '. Find it in LENS under Portfolio.'; paint(); dlg(); return; }
@@ -175,9 +175,12 @@ document.addEventListener('click', async e => { const t = e.target;
   if(t.id === 'lbs'){ const v = parseFloat($('lb').value); if(!(v > 0)){ CP.err = 'Enter your balance.'; return dlg(); } const B = lsGet(BK, {}) || {}; B[PROD] = v; try{ localStorage.setItem(BK, JSON.stringify(B)); if(window.ttmSync && window.ttmSync.dirty) window.ttmSync.dirty(); }catch(x){} CP.err = ''; dlg(); return; }
   if(t.id === 'mk'){ const nm = ($('nm').value || '').trim() || 'My paper account', bal = Math.max(100, +$('bal').value || 10000), w = window.ttmWho(); const r = await A('/rest/v1/ttm_paper_accounts', {method: 'POST', headers: {Prefer: 'return=representation'}, body: JSON.stringify({user_id: ME, name: nm, handle: w.handle || '', start_balance: bal, balance: bal, equity: bal, max_leverage: 20, fee_pct: 0.06, max_open: 0, markets: 'both'})});
     if(!r.ok || !r.json || !r.json[0]){ CP.err = 'Could not create the account. Run supabase/paper_trading.sql first.'; return dlg(); } await loadAcc(); CP.acc = r.json[0].id; await freeOf(); CP.err = ''; dlg(); return; }
+  if(t.dataset && t.dataset.edit){ const c = R.find(x => x.id === +t.dataset.edit); if(c) editCall(c); return; }
   const id = t.dataset && (t.dataset.close || t.dataset.cancel || t.dataset.del); if(id){ const n = +id;
     if(t.dataset.del){ if(!confirm('Delete this call for everyone? Members\' paper trades are not touched.')) return; await A('/rest/v1/ttm_lev_calls?id=eq.' + n, {method: 'DELETE'}); }
-    else await A('/rest/v1/ttm_lev_calls?id=eq.' + n, {method: 'PATCH', body: JSON.stringify({status: t.dataset.close ? 'closed' : 'cancelled', closed_at: new Date().toISOString()})}); await load(); } });
+    else { const isC = !!t.dataset.close, rs = prompt((isC ? 'Close this call' : 'Cancel this call') + '. Everyone who copied it gets a phone alert.\nShort reason to show them (optional):', ''); if(rs === null) return;
+      const why = rs.trim() ? ': ' + rs.trim() : '.', info = await postUpd(n, isC ? 'closed' : 'note', isC ? 'Call closed by TTM' + why : 'Call cancelled' + why + ' If you placed a limit order for it that has not filled, cancel it.');
+      await A('/rest/v1/ttm_lev_calls?id=eq.' + n, {method: 'PATCH', body: JSON.stringify({status: isC ? 'closed' : 'cancelled', closed_at: new Date().toISOString()})}); await load(); msg = (isC ? 'Call closed. ' : 'Call cancelled. ') + info; paint(); return; } await load(); } });
 document.addEventListener('input', async e => { const t = e.target; if(!CP) return; if(t.id === 'mg'){ const clean = t.value.replace(/[^0-9.]/g, '').replace(/(\..*)\./g, '$1'), pos = Math.max(0, (t.selectionStart == null ? clean.length : t.selectionStart) - (t.value.length - clean.length)); CP.margin = clean; dlg(); const n = $('mg'); if(n){ n.focus(); try{ n.setSelectionRange(pos, pos); }catch(x){} } }
   else if(t.id === 'lv'){ const v = $('lvv'); if(v) v.textContent = t.value + '×'; } });
 document.addEventListener('change', async e => { if(e.target.id === 'em' && CP){ CP.em = e.target.value; CP.lev = null; dlg(); return; } if(e.target.id === 'tg' && CP){ CP.tgt = e.target.value; CP.lev = null; CP.err = ''; dlg(); return; } if(e.target.id === 'lv' && CP){ CP.lev = +e.target.value; dlg(); return; } if(e.target.id === 'acc' && CP){ CP.acc = e.target.value; CP.lev = null; await freeOf(); dlg(); } });
@@ -186,7 +189,7 @@ document.addEventListener('change', async e => { if(e.target.id === 'em' && CP){
 // Bank the call's progress in this member's own tracker trade: when a target is hit the share of the position for that target is booked as a closed part
 // (profit added to the trade's booked total), the stop moves to entry on TP1, and a stop / back-at-entry / all-targets update closes the rest. Runs here, on the member's own device.
 function bankTargets(){
-  let L; try{ L = lsGet(SK, []) || []; }catch(e){ return false; } if(!Array.isArray(L) || !L.length) return false; let ch = false;
+  let L; try{ L = lsGet(SK, []) || []; }catch(e){ return false; } if(!Array.isArray(L) || !L.length) return false; let ch = false, CANC = 0, LVN = 0;
   const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7), rd = v => Math.round(v * 100) / 100;
   R.forEach(c => {
     const ups = (UPD[c.id] || []).slice().sort((a, b) => new Date(a.at) - new Date(b.at)); if(!ups.length) return;
@@ -212,6 +215,8 @@ function bankTargets(){
           }
           if(tpN >= 1 && sn.SL !== sn.E){ sn.SL = sn.E; sn.slMoved = true; } ch = true;
           if(sn.units < 1e-9 || x.lcTp >= x.lcTps.length){ x.status = 'closed'; x.res = {pnl: 0, r: 0, how: 'All targets hit (banked automatically from the call)', closed: at}; }
+        } else if(u.kind === 'note' && /^Call cancelled/.test(u.text || '')){
+          x.lcSeen[u.id] = 1; if(x.fill === 'pending'){ L[xi] = null; ch = true; CANC++; }
         } else if(u.kind === 'sl' || (u.kind === 'closed' && /^Auto-detected/.test(u.text || ''))){
           const t = String(u.text || ''); x.lcSeen[u.id] = 1;
           if(/before the entry/.test(t)){ if(x.fill === 'pending'){ L[xi] = null; ch = true; } return; }
@@ -220,12 +225,51 @@ function bankTargets(){
           x.status = 'closed'; x.res = {pnl: rd(pnl), r: sn.riskUsd ? pnl / sn.riskUsd : 0, how: (u.kind === 'sl' ? 'Stopped out at ' + px(sn.SL) : rest != null ? 'Rest closed at your entry' : 'All targets hit') + ' (closed automatically from the call)', closed: at}; ch = true;
         }
       });
+      if(x && x.status === 'open' && c.status === 'open'){   // the call's levels were edited: follow them
+        const key = lvKey(c); if(x.lcLv == null){ x.lcLv = key; ch = true; }
+        else if(x.lcLv !== key){
+          const dir = lg ? 1 : -1, T2 = (c.tps || []).filter(t => +t.p > 0), e1 = (c.entries || [])[0];
+          if(x.fill === 'pending' && e1 && +e1.p > 0 && Math.abs(+e1.p - sn.E) > 1e-12){ sn.E = +e1.p; sn.units = sn.margin * sn.lev / sn.E; sn.notional = sn.margin * sn.lev; }
+          for(let i = x.lcTp; i < x.lcTps.length; i++){ if(T2[i]) x.lcTps[i].P = +T2[i].p; } const rest = x.lcTps.slice(x.lcTp), rs = rest.reduce((a, q) => a + q.share, 0); sn.tps = rest.map(q => ({P: q.P, share: rs > 0 ? q.share / rs * 100 : 100 / rest.length})); if(x.hit) x.hit = sn.tps.map(() => false);
+          if(x.lcTp < 1){ let nsl = +c.sl; const liq = sn.lev > 1 ? liqOf(c.side, sn.E, sn.lev) : null, safe = liq ? Math.abs(sn.E - liq) / sn.E / BUF : 9; if(Math.abs(sn.E - nsl) / sn.E > safe) nsl = sn.E * (1 - dir * safe); sn.SL = nsl; }
+          sn.riskUsd = Math.abs(sn.E - sn.SL) * sn.units; x.lcLv = key; ch = true; LVN++;
+        }
+      }
     });
   });
+  if(CANC) msg = (CANC === 1 ? 'A call you copied was cancelled, so its waiting order was removed from your tracker.' : CANC + ' calls you copied were cancelled, so their waiting orders were removed from your tracker.');
+  else if(LVN) msg = 'The call levels changed, so the stop and targets in ' + (LVN === 1 ? 'your copied trade were' : LVN + ' of your copied trades were') + ' updated to match.';
   L.forEach(x => { if(x && x.__ins != null) delete x.__ins; });
   L = L.filter(Boolean);
   if(ch){ try{ localStorage.setItem(SK, JSON.stringify(L.slice(0, 500))); if(window.ttmSync && window.ttmSync.dirty) window.ttmSync.dirty(); }catch(e){} }
   return ch;
+}
+
+const lvKey = c => JSON.stringify([+c.sl, (c.tps || []).map(t => +t.p), (c.entries || []).map(e => +e.p)]);
+async function notifyUpd(id){ try{ const cfg = window.ttmCfg(), tk = await window.ttmWho().token(), fr = await fetch(cfg.url + '/functions/v1/levcalls-watch', {method: 'POST', headers: {apikey: cfg.key, Authorization: 'Bearer ' + tk, 'Content-Type': 'application/json'}, body: JSON.stringify({update_id: id})}), fj = await fr.json(); return fj && fj.ok ? 'Alert sent to ' + fj.sent + ' of ' + fj.copiers + ' who copied it.' : 'The alert did not go out: ' + ((fj && (fj.error || fj.reason)) || 'unknown') + '. Deploy the levcalls-watch function.'; }catch(x){ return 'The alert function is not deployed yet (levcalls-watch).'; } }
+async function postUpd(n, kind, text){ const r = await A('/rest/v1/ttm_lev_updates', {method: 'POST', headers: {Prefer: 'return=representation'}, body: JSON.stringify({call_id: n, kind, text})}); if(!r.ok || !r.json || !r.json[0]) return 'The update could not be posted. Run supabase/levcalls.sql again.'; return await notifyUpd(r.json[0].id); }
+
+// Edit a live call's stop / targets (and the first entry while nobody has been filled). Posts a "Levels changed" update, alerts copiers, and members' open tracker trades pick the new levels up when they open this page.
+function editCall(c){
+  const lg = c.side === 'long', ov = document.getElementById('ovE') || (() => { const d = document.createElement('div'); d.id = 'ovE'; d.className = 'ov'; document.body.appendChild(d); return d; })(), T = c.tps || [], E0 = (c.entries || [])[0] || {p: 0}, canE = !c.entered_at && c.entry_type !== 'market';
+  const fld = (id, lab, v) => '<label>' + lab + '<input id="' + id + '" type="text" inputmode="decimal" value="' + v + '"></label>';
+  ov.innerHTML = '<div class="md"><h2>Edit ' + esc(c.sym) + ' ' + c.side + '</h2><div class="note">Changes the call for everyone. People who copied it get a phone alert, and their open tracker trades take the new stop and targets the next time they open this page (targets already banked stay as they are).</div>'
+    + '<div class="sm">' + (canE && (c.entries || []).length === 1 ? fld('ed_e', 'Entry', E0.p) : '') + fld('ed_sl', 'Stop loss', c.sl) + T.map((t, i) => fld('ed_t' + i, 'Target ' + (i + 1), t.p)).join('') + '</div>'
+    + '<label>Reason (shown to them, optional)<input id="ed_why" type="text" placeholder="e.g. levels tightened after the move"></label><div id="ed_err" class="er" style="display:none;margin-top:8px"></div>'
+    + '<div class="sm"><button class="btn" id="ed_go">Save and alert</button><button class="btn o" id="ed_x">Cancel</button></div></div>';
+  const g = id => document.getElementById(id), num = id => { const el = g(id); return el ? parseFloat(String(el.value).replace(/[^0-9.]/g, '')) : NaN; };
+  g('ed_x').onclick = () => ov.remove();
+  g('ed_go').onclick = async () => {
+    const sl = num('ed_sl'), tps = T.map((t, i) => num('ed_t' + i)), e = g('ed_e') ? num('ed_e') : +E0.p, bad = m => { const b = g('ed_err'); b.textContent = m; b.style.display = ''; };
+    if(!(sl > 0) || !(e > 0) || tps.some(v => !(v > 0))) return bad('Enter a price in every box.');
+    if(lg ? !(sl < e) : !(sl > e)) return bad('The stop has to be ' + (lg ? 'below' : 'above') + ' the entry.');
+    for(let i = 0; i < tps.length; i++){ if(lg ? !(tps[i] > e) : !(tps[i] < e)) return bad('Target ' + (i + 1) + ' has to be ' + (lg ? 'above' : 'below') + ' the entry.'); if(i && (lg ? !(tps[i] > tps[i - 1]) : !(tps[i] < tps[i - 1]))) return bad('Targets have to keep going further out.'); }
+    const ch = [], f = (a, b) => +a !== +b; if(f(sl, c.sl)) ch.push('stop ' + px(+c.sl) + ' to ' + px(sl)); if(g('ed_e') && f(e, E0.p)) ch.push('entry ' + px(+E0.p) + ' to ' + px(e)); tps.forEach((v, i) => { if(f(v, T[i].p)) ch.push('target ' + (i + 1) + ' ' + px(+T[i].p) + ' to ' + px(v)); });
+    if(!ch.length) return bad('Nothing has changed.'); const why = (g('ed_why').value || '').trim(); g('ed_go').disabled = true;
+    const body = {sl, tps: T.map((t, i) => Object.assign({}, t, {p: tps[i]}))}; if(g('ed_e')) body.entries = [Object.assign({}, E0, {p: e})];
+    const r = await A('/rest/v1/ttm_lev_calls?id=eq.' + c.id, {method: 'PATCH', body: JSON.stringify(body)}); if(!r.ok){ g('ed_go').disabled = false; return bad('Could not save the change.'); }
+    const info = await postUpd(c.id, 'note', 'Levels changed: ' + ch.join(', ') + (why ? '. ' + why : '.')); ov.remove(); await load(); msg = 'Levels updated. ' + info; paint();
+  };
 }
 let lastTick = 0;
 async function autoCheck(){   // posters and admins: ask the server to check open calls against price (stop hit, targets, closing); reloads if anything changed
