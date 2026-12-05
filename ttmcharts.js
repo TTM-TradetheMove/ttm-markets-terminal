@@ -261,7 +261,53 @@ const bandOver = (a, q, fillCol) => { const {c, X, Y, i0, i1, res} = a; if(!res)
 const lineOver = (a, arr, col, w) => { const {c, X, Y, i0, i1} = a; c.strokeStyle = col; c.lineWidth = w || 1.3; c.beginPath(); let on = false; for(let i = i0; i <= i1; i++){ const v = arr[i]; if(v == null){ on = false; continue; } if(on) c.lineTo(X(i), Y(v)); else { c.moveTo(X(i), Y(v)); on = true; } } c.stroke(); c.lineWidth = 1; };
 const GR = '#26a69a', RD = '#ef5350';
 const subOsc = (id, o2) => o2; 
+
+/* ---------- TTM Chart Patterns: finds double tops/bottoms, head and shoulders, triangles and wedges from confirmed swings only (nothing repaints),
+   marks the breakout, projects the measured move and records whether price reached it. Educational: a pattern is a guide, not a signal. ---------- */
+const patCalc = (r, q) => {
+  const n = r.length; if(n < 60) return {pats: []};
+  const sw = swingsCalc(r, q.L), at = atrCalc(r, 14), tol = q.tol / 100, pats = [], seen = {};
+  const atr = i => at[Math.max(0, Math.min(n - 1, i))] || (r[Math.max(0, Math.min(n - 1, i))].h - r[Math.max(0, Math.min(n - 1, i))].l) || 1e-9;
+  const brk = (from, to, f) => { for(let k = Math.max(0, from); k <= Math.min(n - 1, to); k++) if(f(k)) return k; return -1; };
+  const add = p => { const key = p.kind + '|' + p.dir + '|' + p.brk; if(seen[key]) return; seen[key] = 1; pats.push(p); };
+  for(let a = 0; a + 2 < sw.length; a++){
+    const s0 = sw[a], s1 = sw[a + 1], s2 = sw[a + 2];
+    // double top / bottom
+    if(s0.t === s2.t){ const top = s0.t === 'h', avg = (s0.p + s2.p) / 2, nk = s1.p, ht = Math.abs(avg - nk);
+      if(Math.abs(s0.p - s2.p) <= tol * avg && ht >= 2.5 * atr(s2.i) && s2.i - s0.i >= 6){ const k = brk(s2.conf, s2.conf + Math.max(30, 2 * (s2.i - s0.i)), j => top ? r[j].c < nk : r[j].c > nk);
+        if(k >= 0) add({kind: top ? 'Double top' : 'Double bottom', fam: 'dbl', dir: top ? -1 : 1, poly: [[[s0.i, s0.p], [s1.i, s1.p], [s2.i, s2.p]]], lvl: [[s1.i, nk, k, nk]], level: nk, height: ht, target: top ? nk - ht : nk + ht, brk: k, i0: s0.i, bp: r[k].c}); } }
+    // head and shoulders / inverse
+    if(a + 4 < sw.length){ const s3 = sw[a + 3], s4 = sw[a + 4]; if(s0.t === s2.t && s2.t === s4.t && s1.t === s3.t && s0.t !== s1.t){ const top = s0.t === 'h', sg = top ? 1 : -1, avgS = (s0.p + s4.p) / 2;
+        if(sg * (s2.p - s0.p) > 0 && sg * (s2.p - s4.p) > 0 && Math.abs(s2.p - Math.max(sg * s0.p, sg * s4.p) * sg) >= atr(s2.i) && Math.abs(s0.p - s4.p) <= 3 * tol * avgS){
+          const nl = k => s1.p + (s3.p - s1.p) * (k - s1.i) / ((s3.i - s1.i) || 1), ht = Math.abs(s2.p - nl(s2.i));
+          if(ht >= 2.5 * atr(s2.i)){ const k = brk(s4.conf, s4.conf + Math.max(30, 2 * (s4.i - s0.i)), j => top ? r[j].c < nl(j) : r[j].c > nl(j));
+            if(k >= 0){ const lv = nl(k); add({kind: top ? 'Head & shoulders' : 'Inverse H&S', fam: 'hs', dir: top ? -1 : 1, poly: [[[s0.i, s0.p], [s1.i, s1.p], [s2.i, s2.p], [s3.i, s3.p], [s4.i, s4.p]]], lvl: [[s1.i, s1.p, k, lv]], level: lv, height: ht, target: top ? lv - ht : lv + ht, brk: k, i0: s0.i, bp: r[k].c}); } } } } }
+    // triangles and wedges from 4 swings: two highs, two lows
+    if(a + 3 < sw.length){ const s3 = sw[a + 3]; if(s0.t !== s1.t && s1.t !== s2.t && s2.t !== s3.t){ const hs = [s0, s1, s2, s3].filter(z => z.t === 'h'), ls = [s0, s1, s2, s3].filter(z => z.t === 'l');
+        if(hs.length === 2 && ls.length === 2){ const up = k => hs[0].p + (hs[1].p - hs[0].p) * (k - hs[0].i) / ((hs[1].i - hs[0].i) || 1), lo = k => ls[0].p + (ls[1].p - ls[0].p) * (k - ls[0].i) / ((ls[1].i - ls[0].i) || 1), ia = Math.min(hs[0].i, ls[0].i), ib = Math.max(hs[1].i, ls[1].i), span = ib - ia, w0 = up(ia) - lo(ia), w1 = up(ib) - lo(ib);
+          if(span >= 12 && w1 > 0 && w0 > w1 * 1.25 && w0 >= 3 * atr(ib)){ const dh = (up(ib) - up(ia)) / w0, dl = (lo(ib) - lo(ia)) / w0, F = .25, fh = Math.abs(dh) < F, fl = Math.abs(dl) < F; let kind = '', fam = 'tri';
+            if(fh && dl >= F) kind = 'Ascending triangle'; else if(fl && dh <= -F) kind = 'Descending triangle'; else if(dh <= -F && dl >= F) kind = 'Symmetrical triangle'; else if(dh >= F && dl >= F){ kind = 'Rising wedge'; fam = 'wdg'; } else if(dh <= -F && dl <= -F){ kind = 'Falling wedge'; fam = 'wdg'; }
+            if(kind){ let dir = 0, k = -1; for(let j = Math.max(s3.conf, ia); j <= Math.min(n - 1, s3.conf + Math.max(30, span)); j++){ if(r[j].c > up(j)){ dir = 1; k = j; break; } if(r[j].c < lo(j)){ dir = -1; k = j; break; } }
+              if(k >= 0){ const lv = dir === 1 ? up(k) : lo(k); add({kind, fam, dir, poly: [[[ia, up(ia)], [k, up(k)]], [[ia, lo(ia)], [k, lo(k)]]], lvl: [], level: lv, height: w0, target: dir === 1 ? lv + w0 : lv - w0, brk: k, i0: ia, bp: r[k].c}); } } } } } }
+  }
+  // what happened next: target reached, failed (closed back through the level by half the height), or ran out of time
+  pats.forEach(p => { const lim = Math.min(n - 1, p.brk + Math.max(40, 3 * (p.brk - p.i0))); p.res = 'open'; p.end = n - 1; for(let k = p.brk + 1; k <= lim; k++){ const hit = p.dir === 1 ? r[k].h >= p.target : r[k].l <= p.target, bad = p.dir === 1 ? r[k].c < p.level - .5 * p.height : r[k].c > p.level + .5 * p.height; if(hit){ p.res = 'hit'; p.end = k; break; } if(bad){ p.res = 'fail'; p.end = k; break; } if(k === lim && lim < n - 1){ p.res = 'miss'; p.end = k; } } });
+  pats.sort((a, b) => a.brk - b.brk); return {pats};
+};
+const YN = [['y', 'Yes'], ['n', 'No']];
 IND.push(
+  withP({id: 'pat', pane: 'overlay', calc: r => patCalc(r, ip('pat')),
+   over: a => { const {c, g, X, Y, i0, i1, res} = a; if(!res) return; const q = ip('pat'), tm = (typeof S !== 'undefined' && S && TFMS[S.tf]) || 36e5, grp = tm <= 9e5 ? 'tfL' : tm <= 144e5 ? 'tfM' : 'tfH';
+     if(q[grp] !== 'y'){ txt(c, 'TTM Chart Patterns are switched off for this time frame (change it in the indicator settings)', 10, g.mT + 24, '#8b8f9a', 'left', '600 11px system-ui,sans-serif'); return; }
+     const list = res.pats.filter(p => q[p.fam] === 'y'), done = list.filter(p => p.res === 'hit' || p.res === 'fail' || p.res === 'miss'), hit = done.filter(p => p.res === 'hit').length;
+     txt(c, 'Patterns on this chart: ' + list.length + (done.length ? '  ·  measured move reached ' + hit + ' of ' + done.length + ' (' + Math.round(hit / done.length * 100) + '%)' : '') + '  ·  a guide, not a signal', 10, g.mT + 24, '#b6b9c4', 'left', '600 11px system-ui,sans-serif');
+     list.forEach(p => { if(p.end < i0 && p.brk < i0 || p.i0 > i1) return; const col = p.dir === 1 ? q.col : q.col2; c.strokeStyle = col; c.lineWidth = 1.6;
+       p.poly.forEach(pl => { c.beginPath(); pl.forEach((z, j) => { const x = X(z[0]), y = Y(z[1]); j ? c.lineTo(x, y) : c.moveTo(x, y); }); c.stroke(); });
+       c.setLineDash([5, 4]); c.lineWidth = 1.2; (p.lvl || []).forEach(l => { c.beginPath(); c.moveTo(X(l[0]), Y(l[1])); c.lineTo(X(l[2]), Y(l[3])); c.stroke(); }); c.setLineDash([]);
+       const bx = X(p.brk), by = Y(p.bp); c.fillStyle = col; c.beginPath(); if(p.dir === 1){ c.moveTo(bx, by + 4); c.lineTo(bx - 5, by + 12); c.lineTo(bx + 5, by + 12); } else { c.moveTo(bx, by - 4); c.lineTo(bx - 5, by - 12); c.lineTo(bx + 5, by - 12); } c.fill();
+       txt(c, p.kind, bx, p.dir === 1 ? by + 22 : by - 22, col, 'center', '700 11px system-ui,sans-serif');
+       if(q.tgt === 'y'){ const ty = Y(p.target), mark = p.res === 'hit' ? ' ✓ reached' : p.res === 'fail' ? ' ✗ failed' : p.res === 'miss' ? ' – not reached' : ' (open)'; c.setLineDash([2, 4]); c.lineWidth = 1.2; c.strokeStyle = p.res === 'fail' || p.res === 'miss' ? '#7d7d88' : col; c.beginPath(); c.moveTo(bx, ty); c.lineTo(Math.min(g.pw - 4, X(p.end) + 6), ty); c.stroke(); c.setLineDash([]); txt(c, 'Target ' + fnum(p.target) + mark, Math.min(g.pw - 6, X(p.end) + 8), ty - 8, p.res === 'fail' || p.res === 'miss' ? '#8b8f9a' : col, X(p.end) + 8 > g.pw - 150 ? 'right' : 'left', '600 10px system-ui,sans-serif'); } }); c.lineWidth = 1; }},
+   {L: 6, tol: 1.5, dbl: 'y', hs: 'y', tri: 'y', wdg: 'y', tgt: 'y', tfL: 'n', tfM: 'y', tfH: 'y', col: '#26a69a', col2: '#ef5350'}, v => 'TTM Chart Patterns', {nums: [NUM('L', 'Swing length (bars each side)', 3, 30), NUM('tol', 'Matching tolerance %', .3, 5, .1)], sels: [['dbl', 'Show double tops and bottoms', YN], ['hs', 'Show head and shoulders', YN], ['tri', 'Show triangles', YN], ['wdg', 'Show wedges', YN], ['tgt', 'Show measured-move targets', YN], ['tfL', 'Show on 1m to 15m', YN], ['tfM', 'Show on 30m to 4h', YN], ['tfH', 'Show on 6h and above', YN]], cols: [['col', 'Bullish breakout colour'], ['col2', 'Bearish breakout colour']]}),
   withP({id: 'ms', pane: 'overlay', calc: r => structCalc(r, ip('ms').L),
    alerts: [{k: 'hh', name: 'New higher high (HH)'}, {k: 'hl', name: 'New higher low (HL)'}, {k: 'lh', name: 'New lower high (LH)'}, {k: 'll', name: 'New lower low (LL)'}, {k: 'bu', name: 'Bullish break of structure (BOS)'}, {k: 'bd', name: 'Bearish break of structure (BOS)'}, {k: 'cu', name: 'Bullish change of character (CHoCH)'}, {k: 'cd', name: 'Bearish change of character (CHoCH)'}],
    alertHits: (r, res) => res.sw.filter(s => s.lab.length === 2).map(s => ({i: s.conf, k: s.lab.toLowerCase()})).concat(res.ev.map(e => ({i: e.i, k: e.k}))),
