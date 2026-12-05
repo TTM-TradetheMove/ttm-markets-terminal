@@ -49,16 +49,19 @@ async function load(){
 }
 
 let calOff = 0;
-function calHtml(fs){   // month grids (this month and next), days with free times are tappable and show how many
-  const first = new Date(fs[Object.keys(fs).sort((a, b) => fs[a][0] - fs[b][0])[0]][0]); const base = new Date(new Date().getFullYear(), new Date().getMonth() + calOff, 1), todayK = dkey(Date.now());
-  const lastK = Object.keys(fs).reduce((m, k) => Math.max(m, fs[k][fs[k].length - 1]), 0), lastD = new Date(lastK), maxOff = (lastD.getFullYear() - new Date().getFullYear()) * 12 + lastD.getMonth() - new Date().getMonth();
-  const month = off => { const m0 = new Date(base.getFullYear(), base.getMonth() + off, 1), y = m0.getFullYear(), m = m0.getMonth(), lead = (m0.getDay() + 6) % 7, n = new Date(y, m + 1, 0).getDate();
-    let g = '<div class="mon"><div class="mh">' + m0.toLocaleDateString(undefined, {month: 'long', year: 'numeric'}) + '</div><div class="cal">' + ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map(x => '<i>' + x + '</i>').join('');
-    for(let i = 0; i < lead; i++) g += '<span class="e"></span>';
-    for(let d = 1; d <= n; d++){ const k = y + '-' + (m + 1) + '-' + d, f = fs[k];
-      g += f ? '<button data-day="' + k + '" class="av' + (k === dayKey ? ' on' : '') + (k === todayK ? ' td' : '') + '"><b>' + d + '</b><small>' + f.length + ' free</small></button>' : '<span class="no' + (k === todayK ? ' td' : '') + '"><b>' + d + '</b></span>'; }
+function calHtml(fs){   // calendar of this month and next; each free day is a heat tile (more free times = brighter gold)
+  const todayK = dkey(Date.now()), now = new Date(), cnt = Object.keys(fs).map(k => fs[k].length), mx = Math.max.apply(null, cnt.concat([1]));
+  const lastT = Object.keys(fs).reduce((m, k) => Math.max(m, fs[k][fs[k].length - 1]), 0), lastD = new Date(lastT), maxOff = (lastD.getFullYear() - now.getFullYear()) * 12 + lastD.getMonth() - now.getMonth();
+  const lv = n => { const r = n / mx; return r > .75 ? 4 : r > .5 ? 3 : r > .25 ? 2 : 1; };
+  const month = off => { const m0 = new Date(now.getFullYear(), now.getMonth() + calOff + off, 1), y = m0.getFullYear(), m = m0.getMonth(), lead = (m0.getDay() + 6) % 7, n = new Date(y, m + 1, 0).getDate(), pv = new Date(y, m, 0).getDate();
+    const nav = off === 0 ? '<button class="mn" data-cal="-1" ' + (calOff <= 0 ? 'disabled' : '') + ' aria-label="Earlier">&#9650;</button>' : '<button class="mn" data-cal="1" ' + (calOff >= maxOff - 1 ? 'disabled' : '') + ' aria-label="Later">&#9660;</button>';
+    let g = '<div class="mon"><div class="mh"><span>' + m0.toLocaleDateString(undefined, {month: 'long', year: 'numeric'}) + '</span>' + nav + '</div><div class="cal">' + ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'].map(x => '<i>' + x + '</i>').join('');
+    for(let i = lead - 1; i >= 0; i--) g += '<span class="no adj"><b>' + (pv - i) + '</b></span>';
+    for(let d = 1; d <= n; d++){ const k = y + '-' + (m + 1) + '-' + d, f = fs[k], td = k === todayK ? ' td' : '';
+      g += f ? '<button data-day="' + k + '" class="av l' + lv(f.length) + (k === dayKey ? ' on' : '') + td + '"><b>' + d + '</b><small>' + f.length + ' free</small></button>' : '<span class="no' + td + '"><b>' + d + '</b></span>'; }
+    const tail = (7 - ((lead + n) % 7)) % 7; for(let i = 1; i <= tail; i++) g += '<span class="no adj"><b>' + i + '</b></span>';
     return g + '</div></div>'; };
-  return '<div class="calnav"><button data-cal="-1" ' + (calOff <= 0 ? 'disabled' : '') + '>&#8249; Earlier</button><span class="note">Tap a date with free times</span><button data-cal="1" ' + (calOff >= maxOff - 1 ? 'disabled' : '') + '>Later &#8250;</button></div><div class="mons">' + month(0) + month(1) + '</div>'
+  return '<div class="mons">' + month(0) + month(1) + '</div><div class="legend note"><span><i class="lg l1"></i>few times</span><span><i class="lg l4"></i>lots of times</span><span><i class="lg td2"></i>today</span><span>Tap a lit-up date</span></div>'
     + (dayKey && fs[dayKey] ? '<div class="note" style="margin:2px 0"><b style="color:var(--text)">' + fmtD(fs[dayKey][0]) + '</b> · pick a time</div>' : '');
 }
 function bookHtml(){
