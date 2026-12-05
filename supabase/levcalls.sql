@@ -2,7 +2,7 @@
 -- Members open them on the Lev Calls page and copy them into their own TTM paper account: they type the margin they want to put
 -- in, and the page works out the size, the liquidation price and a stop that sits safely above it (isolated margin, so the most
 -- anyone can lose on a copy is the margin they entered). Simulated money only.
--- Access is the same as TTM Holds for now: admins and anyone with the Team switch/badge. Only admins can post.
+-- Access is the same as TTM Holds for now: admins and anyone with the Team switch/badge. Admins and the Team can post; everyone else can use the LENS Lev Call tool for their own planning but cannot post.
 -- Run once in the Supabase SQL editor (after holds.sql). Safe to run again.
 
 create table if not exists public.ttm_lev_calls (
@@ -20,8 +20,10 @@ create table if not exists public.ttm_lev_calls (
   result_note text not null default '',
   published boolean not null default true,
   created_at timestamptz not null default now(),
-  closed_at timestamptz
+  closed_at timestamptz,
+  posted_by uuid default auth.uid()
 );
+alter table public.ttm_lev_calls add column if not exists posted_by uuid default auth.uid();
 create index if not exists ttm_lev_calls_idx on public.ttm_lev_calls (published, status, created_at desc);
 
 -- who copied what (so you can see how many members copied each call, and so nobody copies the same call twice by accident)
@@ -43,11 +45,11 @@ alter table public.ttm_lev_copies enable row level security;
 drop policy if exists levc_read on public.ttm_lev_calls;
 create policy levc_read on public.ttm_lev_calls for select using (public.ttm_holds_ok() and (published or public.ttm_holds_admin()));
 drop policy if exists levc_ins on public.ttm_lev_calls;
-create policy levc_ins on public.ttm_lev_calls for insert with check (public.ttm_holds_admin());
+create policy levc_ins on public.ttm_lev_calls for insert with check (public.ttm_holds_ok());
 drop policy if exists levc_upd on public.ttm_lev_calls;
-create policy levc_upd on public.ttm_lev_calls for update using (public.ttm_holds_admin()) with check (public.ttm_holds_admin());
+create policy levc_upd on public.ttm_lev_calls for update using (public.ttm_holds_admin() or (public.ttm_holds_ok() and posted_by = auth.uid())) with check (public.ttm_holds_admin() or (public.ttm_holds_ok() and posted_by = auth.uid()));
 drop policy if exists levc_del on public.ttm_lev_calls;
-create policy levc_del on public.ttm_lev_calls for delete using (public.ttm_holds_admin());
+create policy levc_del on public.ttm_lev_calls for delete using (public.ttm_holds_admin() or (public.ttm_holds_ok() and posted_by = auth.uid()));
 
 drop policy if exists levcp_read on public.ttm_lev_copies;
 create policy levcp_read on public.ttm_lev_copies for select using (user_id = auth.uid() or public.ttm_holds_admin());

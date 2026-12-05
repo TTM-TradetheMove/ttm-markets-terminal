@@ -37,7 +37,7 @@ const $ = id => document.getElementById(id), esc = s => String(s == null ? '' : 
 const A = (p, o) => window.ttmApi(p, o), app = $('app');
 const px = v => v == null || v === '' ? '' : (v = +v) >= 1000 ? v.toLocaleString(undefined, {maximumFractionDigits: 1}) : v >= 100 ? String(+v.toFixed(2)) : v >= 1 ? String(+v.toFixed(3)) : String(+v.toPrecision(4));
 const n2 = v => (+v).toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2}), usd = v => (v < 0 ? '-' : '') + '$' + n2(Math.abs(v));
-let OK = null, ADMIN = false, ME = null, R = [], MINE = {}, ACC = [], LIVE = {}, CP = null, msg = '';
+let OK = null, TEAM = true, ADMIN = false, ME = null, R = [], MINE = {}, ACC = [], LIVE = {}, CP = null, msg = '';
 const BUF = 1.25;   // the stop must sit at least this far inside the liquidation price (liquidation distance = 0.9 / leverage, the same model the paper account uses)
 const safeLevFor = dist => dist > 0 ? Math.max(1, Math.floor(0.9 / (dist * BUF) * 10) / 10) : 125;
 const statusOf = c => c.status === 'open' ? 'Open' : c.status === 'closed' ? 'Closed' : 'Cancelled';
@@ -63,7 +63,7 @@ function card(c){ const lg = c.side === 'long', last = LIVE[c.feed_sym], cp = +c
     + rw('Live price', last ? px(last) + (mv != null ? ' <span class="' + (mv >= 0 ? 'up' : 'dn') + '">(' + (mv >= 0 ? '+' : '') + mv.toFixed(1) + '% since call)</span>' : '') : '—') + '</div>'
     + (c.result_note ? '<div class="note">' + esc(c.result_note) + '</div>' : '')
     + '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">' + (open ? '<button class="btn" data-cp="' + c.id + '">Copy to my paper account</button>' : '') + (mine ? '<span class="note">You copied this ' + mine + (mine > 1 ? ' times' : ' time') + '</span>' : '')
-    + (ADMIN ? '<span style="flex:1"></span>' + (open ? '<button class="btn o s" data-close="' + c.id + '">Mark closed</button><button class="btn o s" data-cancel="' + c.id + '">Cancel</button>' : '') + '<button class="btn o s" data-del="' + c.id + '">Delete</button>' : '') + '</div></div>'; }
+    + (ADMIN || c.posted_by === ME ? '<span style="flex:1"></span>' + (open ? '<button class="btn o s" data-close="' + c.id + '">Mark closed</button><button class="btn o s" data-cancel="' + c.id + '">Cancel</button>' : '') + '<button class="btn o s" data-del="' + c.id + '">Delete</button>' : '') + '</div></div>'; }
 
 function paint(){
   if(OK === null){ app.innerHTML = '<div class="note">Loading…</div>'; return; }
@@ -72,7 +72,7 @@ function paint(){
   const open = R.filter(c => c.status === 'open'), done = R.filter(c => c.status !== 'open');
   app.innerHTML = '<div><div class="tag">TTM LEV CALLS</div><h1>Leveraged setups</h1><div class="note" style="max-width:700px;margin-top:4px">Long or short setups with the entries, stop and targets. Press <b>Copy to my paper account</b>, type the margin you want to put in, and the size, liquidation price and a safe stop are worked out for you. Each copy is an isolated trade, so the most you can lose on it is the margin you enter. Simulated money only.</div></div>'
     + (msg ? '<div class="warn">' + esc(msg) + '</div>' : '')
-    + (open.length ? '<div class="grid">' + open.map(card).join('') + '</div>' : '<div class="note">No open Lev Calls right now.' + (ADMIN ? ' Open a crypto perp chart in LENS and press ⚡ Lev Call.' : '') + '</div>')
+    + (open.length ? '<div class="grid">' + open.map(card).join('') + '</div>' : '<div class="note">No open Lev Calls right now.' + (ADMIN || TEAM ? ' Open a crypto perp chart in LENS and press ⚡ Lev Call.' : '') + '</div>')
     + (done.length ? '<h3 style="margin:8px 0 0">Past calls</h3><div class="grid">' + done.map(card).join('') + '</div>' : '')
     + '<div class="disc">Educational and simulated only, not financial advice. Leverage multiplies losses as well as gains. Pending entries fill and stops and targets are checked while LENS is open (the same as the paper trading in LENS).</div>';
 }
@@ -113,7 +113,7 @@ document.addEventListener('click', async e => { const t = e.target;
   if(t.id === 'go'){ place(); return; }
   if(t.id === 'mk'){ const nm = ($('nm').value || '').trim() || 'My paper account', bal = Math.max(100, +$('bal').value || 10000), w = window.ttmWho(); const r = await A('/rest/v1/ttm_paper_accounts', {method: 'POST', headers: {Prefer: 'return=representation'}, body: JSON.stringify({user_id: ME, name: nm, handle: w.handle || '', start_balance: bal, balance: bal, equity: bal, max_leverage: 20, fee_pct: 0.06, max_open: 0, markets: 'both'})});
     if(!r.ok || !r.json || !r.json[0]){ CP.err = 'Could not create the account. Run supabase/paper_trading.sql first.'; return dlg(); } await loadAcc(); CP.acc = r.json[0].id; await freeOf(); CP.err = ''; dlg(); return; }
-  const id = t.dataset && (t.dataset.close || t.dataset.cancel || t.dataset.del); if(id && ADMIN){ const n = +id;
+  const id = t.dataset && (t.dataset.close || t.dataset.cancel || t.dataset.del); if(id){ const n = +id;
     if(t.dataset.del){ if(!confirm('Delete this Lev Call for everyone? Members\' paper trades are not touched.')) return; await A('/rest/v1/ttm_lev_calls?id=eq.' + n, {method: 'DELETE'}); }
     else await A('/rest/v1/ttm_lev_calls?id=eq.' + n, {method: 'PATCH', body: JSON.stringify({status: t.dataset.close ? 'closed' : 'cancelled', closed_at: new Date().toISOString()})}); await load(); } });
 document.addEventListener('input', async e => { const t = e.target; if(!CP) return; if(t.id === 'mg'){ CP.margin = t.value; const pos = t.selectionStart; dlg(); const n = $('mg'); if(n){ n.focus(); try{ n.setSelectionRange(pos, pos); }catch(x){} } }
