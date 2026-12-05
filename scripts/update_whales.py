@@ -158,7 +158,7 @@ def backfill_positions(wallets, until_day):
                 break
             start = max(int(f["time"]) for f in part) + 1
             _t.sleep(0.4)
-        DIAG.append("%s: %d fills fetched" % (addr[:8], len(fills)))
+        DIAG.append("%s: %d fills fetched, first %s" % (addr[:8], len(fills), min((int(f["time"]) for f in fills), default=0)))
         tl = {}
         for f in sorted(fills, key=lambda x: int(x["time"])):
             c = f.get("coin", "")
@@ -207,15 +207,15 @@ def pos_history():
     except Exception as e:  # noqa
         print("positioning snapshot skipped:", e)
     try:   # one-off free backfill of the days before we started recording
-        recorded = [x for x in hist if len(x) < 5]
+        recorded = [x for x in hist if len(x) < 5]; DIAG.append("recorded %d, rebuilt %d" % (len(recorded), len(hist) - len(recorded)))
         if len(recorded) and not any(len(x) >= 5 for x in hist):
             with open("mm_positions.json") as f:
                 wl = json.load(f).get("wallets", [])
             first = min(x[0] for x in recorded)
             hist = [x for x in backfill_positions(wl, first - 86400000) if x[0] < first] + hist
-            print("rebuilt", sum(1 for x in hist if len(x) >= 5), "days of positioning from trade history")
+            print("rebuilt", sum(1 for x in hist if len(x) >= 5), "days of positioning from trade history"); DIAG.append("rebuilt days: %d" % sum(1 for x in hist if len(x) >= 5))
     except Exception as e:  # noqa
-        print("positioning backfill skipped:", e)
+        print("positioning backfill skipped:", e); DIAG.append("backfill error: " + repr(e)[:200])
     return sorted(hist, key=lambda x: x[0])[-1500:]
 
 
