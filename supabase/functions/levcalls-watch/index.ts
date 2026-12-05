@@ -8,7 +8,7 @@ const CORS = {"Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers"
 const out = (o: unknown, s = 200) => new Response(JSON.stringify(o), {status: s, headers: {...CORS, "Content-Type": "application/json"}});
 const rest = (p: string, o: any = {}) => fetch(URL_ + "/rest/v1/" + p, {...o, headers: {...H, ...(o.headers || {})}});
 const get = async (p: string) => { const r = await rest(p); const j = await r.json(); return Array.isArray(j) ? j : []; };
-let vapidOk = false;
+let vapidOk = false; let PURL = "";   // set per request: ?p=coinm for Coin-M calls
 const dbg: {to: number, subs: number, sent: number, vapid: boolean, errors: string[]} = {to: 0, subs: 0, sent: 0, vapid: true, errors: []};
 async function callerId(req: Request): Promise<string | null> {
   const t = (req.headers.get("authorization") || "").replace(/^Bearer /i, ""); if (!t) return null;
@@ -21,7 +21,7 @@ async function pushTo(userIds: string[], title: string, body: string): Promise<n
     const pub = Deno.env.get("VAPID_PUBLIC"), priv = Deno.env.get("VAPID_PRIVATE"), subj = Deno.env.get("VAPID_SUBJECT") || "https://ttm.markets"; if (!pub || !priv) { dbg.vapid = false; return 0; }
     if (!vapidOk) { webpush.setVapidDetails(subj.startsWith("mailto:") || subj.startsWith("http") ? subj : "mailto:" + subj, pub, priv); vapidOk = true; }
     const subs = await get(`ttm_push_subs?select=*&user_id=in.(${userIds.join(",")})`); dbg.subs += subs.length;
-    const payload = JSON.stringify({title, body, tag: "levcall-" + Date.now(), url: "./levcalls/index.html"});
+    const payload = JSON.stringify({title, body, tag: "levcall-" + Date.now(), url: "./levcalls/index.html" + (typeof PURL === "string" ? PURL : "")});
     let n = 0;
     await Promise.all(subs.map(async (s: any) => {
       try { await webpush.sendNotification({endpoint: s.endpoint, keys: {p256dh: s.p256dh, auth: s.auth}}, payload, {TTL: 6 * 3600, urgency: "high"}); n++; dbg.sent++; }
@@ -52,7 +52,8 @@ Deno.serve(async (req) => {
     if (c.announced) return out({ok: true, sent: 0, already: true});
     const e0 = (c.entries || [])[0], tp1 = (c.tps || [])[0];
     const txt = String(c.thesis || "").trim() || ((c.entry_type === "market" ? "Market " : "Limit ") + (c.side === "long" ? "buy" : "sell") + (e0 ? " " + px(Number(e0.p)) : "") + " · stop " + px(Number(c.sl)) + (tp1 ? " · TP1 " + px(Number(tp1.p)) : "") + " · up to " + c.max_lev + "×");
-    const ids = await accessIds(), sent = await pushTo(ids, `⚡ New Lev Call: ${c.sym} ${c.side}`, txt.slice(0, 180));
+    PURL = c.product === "coinm" ? "?p=coinm" : "";
+  const ids = await accessIds(), sent = await pushTo(ids, `${c.product === "coinm" ? "🪙 New Coin-M Call" : "⚡ New Lev Call"}: ${c.sym} ${c.side}`, txt.slice(0, 180));
     await rest(`ttm_lev_calls?id=eq.${c.id}`, {method: "PATCH", body: JSON.stringify({announced: true})});
     return out({ok: true, people: ids.length, sent, dbg});
   }
@@ -62,7 +63,8 @@ Deno.serve(async (req) => {
   if (!(prof && prof.is_admin) && String(call.posted_by) !== me) return out({ok: false, error: "Only the person who posted this call can alert its followers."}, 403);
   if (u.notified) return out({ok: true, sent: 0, already: true});
   const ids = [...new Set((await get(`ttm_lev_copies?select=user_id&call_id=eq.${call.id}`)).map((x: any) => String(x.user_id)))];
-  const sym = String(call.sym) + " " + String(call.side);
+  PURL = call.product === "coinm" ? "?p=coinm" : "";
+  const sym = (call.product === "coinm" ? "Coin-M " : "") + String(call.sym) + " " + String(call.side);
   const sent = await pushTo(ids, (TITLE[u.kind] || TITLE.note)(sym), String(u.text || (u.kind === "tp1" ? "Take your first profit and move your stop loss to your entry price." : "Open Lev Calls for the details.")).slice(0, 180));
   await rest(`ttm_lev_updates?id=eq.${u.id}`, {method: "PATCH", body: JSON.stringify({notified: true})});
   return out({ok: true, copiers: ids.length, sent, dbg});
