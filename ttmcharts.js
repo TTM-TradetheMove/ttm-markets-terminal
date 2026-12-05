@@ -718,7 +718,7 @@ async function levCall(){ if(!S || !S.sym) return; if($('tcLv')){ levClose(); re
   const rd = v => v >= 100 ? +v.toFixed(2) : v >= 1 ? +v.toFixed(3) : +v.toPrecision(4), pf = v => v >= 100 ? v.toFixed(2) : v >= 1 ? v.toFixed(3) : v.toPrecision(4);
   const K = {side: 'long', hi: last ? rd(last) : '', lo: last ? rd(last * 0.97) : '', n: 2, sl: last ? rd(last * 0.94) : '', tp: [last ? rd(last * 1.05) : '', last ? rd(last * 1.09) : '', ''], lev: 10};
   const root = $('ttc'); if(!root) return; const el = document.createElement('div'); el.id = 'tcLv';
-  el.style.cssText = 'position:absolute;z-index:7;top:64px;right:10px;width:320px;max-height:calc(100% - 80px);overflow:auto;box-sizing:border-box;background:#0f0f13;border:1px solid #dba118;border-radius:12px;padding:12px;color:#e6e6ea;font:12.5px system-ui,sans-serif;box-shadow:0 10px 30px rgba(0,0,0,.5)';
+  const dock = $('tcCw') && window.innerWidth > 760; el.style.cssText = (dock ? 'flex:none;width:300px;box-sizing:border-box;height:100%;overflow:auto;border-left:1px solid #dba118;border-radius:0;' : 'position:absolute;z-index:7;top:64px;right:10px;width:316px;max-width:calc(100% - 20px);max-height:calc(100% - 80px);overflow:auto;border:1px solid #dba118;border-radius:12px;box-shadow:0 10px 40px rgba(0,0,0,.65);') + 'background:#16161b;padding:12px;font:12.5px system-ui,sans-serif;color:#e6e6ea';
   const inp = (id, v, w) => `<input id="${id}" value="${v}" inputmode="decimal" style="width:${w || '100%'};box-sizing:border-box;background:#101014;border:1px solid #33333b;color:#e6e6ea;border-radius:7px;padding:6px 7px;font:inherit">`;
   const lab = (t, h) => `<label style="display:flex;flex-direction:column;gap:3px;font-size:11px;color:#9a9aa5">${t}${h}</label>`;
   el.innerHTML = `<div style="display:flex;align-items:center;gap:8px;margin-bottom:8px"><b style="font-size:14px;color:#dba118">⚡ Lev Call · ${esc(tick)}</b><span style="flex:1"></span><button type="button" id="lvX" style="background:none;border:0;color:#9a9aa5;font-size:18px;cursor:pointer">×</button></div>
@@ -728,7 +728,7 @@ async function levCall(){ if(!S || !S.sym) return; if($('tcLv')){ levClose(); re
   <label style="display:flex;flex-direction:column;gap:3px;font-size:11px;color:#9a9aa5;margin-top:8px">Short thesis<textarea id="lvTh" maxlength="300" style="min-height:48px;background:#101014;border:1px solid #33333b;color:#e6e6ea;border-radius:7px;padding:6px 7px;font:inherit;resize:vertical"></textarea></label>
   <div id="lvMsg" style="margin-top:6px;font-size:11.5px;color:#e8b038;min-height:14px"></div>
   <button type="button" id="lvAdd" style="width:100%;margin-top:4px;background:linear-gradient(#f0c24a,#d9a021);color:#111;border:0;border-radius:9px;padding:9px;font-weight:800;cursor:pointer">Post Lev Call</button>`;
-  root.appendChild(el); const q2 = id => el.querySelector('#' + id);
+  if(dock) $('tcCw').after(el); else root.appendChild(el); try{ window.dispatchEvent(new Event('resize')); }catch(e){} const q2 = id => el.querySelector('#' + id);
   const calc = () => { const dir = K.side === 'long' ? 1 : -1, hi = +K.hi || 0, lo = +K.lo || 0, n = Math.max(1, Math.min(3, Math.round(+K.n) || 1)); let pts = [];
     if(hi > 0 && lo > 0 && lo !== hi && n > 1){ for(let i = 0; i < n; i++) pts.push(hi + (lo - hi) * i / (n - 1)); } else if(hi > 0) pts = [hi];
     const w = n === 1 || pts.length === 1 ? [100] : n === 2 ? [40, 60] : [20, 30, 50]; const E = pts.map((p, i) => ({p: rd(p), pct: w[i] || 0}));
