@@ -124,6 +124,9 @@ async function wrap(btn, fn){ if(btn) btn.disabled = true; try{ await fn(); }cat
 const num = id => { const v = parseInt(($(id).value || '').trim(), 10); return isFinite(v) ? v : null; };
 const dtLocal = id => { const v = $(id).value; return v ? new Date(v).toISOString() : null; };
 
+app.addEventListener('change', ev => {   // keep unsaved hour edits so a repaint or error never wipes them
+  const i = ev.target; if(!i || !i.dataset || !i.dataset.w) return; const [k, n, p] = i.dataset.w.split(':'); if(W[k] && W[k][+n]) W[k][+n][+p] = i.value;
+});
 app.addEventListener('click', async ev => {
   const t = ev.target.closest('button,a'); if(!t) return; const d = t.dataset || {};
   if(d.tab){ tab = d.tab; msg = ''; paint(); return; }
@@ -152,7 +155,8 @@ app.addEventListener('click', async ev => {
     const r = await A('/rest/v1/ttm_sess_zoom?id=eq.1', {method: 'PATCH', headers: {Prefer: 'return=minimal'}, body: JSON.stringify({url: u, passcode: ($('z_pass').value || '').trim()})}); await load(); say(r.ok ? (u ? 'Zoom link saved. It is used whenever you accept without pasting one.' : 'Zoom link cleared.') : 'Could not save. Run the latest supabase/sessions.sql first.', true); }); return; }
   if(t.id === 'availSave'){ await wrap(t, async () => {
     const weekly = {}; app.querySelectorAll('[data-w]').forEach(i => { const [k, n, p] = i.dataset.w.split(':'); (weekly[k] = weekly[k] || [])[+n] = (weekly[k][+n] || ['', '']); weekly[k][+n][+p] = i.value; });
-    for(const k in weekly){ weekly[k] = weekly[k].filter(w => w && w[0] && w[1]); for(const w of weekly[k]) if(hm(w[1]) <= hm(w[0])){ say('Each block must end after it starts.', true); return; } if(!weekly[k].length) delete weekly[k]; }
+    for(const k in weekly){ for(const w of weekly[k]) if(!w || !w[0] || !w[1]){ say('One of your hours is missing a start or end time. Fill both (for example 9:00 PM to 10:00 PM) or press Remove.', true); return; }
+      for(const w of weekly[k]) if(hm(w[1]) <= hm(w[0])){ const dn = (DOW.find(x => x[0] === k) || [0, 'that day'])[1]; say(dn + ': the end time must be after the start. Change the end time first (for example 10:00 PM), then the start.', true); return; } if(!weekly[k].length) delete weekly[k]; }
     const durs = ($('c_dur').value || '').split(/[ ,]+/).map(x => parseInt(x, 10)).filter(x => x > 0 && x <= 480); if(!durs.length){ say('Add at least one session length.', true); return; }
     const row = {weekly, durations: durs, step_min: Math.max(5, num('c_step') || 30), buffer_min: Math.max(0, num('c_buf') || 0), min_notice_h: Math.max(0, num('c_notice') || 0), max_days: Math.min(180, Math.max(1, num('c_max') || 45)), tz: ($('c_tz').value || '').trim() || 'Australia/Sydney', intro: ($('c_intro').value || '').trim()};
     try{ new Intl.DateTimeFormat('en-US', {timeZone: row.tz}); }catch(e){ say('That time zone name is not valid. Use a name like Australia/Sydney.', true); return; }
@@ -168,6 +172,6 @@ app.addEventListener('click', async ev => {
     const f = await fnCall({action: 'event_new', id: r.json[0].id, link: ($('e_link').value || '').trim()}); tab = 'events'; await load();
     say(f.ok ? 'Published and announced. ' + (f.auto ? 'A Zoom meeting was created.' : '') : 'The session was saved but: ' + (f.error || 'no link was made.'), true); }); return; }
 });
-window.addEventListener('focus', () => { if(OK && document.visibilityState === 'visible') load(); });
+window.addEventListener('focus', () => { if(OK && document.visibilityState === 'visible' && tab !== 'avail' && tab !== 'newev') load(); });
 let tries = 0; const boot = setInterval(() => { const w = window.ttmWho ? window.ttmWho() : null; tries++; if(w && w.user && w.ready){ clearInterval(boot); load(); } else if(tries === 50){ OK = false; paint(); } else if(tries > 400) clearInterval(boot); }, 150);
 })();
