@@ -9,6 +9,8 @@ H = {"User-Agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, l
 def clean(n):
     n = re.sub(r"\s+(Common Stock|Class [A-Z] Common Stock|Ordinary Shares?|American Depositary Shares?.*|Inc\.?|Corporation|Corp\.?)$", "", n or "", flags=re.I)
     return n.strip()[:48]
+ETF_US = [["IBIT", "iShares Bitcoin Trust"], ["FBTC", "Fidelity Wise Origin Bitcoin"], ["ARKB", "ARK 21Shares Bitcoin"], ["BITB", "Bitwise Bitcoin ETF"], ["GBTC", "Grayscale Bitcoin Trust"], ["HODL", "VanEck Bitcoin ETF"], ["ETHA", "iShares Ethereum Trust"], ["FETH", "Fidelity Ethereum Fund"], ["ETHE", "Grayscale Ethereum Trust"], ["BITO", "ProShares Bitcoin Strategy"], ["SPY", "SPDR S&P 500 ETF"], ["VOO", "Vanguard S&P 500 ETF"], ["VTI", "Vanguard Total Market ETF"], ["QQQ", "Invesco QQQ (Nasdaq 100)"], ["IWM", "iShares Russell 2000"], ["DIA", "SPDR Dow Jones ETF"], ["GLD", "SPDR Gold Shares"], ["IAU", "iShares Gold Trust"], ["SLV", "iShares Silver Trust"], ["TLT", "iShares 20+ Year Treasury"], ["COPX", "Global X Copper Miners"], ["URA", "Global X Uranium ETF"], ["GDX", "VanEck Gold Miners"], ["SMH", "VanEck Semiconductor ETF"]]
+ETF_AU = [["VAS", "Vanguard Australian Shares ETF"], ["VGS", "Vanguard MSCI Intl Shares ETF"], ["VTS", "Vanguard US Total Market ETF"], ["NDQ", "BetaShares Nasdaq 100 ETF"], ["IVV", "iShares S&P 500 ETF"], ["A200", "BetaShares Australia 200 ETF"], ["IOZ", "iShares Core S&P/ASX 200 ETF"], ["STW", "SPDR S&P/ASX 200 Fund"], ["ETHI", "BetaShares Global Sustainability Leaders"], ["QAU", "BetaShares Gold Bullion ETF (AUD hedged)"], ["GOLD", "Global X Physical Gold"], ["MVW", "VanEck Australian Equal Weight ETF"]]
 old = {}
 try: old = json.load(open(OUT))
 except Exception: pass
@@ -36,5 +38,9 @@ try:
     au.sort(key=lambda x: -x[2])
 except Exception as e:
     print("ASX list failed:", e); au = old.get("au", [])
+# ETFs are not in the screener or the ASX company directory, so a fixed list is added (LENS charts any symbol Yahoo carries)
+for lst, etfs in ((us, ETF_US), (au, ETF_AU)):
+    have = {x[0] for x in lst}
+    lst.extend([s_, n_, 0, "ETFs"] for s_, n_ in etfs if s_ not in have)
 json.dump({"asof": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "us": us, "au": au}, open(OUT, "w"), separators=(",", ":"))
 print("us", len(us), "au", len(au))
