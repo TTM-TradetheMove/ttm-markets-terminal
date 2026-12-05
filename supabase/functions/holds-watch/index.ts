@@ -4,7 +4,7 @@ import webpush from "npm:web-push@3.6.7";
 //  - a target is hit,                         - an update was posted to the call's log.
 // A newly posted call is announced once to everyone with Holds access (admins, Team switch, Team badge).
 // Each alert is sent once (remembered in ttm_hold_state). Prices: Bybit spot (Binance spot if Bybit refuses this server) or Yahoo (gold, silver, stocks, ETFs).
-// Secrets: ENGINE_KEY, VAPID_PUBLIC / VAPID_PRIVATE / VAPID_SUBJECT (same ones the other functions use). Keep Verify JWT OFF.
+// Secrets: ENGINE_KEY, VAPID_PUBLIC / VAPID_PRIVATE (the same ones the other functions use; VAPID_SUBJECT is optional). Keep Verify JWT OFF.
 const URL_ = Deno.env.get("SUPABASE_URL")!, KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 const H = {apikey: KEY, Authorization: "Bearer " + KEY, "Content-Type": "application/json"};
 const CORS = {"Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info, x-engine-key", "Access-Control-Allow-Methods": "POST, OPTIONS"};
@@ -61,7 +61,7 @@ async function quote(src: string, sym: string): Promise<Q> {
 async function pushTo(userIds: string[], title: string, body: string): Promise<number> {
   dbg.to += userIds.length; if (!userIds.length) return 0;
   try {
-    const pub = Deno.env.get("VAPID_PUBLIC"), priv = Deno.env.get("VAPID_PRIVATE"), subj = Deno.env.get("VAPID_SUBJECT"); if (!pub || !priv || !subj) { dbg.vapid = false; return 0; }
+    const pub = Deno.env.get("VAPID_PUBLIC"), priv = Deno.env.get("VAPID_PRIVATE"), subj = Deno.env.get("VAPID_SUBJECT") || "https://ttm.markets"; if (!pub || !priv) { dbg.vapid = false; return 0; }
     if (!vapidOk) { webpush.setVapidDetails(subj.startsWith("mailto:") || subj.startsWith("http") ? subj : "mailto:" + subj, pub, priv); vapidOk = true; }
     const subs = await get(`ttm_push_subs?select=*&user_id=in.(${userIds.join(",")})`); dbg.subs += subs.length;
     const payload = JSON.stringify({title, body, tag: "hold-" + Date.now(), url: "./holds/index.html"});
