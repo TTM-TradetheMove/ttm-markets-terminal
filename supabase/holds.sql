@@ -98,6 +98,8 @@ alter table public.ttm_holds add column if not exists closed_px numeric;
 alter table public.ttm_holds add column if not exists close_reason text;
 alter table public.ttm_holds add column if not exists filled jsonb not null default '[]'::jsonb;   -- entry rungs already filled, e.g. [1,2]
 
+alter table public.ttm_holds add column if not exists orders jsonb;   -- managed orders: [{id,side:'buy'|'sell',p,pct,st:'open'|'filled'|'cancelled',at}]
+
 -- keep updated_at fresh
 create or replace function public.ttm_holds_touch() returns trigger language plpgsql as $$ begin new.updated_at := now(); return new; end $$;
 drop trigger if exists ttm_holds_touch on public.ttm_holds;
