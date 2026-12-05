@@ -78,14 +78,15 @@ async function tick(): Promise<any> {
       const sym0 = (c.product === "coinm" ? "Coin-M " : "") + String(c.sym) + " " + String(c.side), ev: {kind: string, text: string, at: number, title?: string}[] = []; let closed = "", lastT = from;
       for (const k of cs) {
         const [t, , h, l] = k; if (t + 5 * 60e3 <= created) continue; lastT = t;
+        const wasEntered = entered;
         if (!entered) {
           if (long ? l <= e0 : h >= e0) { entered = true; enteredAt = new Date(Math.max(t, created)).toISOString(); }
           else if (long ? l <= sl : h >= sl) { ev.push({kind: "closed", at: t, text: `Price reached the stop level (${px(sl)}) before the entry (${px(e0)}) was filled, so the setup is off. Call closed, nothing to do if you had not entered.`}); closed = "Stop level reached before entry"; break; }
           else if (tps.length && (long ? h >= Number(tps[0].p) : l <= Number(tps[0].p))) { ev.push({kind: "closed", at: t, text: `Price reached target 1 (${px(Number(tps[0].p))}) before the entry (${px(e0)}) was filled, so the setup is missed. Call closed.`}); closed = "Target reached before entry"; break; }
           else continue;
         }
-        const stopP = tpHit >= 1 ? avgE : sl;
-        if (long ? l <= stopP : h >= stopP) {
+        const stopP = tpHit >= 1 ? avgE : sl, atEntry = long ? stopP >= avgE : stopP <= avgE, fillCandle = !wasEntered && c.entry_type !== "market";   // a stop moved to entry is not hit by the candle that filled the entry
+        if ((long ? l <= stopP : h >= stopP) && !(atEntry && fillCandle)) {
           if (tpHit >= 1) { ev.push({kind: "closed", at: t, text: `Price came back to the entry (${px(avgE)}) after TP${tpHit}. If you moved your stop to entry you are out at about break-even on the rest. Call closed.`}); closed = `Back at entry after TP${tpHit}`; }
           else { ev.push({kind: "sl", at: t, text: `Stop loss hit at ${px(sl)}. Call closed.`}); closed = "Stop hit"; }
           break;
@@ -145,7 +146,7 @@ Deno.serve(async (req) => {
   const ids = [...new Set((await get(`ttm_lev_copies?select=user_id&call_id=eq.${call.id}`)).map((x: any) => String(x.user_id)))];
   PURL = call.product === "coinm" ? "?p=coinm" : "";
   const sym = (call.product === "coinm" ? "Coin-M " : "") + String(call.sym) + " " + String(call.side);
-  const tx0 = String(u.text || ""), ttl = /^Call cancelled/.test(tx0) ? `🚫 ${sym}: call cancelled` : /^Levels changed/.test(tx0) ? `✏️ ${sym}: levels changed` : (TITLE[u.kind] || TITLE.note)(sym);
+  const tx0 = String(u.text || ""), ttl = /^Call cancelled/.test(tx0) ? `🚫 ${sym}: call cancelled` : /^Levels changed/.test(tx0) ? `✏️ ${sym}: levels changed` : /^Stop moved to entry/.test(tx0) ? `🛡 ${sym}: move your stop to entry` : (TITLE[u.kind] || TITLE.note)(sym);
   const sent = await pushTo(ids, ttl, String(u.text || (u.kind === "tp1" ? "Take your first profit and move your stop loss to your entry price." : "Open Lev Calls for the details.")).slice(0, 180));
   await rest(`ttm_lev_updates?id=eq.${u.id}`, {method: "PATCH", body: JSON.stringify({notified: true})});
   return out({ok: true, copiers: ids.length, sent, dbg});
