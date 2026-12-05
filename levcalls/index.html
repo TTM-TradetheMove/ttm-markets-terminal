@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow">
+<link rel="preconnect" href="https://zqolxnufjsseylzgfztz.supabase.co" crossorigin><link rel="icon" type="image/png" href="../favicon.png"><title>TTM Lev Calls</title>
+<style>
+:root{--bg:#0b0b0c;--card:#121214;--card2:#18181b;--line:#2a2a2e;--text:#e8e6e1;--mute:#9a968c;--gold:#dba118;--gold2:#f2c14e;--g:#3fb47a;--r:#e0554d}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(1100px 480px at 75% -12%,rgba(219,161,24,.11) 0,transparent 62%),var(--bg);color:var(--text);font:14.5px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;min-height:100vh}
+header{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:12px max(16px,env(safe-area-inset-left,0px));border-bottom:1px solid var(--line);background:rgba(11,11,12,.78);backdrop-filter:blur(10px);position:sticky;top:0;z-index:20}
+header a.back{color:var(--text);text-decoration:none;border:1px solid var(--line);border-radius:999px;padding:6px 12px;font-size:13px}
+.brand{display:flex;align-items:center;gap:10px;flex:1;min-width:190px}.logo{width:36px;height:30px;border-radius:9px;background:linear-gradient(135deg,var(--gold),#b97a0c);display:grid;place-items:center;color:#16120a;font-weight:900;font-size:12px}
+.brand b{font-size:15px;letter-spacing:.02em}.brand small{display:block;color:var(--mute);font-size:11.5px;margin-top:-2px}
+main{max-width:1100px;margin:0 auto;padding:18px max(16px,env(safe-area-inset-left,0px)) 70px;display:flex;flex-direction:column;gap:16px}
+h1{font-size:26px;margin:0;letter-spacing:-.01em}.tag{font-size:11.5px;font-weight:800;letter-spacing:.12em;color:var(--gold2)}
+.note{color:var(--mute);font-size:13px}.warn{background:#2a1d0b;border:1px solid #6b4a12;color:#f2c14e;border-radius:10px;padding:9px 12px;font-size:13px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:14px}
+.cd{background:linear-gradient(180deg,#15151a,#0e0e11);border:1px solid var(--line);border-radius:16px;padding:14px 16px;display:flex;flex-direction:column;gap:9px}
+.cd.closed{opacity:.62}.hd{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.hd b{font-size:19px}.pill{font-size:11px;font-weight:800;border-radius:999px;padding:2px 10px;letter-spacing:.04em}
+.long{background:rgba(63,180,122,.16);color:#3fd68a;border:1px solid #2a7a55}.short{background:rgba(224,85,77,.16);color:#ff7a70;border:1px solid #8a342e}.lvp{background:rgba(219,161,24,.14);color:var(--gold2);border:1px solid #6b4a12}
+.rw{display:flex;justify-content:space-between;gap:10px;font-size:13px;padding:3px 0;border-bottom:1px dashed #23232a}.rw span:first-child{color:var(--mute)}.rw:last-child{border:0}
+.th{font-size:13px;color:#cfcbc2;background:#101013;border-left:3px solid var(--gold);padding:7px 10px;border-radius:0 8px 8px 0}
+.btn{background:linear-gradient(#f0c24a,#d9a021);color:#111;border:0;border-radius:10px;padding:9px 14px;font:inherit;font-weight:800;cursor:pointer}.btn.o{background:transparent;color:var(--gold2);border:1px solid var(--gold)}.btn.s{padding:5px 10px;font-size:12px}.btn:disabled{opacity:.5;cursor:default}
+.up{color:#3fd68a}.dn{color:#ff7a70}
+.ov{position:fixed;inset:0;background:rgba(0,0,0,.72);display:grid;place-items:center;z-index:50;padding:14px}.md{background:#0f0f13;border:1px solid var(--gold);border-radius:16px;width:min(560px,100%);max-height:92vh;overflow:auto;padding:16px 18px}
+.md h2{margin:0 0 4px;font-size:18px}.md label{display:flex;flex-direction:column;gap:3px;font-size:11.5px;color:var(--mute)}.md input,.md select{background:#101014;border:1px solid #33333b;color:var(--text);border-radius:8px;padding:8px 9px;font:inherit}
+.md table{width:100%;border-collapse:collapse;font-size:12.5px;margin-top:8px}.md th{color:var(--mute);font-weight:600;text-align:right;padding:4px 6px;border-bottom:1px solid var(--line)}.md td{text-align:right;padding:5px 6px;border-bottom:1px solid #1d1d22}.md th:first-child,.md td:first-child{text-align:left}
+.sm{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;margin:10px 0}
+.ok{background:#0e2a1d;border:1px solid #2a7a55;color:#7ee0ad;border-radius:10px;padding:9px 12px;font-size:13px}.er{background:#2c1210;border:1px solid #8a342e;color:#ff9a90;border-radius:10px;padding:9px 12px;font-size:13px}
+.disc{color:var(--mute);font-size:12px;border-top:1px solid var(--line);padding-top:12px}
+</style></head>
+<body data-terminal="levcalls">
+<header><a class="back" href="../index.html">&larr; Terminal</a><div class="brand"><div class="logo">TTM</div><div><b>TTM Lev Calls</b><small>Leveraged setups &middot; copy to your paper account</small></div></div></header>
+<main id="app"><div class="note">Loading…</div></main>
+<script src="../accounts.js"></script>
+<script src="../ttmwm.js"></script>
+<script>
+(function(){
+const $ = id => document.getElementById(id), esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
+const A = (p, o) => window.ttmApi(p, o), app = $('app');
+const px = v => v == null || v === '' ? '' : (v = +v) >= 1000 ? v.toLocaleString(undefined, {maximumFractionDigits: 1}) : v >= 100 ? String(+v.toFixed(2)) : v >= 1 ? String(+v.toFixed(3)) : String(+v.toPrecision(4));
+const n2 = v => (+v).toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2}), usd = v => (v < 0 ? '-' : '') + '$' + n2(Math.abs(v));
+let OK = null, ADMIN = false, ME = null, R = [], MINE = {}, ACC = [], LIVE = {}, CP = null, msg = '';
+const BUF = 1.25;   // the stop must sit at least this far inside the liquidation price (liquidation distance = 0.9 / leverage, the same model the paper account uses)
+const safeLevFor = dist => dist > 0 ? Math.max(1, Math.floor(0.9 / (dist * BUF) * 10) / 10) : 125;
+const statusOf = c => c.status === 'open' ? 'Open' : c.status === 'closed' ? 'Closed' : 'Cancelled';
+
+/* Work out the copy: margin is split across the entries by their %, each entry is one isolated position, each position is split across the targets.
+   If the chosen leverage puts liquidation too close to the stop, the stop is pulled in to sit safely inside it (never moved outwards). */
+function plan(c, margin, lev, acc){
+  const lg = c.side === 'long', dir = lg ? 1 : -1, last = LIVE[c.feed_sym] || +c.called_px || 0, rows = [], tot = {risk: 0, adj: false};
+  (c.entries || []).forEach(e => { const m = margin * (+e.pct) / 100; if(!(m > 0)) return; const mkt = lg ? e.p >= last : e.p <= last, entry = mkt && last > 0 ? last : +e.p;
+    const liq = lev > 1 ? entry * (1 - dir * 0.9 / lev) : null, dist = Math.abs(entry - c.sl) / entry, safe = 0.9 / (lev * BUF); let sl = +c.sl, adj = false;
+    if(lev > 1 && dist > safe){ sl = entry * (1 - dir * safe); adj = true; tot.adj = true; }
+    const sd = Math.abs(entry - sl) / entry; tot.risk += m * lev * sd;
+    (c.tps || []).forEach(t => { const mm = m * (+t.pct) / 100; if(mm > 0) rows.push({entry, mkt, m: mm, qty: mm * lev / entry, sl, tp: +t.p, liq, adj, e: e.p, ep: e.pct, tp_pct: t.pct, gain: mm * lev * Math.abs(t.p - entry) / entry}); }); });
+  tot.n = rows.length; tot.last = last; return {rows, tot};
+}
+const maxDistOf = c => Math.max.apply(null, (c.entries || []).map(e => Math.abs(e.p - c.sl) / e.p).concat([0]));
+
+function card(c){ const lg = c.side === 'long', last = LIVE[c.feed_sym], cp = +c.called_px, mv = last && cp ? (last / cp - 1) * 100 * (lg ? 1 : -1) : null, open = c.status === 'open', mine = MINE[c.id] || 0;
+  const rw = (a, b) => '<div class="rw"><span>' + a + '</span><span>' + b + '</span></div>';
+  return '<div class="cd' + (open ? '' : ' closed') + '"><div class="hd"><b>' + esc(c.sym) + '</b><span class="pill ' + c.side + '">' + (lg ? '▲ LONG' : '▼ SHORT') + '</span><span class="pill lvp">⚡ up to ' + c.max_lev + '×</span><span style="flex:1"></span><span class="note">' + statusOf(c) + '</span></div>'
+    + (c.thesis ? '<div class="th">' + esc(c.thesis) + '</div>' : '')
+    + '<div>' + (c.entries || []).map((e, i) => rw('Entry ' + (i + 1) + ' · ' + e.pct + '% of margin', '<b>' + px(e.p) + '</b>')).join('') + rw('Stop loss', '<b class="dn">' + px(c.sl) + '</b>') + (c.tps || []).map((t, i) => rw('Target ' + (i + 1) + ' · sell ' + t.pct + '%', '<b class="up">' + px(t.p) + '</b>')).join('')
+    + rw('Live price', last ? px(last) + (mv != null ? ' <span class="' + (mv >= 0 ? 'up' : 'dn') + '">(' + (mv >= 0 ? '+' : '') + mv.toFixed(1) + '% since call)</span>' : '') : '—') + '</div>'
+    + (c.result_note ? '<div class="note">' + esc(c.result_note) + '</div>' : '')
+    + '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">' + (open ? '<button class="btn" data-cp="' + c.id + '">Copy to my paper account</button>' : '') + (mine ? '<span class="note">You copied this ' + mine + (mine > 1 ? ' times' : ' time') + '</span>' : '')
+    + (ADMIN ? '<span style="flex:1"></span>' + (open ? '<button class="btn o s" data-close="' + c.id + '">Mark closed</button><button class="btn o s" data-cancel="' + c.id + '">Cancel</button>' : '') + '<button class="btn o s" data-del="' + c.id + '">Delete</button>' : '') + '</div></div>'; }
+
+function paint(){
+  if(OK === null){ app.innerHTML = '<div class="note">Loading…</div>'; return; }
+  if(!ME){ app.innerHTML = '<div class="warn">Sign in to see Lev Calls.</div>'; return; }
+  if(!OK){ app.innerHTML = '<div class="warn">' + esc(msg || 'Lev Calls are open to the TTM team while they are tested.') + '</div>'; return; }
+  const open = R.filter(c => c.status === 'open'), done = R.filter(c => c.status !== 'open');
+  app.innerHTML = '<div><div class="tag">TTM LEV CALLS</div><h1>Leveraged setups</h1><div class="note" style="max-width:700px;margin-top:4px">Long or short setups with the entries, stop and targets. Press <b>Copy to my paper account</b>, type the margin you want to put in, and the size, liquidation price and a safe stop are worked out for you. Each copy is an isolated trade, so the most you can lose on it is the margin you enter. Simulated money only.</div></div>'
+    + (msg ? '<div class="warn">' + esc(msg) + '</div>' : '')
+    + (open.length ? '<div class="grid">' + open.map(card).join('') + '</div>' : '<div class="note">No open Lev Calls right now.' + (ADMIN ? ' Open a crypto perp chart in LENS and press ⚡ Lev Call.' : '') + '</div>')
+    + (done.length ? '<h3 style="margin:8px 0 0">Past calls</h3><div class="grid">' + done.map(card).join('') + '</div>' : '')
+    + '<div class="disc">Educational and simulated only, not financial advice. Leverage multiplies losses as well as gains. Pending entries fill and stops and targets are checked while LENS is open (the same as the paper trading in LENS).</div>';
+}
+
+async function prices(){ try{ const j = await (await fetch('https://api.bybit.com/v5/market/tickers?category=linear')).json(); (j.result && j.result.list || []).forEach(x => { LIVE[x.symbol] = +x.lastPrice; }); }catch(e){} }
+
+/* ---- copy dialog ---- */
+function dlg(){ const c = CP.call, a = ACC.find(x => x.id === CP.acc), ov = $('ov') || (() => { const d = document.createElement('div'); d.id = 'ov'; d.className = 'ov'; document.body.appendChild(d); return d; })();
+  if(!a){ ov.innerHTML = '<div class="md"><h2>Copy ' + esc(c.sym) + ' ' + c.side + '</h2><p class="note">You need a paper account to copy into.</p><div class="sm"><label>Account name<input id="nm" value="My paper account"></label><label>Start balance ($)<input id="bal" type="number" value="10000"></label><button class="btn" id="mk">Create paper account</button><button class="btn o" id="cx">Cancel</button></div><div id="mm">' + (CP.err ? '<div class="er">' + esc(CP.err) + '</div>' : '') + '</div></div>'; return; }
+  const cap = Math.max(1, Math.min(+a.max_leverage || 20, +c.max_lev || 20)), safeAll = safeLevFor(maxDistOf(c));
+  if(CP.lev == null) CP.lev = Math.min(cap, safeAll);
+  CP.lev = Math.max(1, Math.min(+a.max_leverage || 20, +CP.lev || 1)); const M = +CP.margin || 0, p = plan(c, M, CP.lev, a), free = CP.free;
+  const pr = p.rows, risk = p.tot.risk, gainAll = pr.reduce((s, r) => s + r.gain, 0);
+  ov.innerHTML = '<div class="md"><h2>Copy ' + esc(c.sym) + ' ' + (c.side === 'long' ? '▲ long' : '▼ short') + ' · isolated margin</h2><div class="note">Into <b>' + esc(a.name) + '</b>. Free balance <b>' + usd(free) + '</b>.</div>'
+    + (ACC.length > 1 ? '<div class="sm"><label>Paper account<select id="acc">' + ACC.map(x => '<option value="' + x.id + '"' + (x.id === a.id ? ' selected' : '') + '>' + esc(x.name) + '</option>').join('') + '</select></label></div>' : '')
+    + '<div class="sm"><label>Margin to put in ($)<input id="mg" type="number" min="1" step="any" value="' + (CP.margin || '') + '" style="width:150px" placeholder="e.g. 500"></label><label style="flex:1;min-width:200px">Leverage: <b style="color:var(--gold2)" id="lvv">' + CP.lev + '×</b><input id="lv" type="range" min="1" max="' + Math.min(+a.max_leverage || 20, 125) + '" step="1" value="' + Math.round(CP.lev) + '"></label></div>'
+    + '<div class="note">TTM suggests up to ' + c.max_lev + '×. The highest leverage that keeps the call\'s own stop clear of liquidation is <b>' + safeAll + '×</b>.' + (CP.lev > safeAll ? ' <span class="dn">You are above that, so the stop below is pulled in closer to keep you away from liquidation.</span>' : '') + '</div>'
+    + (M > 0 ? '<table><thead><tr><th>Entry</th><th>Margin</th><th>Size</th><th>Liq.</th><th>Stop</th><th>Target</th></tr></thead><tbody>' + pr.map(r => '<tr><td>' + px(r.entry) + (r.mkt ? ' <small class="note">now</small>' : '') + '</td><td>' + usd(r.m) + '</td><td>' + (+r.qty.toPrecision(4)) + '</td><td>' + (r.liq ? px(r.liq) : 'none') + '</td><td class="' + (r.adj ? 'dn' : '') + '">' + px(r.sl) + (r.adj ? ' ◂ adjusted' : '') + '</td><td class="up">' + px(r.tp) + ' <small class="note">' + r.tp_pct + '%</small></td></tr>').join('') + '</tbody></table>'
+      + '<div class="sm" style="gap:22px"><div><div class="note">Loss if every stop hits</div><b class="dn">' + usd(-risk) + '</b> <span class="note">(' + (M > 0 ? (risk / M * 100).toFixed(0) : 0) + '% of margin)</span></div><div><div class="note">Gain if every target hits</div><b class="up">+' + usd(gainAll) + '</b></div><div><div class="note">Most you can lose</div><b>' + usd(-M) + '</b></div></div>' : '<p class="note">Type the margin to see the numbers.</p>')
+    + (CP.err ? '<div class="er">' + esc(CP.err) + '</div>' : '') + (CP.done ? '<div class="ok">' + esc(CP.done) + '</div>' : '')
+    + '<div class="sm"><button class="btn" id="go"' + (CP.done || !(M > 0) ? ' disabled' : '') + '>' + (MINE[c.id] && !CP.done ? 'Copy again' : 'Place ' + pr.length + ' paper order' + (pr.length === 1 ? '' : 's')) + '</button><button class="btn o" id="cx">' + (CP.done ? 'Close' : 'Cancel') + '</button></div>'
+    + '<div class="note" style="font-size:11.5px">Entries that are already at or past the live price open now at the live price; the rest wait as limit orders. Nothing here touches a real exchange.</div></div>'; }
+async function openCopy(id){ const c = R.find(x => x.id === id); if(!c) return; await prices(); await loadAcc(); CP = {call: c, acc: (ACC[0] || {}).id, margin: '', lev: null, err: '', done: '', free: 0}; await freeOf(); dlg(); }
+async function loadAcc(){ const r = await A('/rest/v1/ttm_paper_accounts?user_id=eq.' + ME + '&comp_id=is.null&select=*&order=created_at.asc'); ACC = r.ok ? r.json : []; }
+async function freeOf(){ const a = ACC.find(x => x.id === CP.acc); if(!a){ CP.free = 0; return; } const r = await A('/rest/v1/ttm_paper_trades?account_id=eq.' + a.id + '&status=in.(open,pending)&select=margin'); CP.used = r.ok ? r.json.reduce((s, t) => s + (+t.margin || 0), 0) : 0; CP.nOpen = r.ok ? r.json.length : 0; CP.free = a.balance - CP.used; }
+async function place(){ const c = CP.call, a = ACC.find(x => x.id === CP.acc), M = +CP.margin || 0; CP.err = '';
+  if(!(M > 0)) { CP.err = 'Enter the margin first.'; return dlg(); } if(M > CP.free + 1e-9){ CP.err = 'Not enough free balance. You need ' + usd(M) + ' and have ' + usd(CP.free) + '.'; return dlg(); }
+  await prices(); const p = plan(c, M, CP.lev, a), pr = p.rows; if(a.max_open && CP.nOpen + pr.length > a.max_open){ CP.err = 'That would go over this account\'s max open trades (' + a.max_open + ').'; return dlg(); }
+  const lg = c.side === 'long', sym = String(c.feed_sym).replace(/USDT$/, ''), body = pr.map(r => ({account_id: a.id, user_id: ME, sym, mkt: 'perp', side: c.side, lev: CP.lev, margin: r.m, qty: r.qty, entry: r.entry, sl: r.sl, tp: r.tp, status: r.mkt ? 'open' : 'pending', reason: r.mkt ? null : 'limit'}));
+  const b = $('go'); if(b){ b.disabled = true; b.textContent = 'Placing…'; }
+  const r = await A('/rest/v1/ttm_paper_trades', {method: 'POST', headers: {Prefer: 'return=minimal'}, body: JSON.stringify(body)}); if(!r.ok){ CP.err = 'Could not place the orders. ' + ((r.json && r.json.message) || ''); return dlg(); }
+  await A('/rest/v1/ttm_lev_copies', {method: 'POST', headers: {Prefer: 'return=minimal'}, body: JSON.stringify({call_id: c.id, user_id: ME, account_id: a.id, margin: M, lev: CP.lev, sl_adjusted: p.tot.adj})}); MINE[c.id] = (MINE[c.id] || 0) + 1;
+  CP.done = 'Placed ' + pr.length + ' paper order' + (pr.length === 1 ? '' : 's') + (p.tot.adj ? ' (stop pulled in to keep clear of liquidation)' : '') + '. Find them in LENS under Paper.'; paint(); dlg(); }
+
+document.addEventListener('click', async e => { const t = e.target;
+  if(t.dataset && t.dataset.cp){ openCopy(+t.dataset.cp); return; }
+  if(t.id === 'cx'){ CP = null; const o = $('ov'); if(o) o.remove(); return; }
+  if(t.id === 'go'){ place(); return; }
+  if(t.id === 'mk'){ const nm = ($('nm').value || '').trim() || 'My paper account', bal = Math.max(100, +$('bal').value || 10000), w = window.ttmWho(); const r = await A('/rest/v1/ttm_paper_accounts', {method: 'POST', headers: {Prefer: 'return=representation'}, body: JSON.stringify({user_id: ME, name: nm, handle: w.handle || '', start_balance: bal, balance: bal, equity: bal, max_leverage: 20, fee_pct: 0.06, max_open: 0, markets: 'both'})});
+    if(!r.ok || !r.json || !r.json[0]){ CP.err = 'Could not create the account. Run supabase/paper_trading.sql first.'; return dlg(); } await loadAcc(); CP.acc = r.json[0].id; await freeOf(); CP.err = ''; dlg(); return; }
+  const id = t.dataset && (t.dataset.close || t.dataset.cancel || t.dataset.del); if(id && ADMIN){ const n = +id;
+    if(t.dataset.del){ if(!confirm('Delete this Lev Call for everyone? Members\' paper trades are not touched.')) return; await A('/rest/v1/ttm_lev_calls?id=eq.' + n, {method: 'DELETE'}); }
+    else await A('/rest/v1/ttm_lev_calls?id=eq.' + n, {method: 'PATCH', body: JSON.stringify({status: t.dataset.close ? 'closed' : 'cancelled', closed_at: new Date().toISOString()})}); await load(); } });
+document.addEventListener('input', async e => { const t = e.target; if(!CP) return; if(t.id === 'mg'){ CP.margin = t.value; const pos = t.selectionStart; dlg(); const n = $('mg'); if(n){ n.focus(); try{ n.setSelectionRange(pos, pos); }catch(x){} } }
+  else if(t.id === 'lv'){ const v = $('lvv'); if(v) v.textContent = t.value + '×'; } });
+document.addEventListener('change', async e => { if(e.target.id === 'lv' && CP){ CP.lev = +e.target.value; dlg(); return; } if(e.target.id === 'acc' && CP){ CP.acc = e.target.value; CP.lev = null; await freeOf(); dlg(); } });
+
+async function load(){
+  const w = window.ttmWho ? window.ttmWho() : {}; if(!w.user){ OK = w.ready ? false : null; ME = null; paint(); return; } ME = w.id; ADMIN = !!w.admin;
+  const r = await A('/rest/v1/rpc/ttm_holds_ok', {method: 'POST', body: '{}'}); OK = !!(r.ok && r.json === true); if(!OK){ paint(); return; }
+  const [a, m] = await Promise.all([A('/rest/v1/ttm_lev_calls?select=*&order=created_at.desc&limit=200'), A('/rest/v1/ttm_lev_copies?select=call_id&user_id=eq.' + ME)]);
+  if(!a.ok){ OK = false; msg = 'Lev Calls is not set up yet. Run supabase/levcalls.sql in the Supabase SQL editor.'; paint(); return; }
+  R = a.json || []; MINE = {}; (m.json || []).forEach(x => { MINE[x.call_id] = (MINE[x.call_id] || 0) + 1; }); msg = ''; paint(); await prices(); if(!CP) paint(); }
+let tries = 0; const boot = setInterval(() => { const w = window.ttmWho ? window.ttmWho() : null; tries++; if(w && w.user && w.ready){ clearInterval(boot); load(); } else if(tries === 50){ OK = false; ME = null; paint(); } else if(tries > 400) clearInterval(boot); }, 150);
+setInterval(() => { if(OK && !CP && document.visibilityState === 'visible') prices().then(paint); }, 60000);
+})();
+</script>
+</body></html>

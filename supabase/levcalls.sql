@@ -1,0 +1,60 @@
+-- TTM Lev Calls: leveraged trade setups (long or short, ladder of entries, stop, up to 3 targets) posted from LENS.
+-- Members open them on the Lev Calls page and copy them into their own TTM paper account: they type the margin they want to put
+-- in, and the page works out the size, the liquidation price and a stop that sits safely above it (isolated margin, so the most
+-- anyone can lose on a copy is the margin they entered). Simulated money only.
+-- Access is the same as TTM Holds for now: admins and anyone with the Team switch/badge. Only admins can post.
+-- Run once in the Supabase SQL editor (after holds.sql). Safe to run again.
+
+create table if not exists public.ttm_lev_calls (
+  id bigserial primary key,
+  sym text not null,                         -- ticker shown, e.g. BTC
+  feed_sym text not null,                    -- Bybit perp symbol, e.g. BTCUSDT
+  side text not null check (side in ('long','short')),
+  entries jsonb not null default '[]',       -- [{"p": 98000, "pct": 50}, ...] pct = share of the margin, adds to 100
+  sl numeric not null,
+  tps jsonb not null default '[]',           -- [{"p": 104000, "pct": 50}, ...] pct = share of the position sold there, adds to 100
+  max_lev numeric not null default 10,       -- the leverage TTM suggests (the copy page may lower it to keep the stop safe)
+  thesis text not null default '',
+  called_px numeric,
+  status text not null default 'open' check (status in ('open','closed','cancelled')),
+  result_note text not null default '',
+  published boolean not null default true,
+  created_at timestamptz not null default now(),
+  closed_at timestamptz
+);
+create index if not exists ttm_lev_calls_idx on public.ttm_lev_calls (published, status, created_at desc);
+
+-- who copied what (so you can see how many members copied each call, and so nobody copies the same call twice by accident)
+create table if not exists public.ttm_lev_copies (
+  id bigserial primary key,
+  call_id bigint not null references public.ttm_lev_calls(id) on delete cascade,
+  user_id uuid not null references auth.users(id) on delete cascade,
+  account_id uuid,
+  margin numeric not null,
+  lev numeric not null,
+  sl_adjusted boolean not null default false,
+  created_at timestamptz not null default now()
+);
+create index if not exists ttm_lev_copies_idx on public.ttm_lev_copies (call_id, user_id);
+
+alter table public.ttm_lev_calls enable row level security;
+alter table public.ttm_lev_copies enable row level security;
+
+drop policy if exists levc_read on public.ttm_lev_calls;
+create policy levc_read on public.ttm_lev_calls for select using (public.ttm_holds_ok() and (published or public.ttm_holds_admin()));
+drop policy if exists levc_ins on public.ttm_lev_calls;
+create policy levc_ins on public.ttm_lev_calls for insert with check (public.ttm_holds_admin());
+drop policy if exists levc_upd on public.ttm_lev_calls;
+create policy levc_upd on public.ttm_lev_calls for update using (public.ttm_holds_admin()) with check (public.ttm_holds_admin());
+drop policy if exists levc_del on public.ttm_lev_calls;
+create policy levc_del on public.ttm_lev_calls for delete using (public.ttm_holds_admin());
+
+drop policy if exists levcp_read on public.ttm_lev_copies;
+create policy levcp_read on public.ttm_lev_copies for select using (user_id = auth.uid() or public.ttm_holds_admin());
+drop policy if exists levcp_ins on public.ttm_lev_copies;
+create policy levcp_ins on public.ttm_lev_copies for insert with check (user_id = auth.uid() and public.ttm_holds_ok());
+
+grant select, insert, update, delete on public.ttm_lev_calls to authenticated;
+grant select, insert on public.ttm_lev_copies to authenticated;
+grant usage, select on sequence public.ttm_lev_calls_id_seq to authenticated;
+grant usage, select on sequence public.ttm_lev_copies_id_seq to authenticated;
