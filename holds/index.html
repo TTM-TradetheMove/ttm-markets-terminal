@@ -59,6 +59,7 @@ button:focus-visible,a:focus-visible{outline:2px solid var(--gold2);outline-offs
 .lt{display:flex;flex-direction:column;gap:2px;background:#15151a;border:1px solid #26262b;border-radius:12px;padding:6px 12px}.lt>div{display:grid;grid-template-columns:22px 82px 1fr auto;gap:10px;align-items:center;padding:7px 0;border-top:1px solid #222228;font-size:13px}.lt>div:first-child{border-top:0}.lt .lh{font-size:10.5px;letter-spacing:.05em;text-transform:uppercase;color:var(--mute);padding:6px 0 4px}.lt .n{color:#2fc4b2;font-weight:800}.lt b{font-variant-numeric:tabular-nums}.lt .bar{height:7px;border-radius:4px;background:#202027;overflow:hidden}.lt .bar i{display:block;height:100%;background:linear-gradient(90deg,#2fc4b2,#3fb47a);border-radius:4px}.lt .sh{text-align:right;color:#cfcfd6;font-variant-numeric:tabular-nums;white-space:nowrap}
 .panel{border-radius:18px}
 .stg{display:flex;gap:8px;flex-wrap:wrap}.stg button{flex:1 1 110px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:9px 14px;color:var(--text);font:inherit;cursor:pointer;display:flex;align-items:baseline;gap:10px;text-align:left}.stg b{font-size:20px;font-variant-numeric:tabular-nums}.stg span{font-size:12px;color:var(--mute);font-weight:600}.stg button.on{border-color:var(--gold2);box-shadow:0 0 0 1px rgba(242,193,78,.35)}.stg .s-zone b{color:#3fd68a}.stg .s-running b{color:#e8b038}.stg .s-closed b{color:#a3a3ae}
+.lt.adm>div{grid-template-columns:22px 82px 1fr auto auto}.lt .fd .bar i{background:linear-gradient(90deg,#3fb47a,#3fd68a)}.lt .fd b{color:#3fd68a}.lt em.ff{font-style:normal;font-size:10.5px;font-weight:800;color:#3fd68a;margin-left:4px}.fk{background:#1c1c21;color:#cfcfd6;border:1px solid #33333b;border-radius:8px;padding:5px 10px;font:inherit;font-size:11.5px;font-weight:700;cursor:pointer;white-space:nowrap}.fk.on{background:#12301f;color:#3fd68a;border-color:#1f5a3a}
 .kp small+b+small,.kp b+small{margin-top:1px}
 </style></head>
 <body data-terminal="holds">
@@ -106,12 +107,15 @@ function ladder(h){
 }
 
 // Outcomes. Win = a target was hit, or the call was closed above its entry. Loss = weekly close below invalidation, or closed below entry. Anything else is still open.
+const rungs = h => { const o = []; String(h.writeup || '').split('\n').forEach(l => { const m = l.match(/^\s*(\d+)\)\s*([\d.,]+)\s*·\s*([\d.]+)%/); if(m) o.push({n: +m[1], p: parseFloat(m[2].replace(/,/g, '')), pct: +m[3]}); }); return o; };
+const filledOf = h => Array.isArray(h.filled) ? h.filled.map(Number) : [];
+const entryPx = h => { const f = filledOf(h), rg = rungs(h).filter(r => f.includes(r.n)), w = rg.reduce((a, r) => a + r.pct, 0); return w > 0 ? rg.reduce((a, r) => a + r.p * r.pct, 0) / w : +h.called_px; };
 const isClosed = h => !!h.closed_at || h.status === 'Exited';
-const retPct = h => h.closed_px != null && +h.called_px > 0 ? (h.closed_px / h.called_px - 1) * 100 : null;
+const retPct = h => { const e = entryPx(h); return h.closed_px != null && e > 0 ? (h.closed_px / e - 1) * 100 : null; };
 function outcome(h){ const tp = +h.tp_hit || 0, cr = retPct(h);
   if(h.closed_at && cr != null){ if(tp >= 1 || cr > 0) return 'win'; return 'loss'; }
   if(tp >= 1) return 'win'; if(h.stopped_at) return 'loss'; return 'open'; }
-function stage(h){ if(isClosed(h)) return 'closed'; const z = zoneState(h, mk(h)); if(z && z.c === 'ok') return 'zone'; if(h.entered_at) return 'running'; return 'waiting'; }
+function stage(h){ if(isClosed(h)) return 'closed'; const z = zoneState(h, mk(h)); if(z && z.c === 'ok') return 'zone'; if(h.entered_at || filledOf(h).length) return 'running'; return 'waiting'; }
 const STG = [['waiting', 'Waiting'], ['zone', 'In zone'], ['running', 'Running'], ['closed', 'Closed']];
 function stats(){ const w = R.filter(h => outcome(h) === 'win'), l = R.filter(h => outcome(h) === 'loss'), n = w.length + l.length, cl = R.filter(h => h.closed_at && retPct(h) != null).map(retPct);
   return {w: w.length, l: l.length, n, rate: n ? w.length / n * 100 : null, avg: cl.length ? cl.reduce((a, b) => a + b, 0) / cl.length : null, ncl: cl.length}; }
@@ -121,10 +125,10 @@ function zoneState(h, p){ if(p == null) return null; const lo = +h.zone_lo, hi =
   if(lo > 0 && hi > 0){ if(p >= lo && p <= hi) return {t: 'In zone', c: 'ok', d: 0}; if(p > hi){ const d = (p - hi) / hi * 100; return d <= 5 ? {t: 'Near zone', c: 'near', d} : {t: '', c: '', d}; } return {t: 'Below zone', c: 'near', d: (lo - p) / lo * 100}; }
   return null; }
 const wuNum = n => usd(parseFloat(String(n).replace(/,/g, '')));
-function wuHtml(text){ const L = String(text || '').split('\n'), rg = [], rest = []; let had = false;
+function wuHtml(text, hh){ const fl = hh ? filledOf(hh) : [], L = String(text || '').split('\n'), rg = [], rest = []; let had = false;
   L.forEach(l => { const m = l.match(/^\s*(\d+)\)\s*([\d.,]+)\s*·\s*([\d.]+)%(?:\s*·\s*(.+))?$/); if(m){ rg.push(m); had = true; } else if(had && /^Entry ladder/i.test(l.trim())) { } else if(/^Entry ladder/i.test(l.trim()) && L.some(x => /^\s*\d+\)\s*[\d.,]+\s*·/.test(x))) { } else rest.push(l); });
   let h = '';
-  if(rg.length){ const mx = Math.max.apply(null, rg.map(m => +m[3])) || 1; h += '<div class="lt"><div class="lh"><span>#</span><span>Buy at</span><span>Share</span><span></span></div>' + rg.map(m => '<div><span class="n">' + m[1] + '</span><b>' + wuNum(m[2]) + '</b><span class="bar"><i style="width:' + Math.max(6, +m[3] / mx * 100).toFixed(0) + '%"></i></span><span class="sh">' + m[3] + '%' + (m[4] ? ' · ' + esc(m[4]) : '') + '</span></div>').join('') + '</div>'; }
+  if(rg.length){ const mx = Math.max.apply(null, rg.map(m => +m[3])) || 1; h += '<div class="lt' + (ADMIN && hh ? ' adm' : '') + '"><div class="lh"><span>#</span><span>Buy at</span><span>Share</span><span></span>' + (ADMIN && hh ? '<span></span>' : '') + '</div>' + rg.map(m => '<div class="' + (fl.includes(+m[1]) ? 'fd' : '') + '"><span class="n">' + m[1] + '</span><b>' + wuNum(m[2]) + '</b><span class="bar"><i style="width:' + Math.max(6, +m[3] / mx * 100).toFixed(0) + '%"></i></span><span class="sh">' + m[3] + '%' + (m[4] ? ' · ' + esc(m[4]) : '') + (fl.includes(+m[1]) ? ' <em class="ff">Filled</em>' : '') + '</span>' + (ADMIN && hh ? '<button class="fk' + (fl.includes(+m[1]) ? ' on' : '') + '" data-fill="' + hh.id + ':' + m[1] + '" title="Tick when this order has filled">' + (fl.includes(+m[1]) ? '✓ Filled' : 'Mark filled') + '</button>' : '') + '</div>').join('') + '</div>'; }
   const txt = rest.map(l => /^(Average entry|Take profit)/.test(l) ? l.replace(/(Average entry |Stop |sell \d+% at |, sell \d+% at )([\d.,]+)/g, (m, a, n) => a + wuNum(n)) : l).join('\n').trim();
   if(txt) h += '<div class="wt">' + esc(txt) + '</div>';
   return h; }
@@ -141,7 +145,7 @@ function card(h){ CUR = curOf(h);
   const zs = zoneState(h, p); return '<div class="hc' + (sel === h.id ? ' sel' : '') + '" data-card="' + h.id + '" style="--acc:' + (ACC[h.status] || '#2a2a2e') + '"><div class="top"><div><span class="tk">' + esc(h.sym) + '</span><span class="cls">' + esc(h.asset_class) + '</span><div class="note">' + esc(h.name) + '</div></div><span style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:flex-end">' + (isClosed(h) ? '' : zs && zs.t ? '<span class="zp ' + zs.c + '">' + zs.t + '</span>' : '') + (ADMIN || isClosed(h) ? outPill(h) : '') + '<span class="st ' + h.status + '">' + h.status + '</span></span></div>'
     + '<div class="pr"><div><small>Price</small><b>' + (p != null ? usd(p) : '—') + '</b></div><div style="text-align:right"><small>Since call</small><b class="' + (s == null ? 'm' : s >= 0 ? 'g' : 'r') + '">' + (s == null ? '—' : (s >= 0 ? '+' : '') + s.toFixed(1) + '%') + '</b></div></div>'
     + ladder(h) + keyLv(h, p) + (h.thesis ? '<div class="th">' + esc(h.thesis) + '</div>' : '')
-    + '<div class="meta"><span>Called ' + dt(h.called_at) + (+h.called_px > 0 ? ' at ' + usd(h.called_px) : '') + '</span>' + (h.horizon ? '<span>Horizon ' + esc(h.horizon) + '</span>' : '') + (h.review_on ? '<span>Review ' + dt(h.review_on) + '</span>' : '') + '</div>'
+    + '<div class="meta"><span>Called ' + dt(h.called_at) + (+h.called_px > 0 ? ' at ' + usd(h.called_px) : '') + '</span>' + (h.horizon ? '<span>Horizon ' + esc(h.horizon) + '</span>' : '') + (h.review_on ? '<span>Review ' + dt(h.review_on) + '</span>' : '') + (rungs(h).length ? '<span>' + filledOf(h).length + ' of ' + rungs(h).length + ' entries filled</span>' : '') + '</div>'
     + '<div class="bt"><button class="b2" data-open="' + h.id + '">Details</button><button class="' + (on ? 'b3' : 'b1') + '" data-fol="' + h.id + '">' + (on ? 'Following' : 'Follow') + '</button>' + (ADMIN && !isClosed(h) ? '<button class="b2" data-close="' + h.id + '" title="Close this call at the live price">Close</button>' : '') + '</div></div>';
 }
 function chartHtml(h){ return '<div class="wrapc"><canvas class="hcv" id="hcCv" role="img" aria-label="Weekly price with the zone, invalidation and targets"></canvas></div>'; }
@@ -164,7 +168,7 @@ function detail(h){ CUR = curOf(h);
   const on = F.has(h.id), ups = U[h.id] || [], p = mk(h), sn = since(h), zs = zoneState(h, p), K = {call: 'Call', note: 'Note', status: 'Status', levels: 'Levels'};
   const tabs = [['plan', 'Plan'], ['alerts', 'Alerts'], ['log', 'Updates' + (ups.length ? ' (' + ups.length + ')' : '')]].concat(ADMIN ? [['admin', 'Admin']] : []); if(!tabs.some(x => x[0] === dtab)) dtab = 'plan';
   let body = '';
-  if(dtab === 'plan') body = lvTable(h) + (h.thesis ? '<p class="thesis">' + esc(h.thesis) + '</p>' : '') + (h.writeup ? wuHtml(h.writeup) : '') + (h.horizon || h.review_on ? '<p class="note" style="margin:0">' + (h.horizon ? 'Horizon ' + esc(h.horizon) : '') + (h.horizon && h.review_on ? ' · ' : '') + (h.review_on ? 'Review ' + dt(h.review_on) : '') + '</p>' : '');
+  if(dtab === 'plan') body = lvTable(h) + (h.thesis ? '<p class="thesis">' + esc(h.thesis) + '</p>' : '') + (h.writeup ? wuHtml(h.writeup, h) : '') + (h.horizon || h.review_on ? '<p class="note" style="margin:0">' + (h.horizon ? 'Horizon ' + esc(h.horizon) : '') + (h.horizon && h.review_on ? ' · ' : '') + (h.review_on ? 'Review ' + dt(h.review_on) : '') + '</p>' : '');
   else if(dtab === 'alerts') body = '<div>' + ALERTS.map(a => '<div class="al"><span>' + a + '</span><span class="pill ' + (on ? 'on' : 'off') + '">' + (on ? 'On' : 'Off') + '</span></div>').join('')
     + (on && push !== 'on' ? '<div class="warn" style="margin-top:8px">' + (push === 'unsupported' ? 'This browser cannot send phone alerts. On iPhone, add TTM to your Home Screen and open it from there.' : push === 'denied' ? 'Notifications are blocked for TTM in this browser. Allow them in your phone or browser settings.' : 'Phone alerts are off on this device, so you will not be told. <button class="btn2" id="pushOn" style="margin-left:6px;min-height:34px;padding:5px 12px">Turn on phone alerts</button>') + '</div>' : '')
     + (on ? '' : '<p class="note" style="margin:8px 0 0">Press Follow to switch these on.</p>') + '<p class="note" style="margin:8px 0 0">Alerts come from the server, so they arrive when this page is closed. You can still add your own alerts from the bell in LENS.</p></div>';
@@ -280,6 +284,13 @@ app.addEventListener('click', async ev => {
     const cr = +h.called_px > 0 ? (p / h.called_px - 1) * 100 : null;
     await A('/rest/v1/ttm_hold_updates', {method: 'POST', headers: {Prefer: 'return=minimal'}, body: JSON.stringify({hold_id: id, kind: 'status', text: 'Call closed at ' + natv(p) + (cr != null ? ' (' + (cr >= 0 ? '+' : '') + cr.toFixed(1) + '% from the call price)' : '') + '.', px: p})});
     msg = h.sym + ' closed at ' + natv(p) + '. Followers are being told.'; sel = id; await load(); fnCall({}); return; }
+  if(t.dataset && t.dataset.fill && ADMIN){ const [id, n] = t.dataset.fill.split(':').map(Number), h = R.find(x => x.id === id); if(!h) return; t.disabled = true;
+    const cur = filledOf(h), on = cur.includes(n), nx = on ? cur.filter(x => x !== n) : cur.concat([n]).sort((a, b) => a - b), rg = rungs(h).find(r => r.n === n); CUR = curOf(h);
+    const body = {filled: nx}; if(!on && !h.entered_at) body.entered_at = new Date().toISOString();
+    const r = await A('/rest/v1/ttm_holds?id=eq.' + id, {method: 'PATCH', headers: {Prefer: 'return=minimal'}, body: JSON.stringify(body)});
+    if(!r.ok){ msg = 'Could not save that. Run supabase/holds.sql again (it adds the filled column), then try once more.'; paint(); return; }
+    await A('/rest/v1/ttm_hold_updates', {method: 'POST', headers: {Prefer: 'return=minimal'}, body: JSON.stringify({hold_id: id, kind: 'note', text: 'Entry ' + n + (rg ? ' at ' + natv(rg.p) : '') + (on ? ' unmarked (was marked filled by mistake).' : ' filled.'), px: rg ? rg.p : null, notified: on})});
+    sel = id; msg = ''; await load(); if(!on) fnCall({}); return; }
   if(t.dataset && t.dataset.dtab){ dtab = t.dataset.dtab; paint(); return; }
   if(t.dataset.cls){ cls = t.dataset.cls; try{ localStorage.setItem('ttm_holds_cls', cls); }catch(e){} paint(); }
   else if(t.dataset.only){ only = !only; paint(); }
