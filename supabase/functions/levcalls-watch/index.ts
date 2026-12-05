@@ -75,7 +75,7 @@ async function tick(): Promise<any> {
       let entered = !!c.entered_at || c.entry_type === "market", enteredAt: string | null = c.entered_at || (c.entry_type === "market" ? c.created_at : null);
       const created = new Date(c.created_at).getTime(), from = Math.max(created, c.last_chk ? new Date(c.last_chk).getTime() : created);
       const cs = await candles(String(c.feed_sym || c.sym), from - 5 * 60e3);
-      const ev: {kind: string, text: string, at: number}[] = []; let closed = "", lastT = from;
+      const sym0 = (c.product === "coinm" ? "Coin-M " : "") + String(c.sym) + " " + String(c.side), ev: {kind: string, text: string, at: number, title?: string}[] = []; let closed = "", lastT = from;
       for (const k of cs) {
         const [t, , h, l] = k; if (t + 5 * 60e3 <= created) continue; lastT = t;
         if (!entered) {
@@ -92,7 +92,10 @@ async function tick(): Promise<any> {
         }
         while (tpHit < tps.length && (long ? h >= Number(tps[tpHit].p) : l <= Number(tps[tpHit].p))) {
           const i = tpHit; tpHit++;
-          ev.push({kind: "tp" + Math.min(tpHit, 3), at: t, text: tpHit === 1 ? `Target 1 hit at ${px(Number(tps[i].p))}. Take your first profit and move your stop loss to your entry price.` : `Target ${tpHit} hit at ${px(Number(tps[i].p))}.`});
+          const tpx = Number(tps[i].p), mv = (long ? 1 : -1) * (tpx / avgE - 1) * 100, lv = Number(c.max_lev) || 0, pr = (mv >= 0 ? "+" : "") + mv.toFixed(1) + "%";
+          const roi = lv > 1 ? `, about ${(mv * lv >= 0 ? "+" : "") + (mv * lv).toFixed(0)}% on margin at ${lv}x` : "";
+          ev.push({kind: "tp" + Math.min(tpHit, 3), at: t, title: `🎯 ${sym0}: TP${tpHit} hit · ${pr} profit`,
+            text: `Target ${tpHit} hit at ${px(tpx)}: ${pr} price move from your entry${roi}. ` + (tpHit === 1 ? "Take your first profit and move your stop loss to your entry price." : "Make sure your stop loss is at your entry price.")});
         }
         if (tps.length && tpHit >= tps.length) { ev.push({kind: "closed", at: t, text: "All targets hit. Call closed."}); closed = "All targets hit"; break; }
       }
@@ -102,7 +105,7 @@ async function tick(): Promise<any> {
       for (const e of ev) {
         const r = await rest("ttm_lev_updates", {method: "POST", headers: {Prefer: "return=representation"}, body: JSON.stringify({call_id: c.id, kind: e.kind, text: "Auto-detected: " + e.text, notified: true, at: new Date(e.at).toISOString(), posted_by: c.posted_by})});
         if (!r.ok) { log.push(sym + " update failed"); continue; }
-        sent += await pushTo(copiers, (TITLE[e.kind] || TITLE.note)(sym), e.text.slice(0, 180)); log.push(sym + " " + e.kind);
+        sent += await pushTo(copiers, e.title || (TITLE[e.kind] || TITLE.note)(sym), e.text.slice(0, 180)); log.push(sym + " " + e.kind);
       }
       const patch: any = {last_chk: new Date(lastT).toISOString(), tp_hit: tpHit};
       if (enteredAt && !c.entered_at) patch.entered_at = enteredAt;
