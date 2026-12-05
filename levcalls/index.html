@@ -40,7 +40,7 @@ const $ = id => document.getElementById(id), esc = s => String(s == null ? '' : 
 const A = (p, o) => window.ttmApi(p, o), app = $('app');
 const px = v => v == null || v === '' ? '' : (v = +v) >= 1000 ? v.toLocaleString(undefined, {maximumFractionDigits: 1}) : v >= 100 ? String(+v.toFixed(2)) : v >= 1 ? String(+v.toFixed(3)) : String(+v.toPrecision(4));
 const n2 = v => (+v).toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2}), usd = v => (v < 0 ? '-' : '') + '$' + n2(Math.abs(v));
-let UPD = {}, SHOWC = false, OK = null, TEAM = true, ADMIN = false, ME = null, R = [], MINE = {}, ACC = [], LIVE = {}, CP = null, msg = '';
+let UPD = {}, SHOWC = false, SHOWP = false, OK = null, TEAM = true, ADMIN = false, ME = null, R = [], MINE = {}, ACC = [], LIVE = {}, CP = null, msg = '';
 const PROD = new URLSearchParams(location.search).get('p') === 'coinm' ? 'coinm' : 'lev', CM = PROD === 'coinm', NAME = CM ? 'Coin-M Calls' : 'Lev Calls', ONE = CM ? 'Coin-M Call' : 'Lev Call', ACCL = CM ? 'Coin-M futures' : 'Leverage / futures';
 const liqOf = (side, E, lv) => CM ? (side === 'long' ? E * lv / (lv + 1 - lv * 0.005) : E * lv / Math.max(0.0001, lv - 1 + lv * 0.005)) : E * (1 - (side === 'long' ? 1 : -1) * 0.9 / lv);   // Lev: the paper-account model. Coin-M: the inverse-contract formula the trade tracker uses
 const BUF = 1.25;   // the stop must sit at least this far inside the liquidation price (liquidation distance = 0.9 / leverage, the same model the paper account uses)
@@ -105,7 +105,7 @@ function paint(){
     + statsHtml()
     + (msg ? '<div class="warn">' + esc(msg) + '</div>' : '')
     + (open.length ? '<div class="grid">' + open.map(card).join('') + '</div>' : '<div class="note">No open ' + NAME + ' right now.' + (ADMIN || TEAM ? ' Open a crypto chart in LENS and press ' + (CM ? '🪙 Coin-M Call' : '⚡ Lev Call') + '.' : '') + '</div>')
-    + (done.length ? '<h3 style="margin:8px 0 0">Past calls</h3><div class="grid">' + done.map(card).join('') + '</div>' : '')
+    + (done.length ? '<div class="note"><a href="#" data-showp="1" style="color:var(--gold2)">' + (SHOWP ? 'Hide' : 'View') + ' past calls (' + done.length + ')</a></div>' + (SHOWP ? '<div class="grid">' + done.map(card).join('') + '</div>' : '') : '')
     + (ADMIN && canc.length ? '<div class="note"><a href="#" data-showc="1" style="color:var(--gold2)">' + (SHOWC ? 'Hide' : 'Show') + ' ' + canc.length + ' cancelled call' + (canc.length === 1 ? '' : 's') + ' (only you see this)</a></div>' + (SHOWC ? '<div class="grid">' + canc.map(card).join('') + '</div>' : '') : '')
     + '<div class="disc">Educational and simulated only, not financial advice. Leverage multiplies losses as well as gains. Pending entries fill and stops and targets are checked while LENS is open (the same as the paper trading in LENS).</div>';
 }
@@ -168,6 +168,7 @@ document.addEventListener('click', async e => { const t = e.target;
     if(!r.ok || !r.json || !r.json[0]){ msg = 'Could not post the update. Run supabase/levcalls.sql again.'; t.disabled = false; paint(); return; }
     let info = 'Update posted.'; try{ const cfg = window.ttmCfg(), tk = await window.ttmWho().token(), fr = await fetch(cfg.url + '/functions/v1/levcalls-watch', {method: 'POST', headers: {apikey: cfg.key, Authorization: 'Bearer ' + tk, 'Content-Type': 'application/json'}, body: JSON.stringify({update_id: r.json[0].id})}), fj = await fr.json(); info = fj && fj.ok ? 'Update posted. Alert sent to ' + fj.sent + ' of ' + fj.copiers + ' who copied it.' : 'Update posted, but the alert did not go out: ' + ((fj && (fj.error || fj.reason)) || 'unknown') + '. Deploy the levcalls-watch function.'; }catch(x){ info = 'Update posted, but the alert function is not deployed yet (levcalls-watch).'; }
     await load(); msg = info; paint(); return; }
+  if(t.dataset && t.dataset.showp){ e.preventDefault(); SHOWP = !SHOWP; paint(); return; }
   if(t.dataset && t.dataset.showc){ e.preventDefault(); SHOWC = !SHOWC; paint(); return; }
   if(t.id === 'cx'){ CP = null; const o = $('ov'); if(o) o.remove(); return; }
   if(t.id === 'go'){ place(); return; }
