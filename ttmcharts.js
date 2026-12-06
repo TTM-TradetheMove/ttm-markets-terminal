@@ -719,7 +719,7 @@ async function ltCall(pre){ if(!S || !S.sym) return; if($('tcLt')){ ltClose(); i
 const levClose = () => { const e = $('tcLv'); if(e) e.remove(); window.ttmLtPrev = null; window.ttmLtDrag = null; try{ window.dispatchEvent(new Event('resize')); paint(); }catch(e2){} };
 async function levCall(prod){ if(!S || !S.sym) return; const PR = prod === 'coinm' ? 'coinm' : 'lev', CM = PR === 'coinm', NAME = CM ? 'Coin-M Call' : 'Lev Call'; if($('tcLv')){ const same = $('tcLv').dataset.prod === PR; levClose(); if(same) return; } if($('tcLt')) ltClose();
   const ex = S.ex || '', sym = String(S.sym).toUpperCase(), last = S.data && S.data.length ? +S.data[S.data.length - 1].c : 0;
-  if(!/^(bybit|binance)/.test(ex)){ toast(NAME + 's are for crypto futures. Open a Bybit or Binance chart first.'); return; }
+  if(!/^(bybit|binance|bitget)/.test(ex)){ toast(NAME + 's are for crypto futures. Open a Bybit, Bitget or Binance chart first.'); return; }
   let feed = sym; if(!/(USDT)$/.test(feed)) feed = feed.replace(/USDC$/, '') + 'USDT'; const tick = feed.replace(/USDT$/, '').replace(/^1000+/, '') || sym;
   const rd = v => v >= 100 ? +v.toFixed(2) : v >= 1 ? +v.toFixed(3) : +v.toPrecision(4), pf = v => v >= 100 ? v.toFixed(2) : v >= 1 ? v.toFixed(3) : v.toPrecision(4);
   const liqOf = (side, E, lv) => CM ? (side === 'long' ? E * lv / (lv + 1 - lv * 0.005) : E * lv / Math.max(0.0001, lv - 1 + lv * 0.005)) : E * (1 - (side === 'long' ? 1 : -1) * 0.9 / lv);

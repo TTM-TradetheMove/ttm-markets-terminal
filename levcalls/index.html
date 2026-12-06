@@ -72,7 +72,7 @@ const maxDistOf = c => Math.max.apply(null, (c.entries || []).map(e => Math.abs(
 
 const lensTo = c => { const E = (c.entries || []).filter(e => +e.p > 0), T = (c.tps || []).filter(t => +t.p > 0), W = E.reduce((a, e) => a + (+e.pct || 1), 0) || 1, av = E.length > 1 ? E.reduce((a, e) => a + e.p * (+e.pct || 1), 0) / W : 0, lv = [];
   E.slice(0, 3).forEach((e, i) => lv.push('e' + (i + 1) + ':' + e.p)); if(av) lv.push('av:' + av); lv.push('sl:' + c.sl); T.slice(0, 3).forEach((t, i) => lv.push('q' + (i + 1) + ':' + t.p));
-  return '../charts/index.html?ex=bybit_perp&sym=' + encodeURIComponent(String(c.feed_sym || c.sym).replace(/USDT$/, '')) + '&tf=1h&lv=' + lv.join(',') + '&back=' + encodeURIComponent('levcalls/index.html' + location.search); };
+  return '../charts/index.html?ex=' + (BGO.has(c.feed_sym) ? 'bitget_perp' : 'bybit_perp') + '&sym=' + encodeURIComponent(String(c.feed_sym || c.sym).replace(/USDT$/, '')) + '&tf=1h&lv=' + lv.join(',') + '&back=' + encodeURIComponent('levcalls/index.html' + location.search); };
 function card(c){ const lg = c.side === 'long', last = LIVE[c.feed_sym], cp = +c.called_px, mv = last && cp ? (last / cp - 1) * 100 * (lg ? 1 : -1) : null, open = c.status === 'open', mine = MINE[c.id] || 0;
   const rw = (a, b) => '<div class="rw"><span>' + a + '</span><span>' + b + '</span></div>';
   return '<div class="cd' + (open ? '' : ' closed') + '"><div class="hd"><b><a class="tkl" title="Open the chart in LENS" href="' + esc(lensTo(c)) + '">' + esc(c.sym) + '</a></b><span class="pill ' + c.side + '">' + (lg ? '▲ LONG' : '▼ SHORT') + '</span><span class="pill lvp">⚡ up to ' + c.max_lev + '×</span><span style="flex:1"></span><span class="note">' + statusOf(c) + '</span></div>'
@@ -143,7 +143,10 @@ function paint(){
     + '<div class="disc">Educational and simulated only, not financial advice. Leverage multiplies losses as well as gains. Pending entries fill and stops and targets are checked while LENS is open (the same as the paper trading in LENS).</div>';
 }
 
-async function prices(){ try{ const j = await (await fetch('https://api.bybit.com/v5/market/tickers?category=linear')).json(); (j.result && j.result.list || []).forEach(x => { LIVE[x.symbol] = +x.lastPrice; }); }catch(e){} }
+let BGO = new Set();
+async function prices(){ try{ const j = await (await fetch('https://api.bybit.com/v5/market/tickers?category=linear')).json(); (j.result && j.result.list || []).forEach(x => { LIVE[x.symbol] = +x.lastPrice; }); }catch(e){}
+  // calls made on a Bitget chart for a coin that Bybit does not list: take the price (and the chart link) from Bitget
+  try{ const need = R.filter(c => c.feed_sym && !(LIVE[c.feed_sym] > 0) || BGO.has(c.feed_sym)); if(need.length){ const j = await (await fetch('https://api.bitget.com/api/v2/mix/market/tickers?productType=USDT-FUTURES')).json(); const M = {}; (j.data || []).forEach(x => { M[x.symbol] = +x.lastPr; }); need.forEach(c => { if(M[c.feed_sym] > 0){ LIVE[c.feed_sym] = M[c.feed_sym]; BGO.add(c.feed_sym); } }); } }catch(e){} }
 
 /* ---- copy dialog: into the trade tracker (Leverage / futures portfolio) by default, or into a paper account ---- */
 const SK = 'ttm_rr_saved_v1', BK = 'ttm_rr_bals_v1';

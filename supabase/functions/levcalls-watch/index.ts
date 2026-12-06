@@ -60,9 +60,16 @@ async function candles(sym: string, fromMs: number): Promise<number[][]> {
     const L = j?.result?.list; if (!L || !L.length) throw new Error("empty");
     return L.map((x: any) => [Number(x[0]), Number(x[1]), Number(x[2]), Number(x[3]), Number(x[4])]).reverse();
   } catch (_e) {
-    const L = await gj(`https://api.binance.com/api/v3/klines?symbol=${sym}&interval=${iv === 5 ? "5m" : "1h"}&startTime=${Math.floor(fromMs)}&limit=1000`);
-    if (!Array.isArray(L) || !L.length) throw new Error("no data for " + sym);
-    return L.map((x: any) => [Number(x[0]), Number(x[1]), Number(x[2]), Number(x[3]), Number(x[4])]);
+    try {
+      const L = await gj(`https://api.binance.com/api/v3/klines?symbol=${sym}&interval=${iv === 5 ? "5m" : "1h"}&startTime=${Math.floor(fromMs)}&limit=1000`);
+      if (!Array.isArray(L) || !L.length) throw new Error("no data for " + sym);
+      return L.map((x: any) => [Number(x[0]), Number(x[1]), Number(x[2]), Number(x[3]), Number(x[4])]);
+    } catch (_e2) {
+      // coins that only trade on Bitget
+      const j = await gj(`https://api.bitget.com/api/v2/mix/market/candles?symbol=${sym}&productType=USDT-FUTURES&granularity=${iv === 5 ? "5m" : "1H"}&startTime=${Math.floor(fromMs)}&endTime=${Date.now()}&limit=1000`);
+      const L = j?.data; if (!Array.isArray(L) || !L.length) throw new Error("no data for " + sym);
+      return L.map((x: any) => [Number(x[0]), Number(x[1]), Number(x[2]), Number(x[3]), Number(x[4])]).sort((a: number[], b: number[]) => a[0] - b[0]);
+    }
   }
 }
 async function tick(): Promise<any> {
