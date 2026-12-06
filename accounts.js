@@ -1273,7 +1273,7 @@ const rmSeenGet = r => { let a = null; try{ const v = localStorage.getItem('ttm_
 const rmSeenSet = (r, id) => { try{ localStorage.setItem('ttm_rmseen_' + r, String(id)); }catch(err){} if(!PREFS.rmseen) PREFS.rmseen = {}; if(!(+PREFS.rmseen[r] >= +id)){ PREFS.rmseen[r] = +id; syncPrefs(); } };
 async function rmUnread(){
   if(!on() || !USER) return;
-  for(const r of ROOMS){ const k = r[0]; if(!rmCan(k)){ RMU[k] = 0; continue; }
+  for(const r of ROOMS){ const k = r[0]; if(!rmCan(k) || !rmVis(k)){ RMU[k] = 0; continue; }
     const x = await api(`/rest/v1/ttm_room_msgs?select=id,user_id&room=eq.${k}&order=id.desc&limit=30`); if(!x.ok || !Array.isArray(x.json)) continue;
     const top = x.json.length ? x.json[0].id : 0, seen = rmSeenGet(k), viewing = location.hash === '#community' && RM.room === k && !document.hidden;
     if(seen == null || viewing){ rmSeenSet(k, top); RMU[k] = 0; } else RMU[k] = x.json.filter(m => m.id > seen && m.user_id !== USER.id).length; }
@@ -1415,6 +1415,9 @@ const RM = {votes: {}, rx: {}, rxpick: null, room: null, sig: '', pend: null, mu
 const ROOMS = [['free', 'Free'], ['premium', 'Premium'], ['pro', 'Pro']];
 const rmTag = () => !!(PROF && (PROF.is_admin || (Array.isArray(PROF.badges) && PROF.badges.length > 0)));
 const rmCan = r => !!USER && (can('room:' + r) || rmTag());
+// Members only see the room for the plan they pay for (their highest room). Admin and tagged staff see all three. Posts sent to several rooms then show once to each member.
+const rmTop = () => (ROOMS.slice().reverse().find(r => rmCan(r[0])) || ['free'])[0];
+const rmVis = r => rmTag() || r === rmTop();
 const rmAudOk = u => typeof u === 'string' && CFG.url && u.indexOf(CFG.url + '/storage/v1/object/public/room-voice/') === 0;
 const rmImgOk = u => typeof u === 'string' && CFG.url && u.indexOf(CFG.url + '/storage/v1/object/public/room-images/') === 0;
 async function rmReadPing(room, id){ if(!USER || !id || PREFS.online === false) return; if((RM.rp[room] || 0) >= id) return; RM.rp[room] = id;
@@ -1479,7 +1482,7 @@ function rmBuild(){
   const root = $('rmApp'); if(!root) return false;
   if(!USER){ root.innerHTML = '<div class="rr-card"><p style="margin:0 0 10px">Sign in to join the chat rooms.</p><button class="rr-btn sm" id="memSignIn">Sign in</button></div>'; RM.built = false; return false; }
   if(RM.built && root.querySelector('#rmList')) return true;
-  const tabs = ROOMS.map(r => `<button class="filter-chip" data-rmtab="${r[0]}" ${rmCan(r[0]) ? '' : 'style="opacity:.45"'}>${r[1]}${rmCan(r[0]) ? '' : ' 🔒'}</button>`).join('');
+  const tabs = ROOMS.filter(r => rmVis(r[0])).map(r => `<button class="filter-chip" data-rmtab="${r[0]}" ${rmCan(r[0]) ? '' : 'style="opacity:.45"'}>${r[1]}${rmCan(r[0]) ? '' : ' 🔒'}</button>`).join('');
   root.innerHTML = `<div class="filter-row" id="rmTabs" style="margin-bottom:8px">${tabs}</div>
     <p class="calendar-note" id="rmOnline" style="margin:0 0 8px"></p>
     <div class="filter-row" id="rmFilt" style="margin:0 0 8px"><button class="filter-chip" data-rmf="all">Everyone</button><button class="filter-chip" data-rmf="follow">Only people I follow</button><button class="filter-chip" id="rmSrchBtn" type="button">🔍 Search</button></div>
@@ -1489,7 +1492,7 @@ function rmBuild(){
       <div id="rmPrev" style="display:none;padding:8px 12px;border-top:1px solid var(--line)"></div>
       <div id="rmGifBox" style="display:none;padding:8px 10px;border-top:1px solid var(--line)"></div>
       <div id="rmPollBox" style="display:none;padding:10px;border-top:1px solid var(--line)"></div>
-      ${ROOMS.filter(r => rmCan(r[0])).length > 1 ? `<div id="rmTo" style="display:flex;gap:12px;flex-wrap:wrap;align-items:center;padding:8px 12px;border-top:1px solid var(--line);font-size:13px"><b>Send to:</b>${ROOMS.filter(r => rmCan(r[0])).map(r => `<label style="display:flex;gap:5px;align-items:center;cursor:pointer"><input type="checkbox" class="rmToBox" value="${r[0]}"> ${r[1]}</label>`).join('')}<button class="rr-btn ghost sm" id="rmToAll" type="button">All my rooms</button></div>` : ''}
+      ${ROOMS.filter(r => rmCan(r[0]) && rmVis(r[0])).length > 1 ? `<div id="rmTo" style="display:flex;gap:12px;flex-wrap:wrap;align-items:center;padding:8px 12px;border-top:1px solid var(--line);font-size:13px"><b>Send to:</b>${ROOMS.filter(r => rmCan(r[0]) && rmVis(r[0])).map(r => `<label style="display:flex;gap:5px;align-items:center;cursor:pointer"><input type="checkbox" class="rmToBox" value="${r[0]}"> ${r[1]}</label>`).join('')}<button class="rr-btn ghost sm" id="rmToAll" type="button">All my rooms</button></div>` : ''}
       <div id="rmEmoBox" style="display:none;padding:8px 10px;border-top:1px solid var(--line);flex-wrap:wrap;gap:4px">${EMO.map(k => `<button class="rm-rx" data-emo="${k}" style="font-size:18px">${k}</button>`).join('')}</div>
       <div id="rmInRow" style="display:flex;flex-wrap:wrap;gap:8px;padding:10px;border-top:1px solid var(--line);align-items:flex-end"><button class="rr-btn ghost sm" id="rmEmoBtn" title="Emoji">😊</button><button class="rr-btn ghost sm" id="rmGifBtn" title="GIF">GIF</button>${PROF && PROF.is_admin ? '<button class="rr-btn ghost sm" id="rmPollBtn" title="Create a poll">Poll</button>' : ''}<button class="rr-btn ghost sm" id="rmMicBtn" title="Record a voice note">🎤 Voice</button><button class="rr-btn ghost sm" id="rmImgBtn" title="Add a screenshot">Image</button><input type="file" id="rmFile" accept="image/*" style="display:none"><textarea id="rmIn" rows="2" spellcheck="true" autocorrect="on" autocapitalize="sentences" autocomplete="on" maxlength="1000" placeholder="Write a message. Paste a TradingView snapshot link or an image." style="flex:1;resize:none;background:rgba(255,255,255,.05);border:1px solid var(--line);color:var(--text);border-radius:10px;padding:9px 10px;font:inherit;font-size:14px;max-height:120px"></textarea><button class="rr-btn sm" id="rmSend">Send</button></div></div>
     <p class="calendar-note" id="rmNote" style="margin:8px 0 0">Be respectful. TTM can remove messages and mute members, and can see who has read its messages (switch off \u201cShow me as online\u201d in your settings to stay private). You can edit your own messages. Nothing here is financial advice.</p>`;
@@ -1521,7 +1524,7 @@ const rmQ = v => '"' + String(v).replace(/[\\"]/g, ' ').replace(/[*%]/g, ' ') + 
 async function rmSearch(){
   const q = ($('rmSq').value || '').trim(), f = ($('rmSf').value || '').trim(), out = $('rmSres'), all = $('rmSall').checked;
   if(!q && !f){ out.innerHTML = '<p class="calendar-note" style="margin:0">Type a word or a name to search.</p>'; return; }
-  const rooms = all ? ROOMS.filter(r => rmCan(r[0])).map(r => r[0]) : [RM.room || 'free'];
+  const rooms = all ? ROOMS.filter(r => rmCan(r[0]) && rmVis(r[0])).map(r => r[0]) : [RM.room || 'free'];
   let u = '/rest/v1/ttm_room_msgs?select=id,room,name,body,ts,img&room=in.(' + rooms.join(',') + ')&order=id.desc&limit=60';
   if(q) u += '&body=ilike.' + encodeURIComponent('"*' + q.replace(/[\\"*%]/g, ' ') + '*"'); if(f) u += '&name=ilike.' + encodeURIComponent('"*' + f.replace(/[\\"*%]/g, ' ') + '*"');
   out.innerHTML = '<p class="calendar-note" style="margin:0">Searching…</p>';
@@ -1532,14 +1535,14 @@ async function rmSearch(){
     return '<button class="rm-sr" type="button" data-sid="' + m.id + '" data-sroom="' + m.room + '"><small>' + e(m.name || 'Member') + (all ? ' · ' + e(rn(m.room)) : '') + ' · ' + new Date(m.ts).toLocaleString([], {day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit'}) + '</small>' + hs + '</button>'; }).join('');
 }
 function rmJump(room, id){
-  if(!rmCan(room)) return;
+  if(!rmCan(room) || !rmVis(room)) return;
   RM.minId = Math.max(1, id - 25); RM.jumpTo = id; RM.sig = '';
   if(room !== RM.room){ RM.room = room; document.querySelectorAll('.rmToBox').forEach(c => { c.checked = c.value === room; }); rmTabs(); const l = $('rmList'); if(l) l.innerHTML = ''; }
   RM.busy = false; rmLoad(true); const l = $('rmList'); if(l) l.scrollIntoView({block: 'nearest', behavior: 'smooth'});
 }
 function rmFiltPaint(){ document.querySelectorAll('#rmFilt [data-rmf]').forEach(b => b.classList.toggle('active', b.dataset.rmf === (PREFS.rfilter === 'follow' ? 'follow' : 'all'))); }
 function rmTabs(){ rmFiltPaint(); document.querySelectorAll('#rmTabs [data-rmtab]').forEach(b => { const k = b.dataset.rmtab; b.classList.toggle('active', k === RM.room); const lab = (ROOMS.find(r => r[0] === k) || [0, k])[1] + (rmCan(k) ? '' : ' 🔒') + (RMU[k] && k !== RM.room ? ` (${RMU[k]})` : ''); if(b.textContent !== lab) b.textContent = lab; }); }
-function rmPick(r){ if(!rmCan(r)){ const n = $('rmNote'); if(n) n.textContent = 'The ' + (ROOMS.find(x => x[0] === r) || [0, r])[1] + ' room is for ' + needText('room:' + r) + ' members.'; return; } RM.room = r; RM.minId = null; RM.jumpTo = null; RM.sig = ''; document.querySelectorAll('.rmToBox').forEach(c => { c.checked = c.value === r; }); rmTabs(); const l = $('rmList'); if(l) l.innerHTML = ''; rmLoad(true); }
+function rmPick(r){ if(!rmCan(r) || !rmVis(r)){ const n = $('rmNote'); if(n) n.textContent = 'The ' + (ROOMS.find(x => x[0] === r) || [0, r])[1] + ' room is for ' + needText('room:' + r) + ' members.'; return; } RM.room = r; RM.minId = null; RM.jumpTo = null; RM.sig = ''; document.querySelectorAll('.rmToBox').forEach(c => { c.checked = c.value === r; }); rmTabs(); const l = $('rmList'); if(l) l.innerHTML = ''; rmLoad(true); }
 async function rmLoad(force){
   if(!rmBuild()) return; if(!RM.room){ RM.room = (ROOMS.slice().reverse().find(r => rmCan(r[0])) || ['free'])[0]; document.querySelectorAll('.rmToBox').forEach(c => { c.checked = c.value === RM.room; }); rmTabs(); }
   if(RM.busy || RM.editing) return; RM.busy = true;
@@ -1770,7 +1773,7 @@ function prefsHtml(){
   const cb = (key, label, def) => `<label style="display:flex;gap:10px;align-items:center;font-size:13.5px;margin:4px 0;cursor:pointer"><input type="checkbox" data-pref="${key}" ${(def === false ? PREFS[key] === true : PREFS[key] !== false) ? 'checked' : ''} style="width:auto"> <span>${e(label)}</span></label>`;
   const grp = (t, inner) => `<div style="margin:10px 0 4px;padding-top:8px;border-top:1px solid var(--line)"><small style="color:var(--gold2);font-weight:700;letter-spacing:.04em;text-transform:uppercase">${t}</small>${inner}</div>`;
   const pick = ks => PREFDEF.filter(p => ks.includes(p[0]) && p[2]()).map(p => cb(p[0], p[1])).join('');
-  const rooms = ROOMPREF.filter(r => rmCan(r[0])), mode = PREFS.rooms || 'ttm';
+  const rooms = ROOMPREF.filter(r => rmCan(r[0]) && rmVis(r[0])), mode = PREFS.rooms || 'ttm';
   const rmHtml = rooms.length ? `<small style="color:var(--mute);display:block;margin-top:4px">Community chat alerts on my phone</small><select data-prefsel="rooms" style="display:block;margin:4px 0;max-width:340px"><option value="ttm" ${mode === 'ttm' ? 'selected' : ''}>Only messages from TTM</option><option value="all" ${mode === 'all' ? 'selected' : ''}>Every message in my rooms</option><option value="follow" ${mode === 'follow' ? 'selected' : ''}>Only members I follow</option><option value="off" ${mode === 'off' ? 'selected' : ''}>Off</option></select>`
     + cb('mention', 'Alert me when someone tags me with @' + (PROF && PROF.tg_handle ? PROF.tg_handle : 'myname'))
     + rooms.map(r => cb('r_' + r[0], r[1] + ' room messages')).join('')
