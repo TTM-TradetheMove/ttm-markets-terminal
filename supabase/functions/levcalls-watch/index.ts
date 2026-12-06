@@ -160,7 +160,7 @@ Deno.serve(async (req) => {
   const ids = [...new Set((await get(`ttm_lev_copies?select=user_id&call_id=eq.${call.id}`)).map((x: any) => String(x.user_id)))];
   PURL = call.product === "coinm" ? "?p=coinm" : "";
   const sym = (call.product === "coinm" ? "Coin-M " : "") + String(call.sym) + " " + String(call.side);
-  const tx0 = String(u.text || ""), ttl = /^Call cancelled/.test(tx0) ? `🚫 ${sym}: call cancelled` : /^Levels changed/.test(tx0) ? `✏️ ${sym}: levels changed` : /^Stop moved to entry/.test(tx0) ? `🛡 ${sym}: move your stop to entry` : (TITLE[u.kind] || TITLE.note)(sym);
+  const tx0 = String(u.text || ""), ttl = /^Call cancelled/.test(tx0) ? `🚫 ${sym}: call cancelled` : /^Levels changed/.test(tx0) ? `✏️ ${sym}: levels changed` : /^Stop moved to entry/.test(tx0) ? `🛡 ${sym}: move your stop to entry` : /^Stop moved/.test(tx0) ? `🛡 ${sym}: stop moved` : (TITLE[u.kind] || TITLE.note)(sym);
   const sent = await pushTo(ids, ttl, String((u.text || "").replace(/\s*\[add:[0-9.]+:[0-9.]+\]\s*$/, "").replace(/\s*\[exit:[0-9.e-]+:[0-9.]+\]\s*$/, "") || (u.kind === "tp1" ? "Take your first profit and move your stop loss to your entry price." : "Open Lev Calls for the details.")).slice(0, 180));
   await rest(`ttm_lev_updates?id=eq.${u.id}`, {method: "PATCH", body: JSON.stringify({notified: true})});
   return out({ok: true, copiers: ids.length, sent, dbg});
