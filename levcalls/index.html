@@ -83,7 +83,7 @@ function card(c){ const lg = c.side === 'long', last = LIVE[c.feed_sym], cp = +c
     + (() => { const L = UPD[c.id] || [], tp = L.find(u => u.kind === 'tp1'); return (tp ? '<div class="tpn">🎯 TP1 hit · move your stop to your entry price</div>' : '') + (L.length ? '<div class="up2">' + L.slice(0, 4).map(u => '<div class="u"><time>' + ago(u.at) + '</time><span>' + esc(cleanTx(u.text) || ({tp1: 'TP1 hit. Move your stop to entry.', tp2: 'TP2 hit.', tp3: 'Final target hit.', sl: 'Stop hit.', closed: 'Call closed.'}[u.kind] || '')) + '</span>' + (u.kind === 'add' && c.status === 'open' && mine ? (addedOf(u) ? '<span class="note">✓ added to your trade</span>' : '<button class="btn s" data-addmine="' + c.id + ':' + u.id + '">Add to my trade</button>') : '') + '</div>').join('') + '</div>' : ''); })()
     + (open && (ADMIN || c.posted_by === ME) && c.announced !== true ? '<div class="pu"><button class="btn s" data-ann="' + c.id + '">📣 Alert everyone with access about this call</button></div>' : '') + (open && (ADMIN || c.posted_by === ME) ? '<div class="pu"><button class="btn o s" data-upd="' + c.id + ':tp1">🎯 TP1 hit · move SL to entry</button><button class="btn o s" data-upd="' + c.id + ':tp2">TP2 hit</button><button class="btn o s" data-upd="' + c.id + ':sl">Stop hit</button></div><div class="pu"><input id="un' + c.id + '" maxlength="160" placeholder="Or write an update for everyone who copied this"><button class="btn o s" data-upd="' + c.id + ':note">Send</button></div>' : '')
     + '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">' + (open ? '<button class="btn" data-cp="' + c.id + '">Copy to my trade tracker</button>' : '') + (mine ? '<span class="note">You copied this ' + mine + (mine > 1 ? ' times' : ' time') + '</span>' : '')
-    + (ADMIN || c.posted_by === ME ? '<span style="flex:1"></span>' + (open ? '<button class="btn o s" data-edit="' + c.id + '">Edit levels</button>' + (entState(c) === 'live' ? '<button class="btn o s" data-addpos="' + c.id + '" title="Add to the position: alerts copiers with an Add to my trade button">Add to position</button>' : '') + '<button class="btn o s" data-be="' + c.id + '" title="Move the stop to the entry price for everyone, whatever has hit">Move SL to entry</button><button class="btn o s" data-close="' + c.id + '">Mark closed</button><button class="btn o s" data-cancel="' + c.id + '">Cancel</button>' : '') + '<button class="btn o s" data-del="' + c.id + '">Delete</button>' : '') + '</div></div>'; }
+    + (ADMIN || c.posted_by === ME ? '<span style="flex:1"></span>' + (open ? '<button class="btn o s" data-edit="' + c.id + '">Edit levels</button>' + (entState(c) === 'live' ? '<button class="btn o s" data-addpos="' + c.id + '" title="Add to the position: alerts copiers with an Add to my trade button">Add to position</button><button class="btn o s" data-closepos="' + c.id + '" title="Close all or part of the position at the live price: copiers are alerted and their trades follow">Close / part close</button>' : '') + '<button class="btn o s" data-be="' + c.id + '" title="Move the stop to the entry price for everyone, whatever has hit">Move SL to entry</button><button class="btn o s" data-close="' + c.id + '">Mark closed</button><button class="btn o s" data-cancel="' + c.id + '">Cancel</button>' : '') + '<button class="btn o s" data-del="' + c.id + '">Delete</button>' : '') + '</div></div>'; }
 
 
 // Win ratio: a call is a WIN once it has hit target 1 (the stop then goes to entry), a LOSS if it was stopped out before any target. Calls that were cancelled, never filled or closed by hand with no result are not counted.
@@ -105,6 +105,7 @@ function outcome(c){
   if(!(av > 0)) return null; const mv = p => (lg ? p / av - 1 : 1 - p / av) * 100;
   if(tp >= 1){ let r = 0; for(let i = 0; i < Math.min(tp, T.length); i++) r += (+T[i].pct || 0) / TS * mv(+T[i].p); return {win: true, ret: r}; }
   if(c.status === 'closed' && (K.has('sl') || /^Stop hit/.test(note))) return {win: false, ret: mv(+c.sl)};
+  if(c.status === 'closed' && tp === 0 && /^Closed at /.test(note)){ const cp = parseFloat(note.slice(10)); if(cp > 0) return {win: mv(cp) > 0, ret: mv(cp)}; }
   if(c.status === 'closed' && /^All targets/.test(note)) return {win: true, ret: T.reduce((a, t) => a + (+t.pct || 0) / TS * mv(+t.p), 0)};
   return null;
 }
@@ -195,6 +196,7 @@ async function place(){ const c = CP.call, M = +CP.margin || 0; CP.err = '';
   CP.done = 'Placed ' + pr.length + ' paper order' + (pr.length === 1 ? '' : 's') + (p.tot.adj ? ' (stop pulled in to keep clear of liquidation)' : '') + '. Find them in LENS under Paper.'; paint(); dlg(); }
 
 document.addEventListener('click', async e => { const t = e.target;
+  if(t.dataset && t.dataset.closepos){ const c = R.find(x => x.id === +t.dataset.closepos); if(c) closePos(c); return; }
   if(t.dataset && t.dataset.addpos){ const c = R.find(x => x.id === +t.dataset.addpos); if(c) addPos(c); return; }
   if(t.dataset && t.dataset.addmine){ const [ci, ui] = t.dataset.addmine.split(':'), c = R.find(x => x.id === +ci), u = c && (UPD[c.id] || []).find(x => String(x.id) === ui); if(c && u) addMine(c, u); return; }
   { const mc = t.closest && t.closest('[data-sel]'); if(mc && !t.closest('a,button,input,select,textarea')){ SEL = +mc.dataset.sel; paint(); if(window.innerWidth < 960){ const d = $('det'); if(d) d.scrollIntoView({behavior: 'smooth', block: 'start'}); } return; } }
@@ -258,6 +260,15 @@ function bankTargets(){
           }
           if(tpN >= 1 && sn.SL !== sn.E){ sn.SL = sn.E; sn.slMoved = true; } ch = true;
           if(sn.units < 1e-9 || x.lcTp >= x.lcTps.length){ x.status = 'closed'; x.res = {pnl: 0, r: 0, how: 'All targets hit (banked automatically from the call)', closed: at}; }
+        } else if(EXITRE.test(u.text || '')){
+          x.lcSeen[u.id] = 1; if(x.fill === 'pending'){ if(u.kind === 'closed'){ L[xi] = null; ch = true; } return; }
+          const m = EXITRE.exec(u.text), P = +m[1], fr = Math.min(1, +m[2] / 100), pu = sn.units * fr; if(!(pu > 1e-12 && P > 0)) return;
+          const mv = lg ? P - sn.E : sn.E - P, pnl = pu * mv - pu * sn.fee * (sn.E + P);
+          if(fr >= 0.9999){ x.status = 'closed'; x.res = {pnl: rd(pnl), r: sn.riskUsd ? pnl / sn.riskUsd : 0, how: 'Closed at ' + px(P) + ' (closed automatically from the call)', closed: at}; ch = true; }
+          else { const part = JSON.parse(JSON.stringify(x)); part.id = uid(); part.parent = x.id; part.name = x.name + ' (' + m[2] + '% closed)'; part.status = 'closed'; part.snap = Object.assign({}, sn);
+            ['units', 'notional', 'margin', 'riskUsd'].forEach(k => { part.snap[k] = sn[k] * fr; sn[k] = sn[k] * (1 - fr); }); part.snap.tps = [];
+            part.res = {pnl: rd(pnl), r: part.snap.riskUsd ? pnl / part.snap.riskUsd : 0, how: m[2] + '% closed at ' + px(P) + ' (banked automatically from the call)', closed: at}; ['hit', 'sent', 'lcSeen', 'lcTps'].forEach(k => delete part[k]); delete part.booked;
+            x.booked = rd((x.booked || 0) + pnl); x.lcU0 = x.lcU0 * (1 - fr); L.splice(xi + 1 + (x.__ins = (x.__ins || 0)), 0, part); x.__ins++; ch = true; }
         } else if(u.kind === 'note' && /^Call cancelled/.test(u.text || '')){
           x.lcSeen[u.id] = 1; if(x.fill === 'pending'){ L[xi] = null; ch = true; CANC++; }
         } else if(u.kind === 'sl' || (u.kind === 'closed' && /^Auto-detected/.test(u.text || ''))){
@@ -340,7 +351,7 @@ function editCall(c){
 }
 // Add to the position: the poster logs an add-on (price and size as a share of the original margin). Copiers get an alert and an "Add to my trade" button on the update.
 const addedOf = u => { try{ return (lsGet(SK, []) || []).some(x => x && x.lcAdds && x.lcAdds[u.id] != null); }catch(e){ return false; } };
-const ADDRE = /\s*\[add:([0-9.]+):([0-9.]+)\]\s*$/, cleanTx = t => String(t || '').replace(ADDRE, '');
+const ADDRE = /\s*\[add:([0-9.]+):([0-9.]+)\]\s*$/, EXITRE = /\s*\[exit:([0-9.e-]+):([0-9.]+)\]\s*$/, cleanTx = t => String(t || '').replace(ADDRE, '').replace(EXITRE, '');
 function addPos(c){
   const lg = c.side === 'long', ov = document.getElementById('ovA') || (() => { const d = document.createElement('div'); d.id = 'ovA'; d.className = 'ov'; document.body.appendChild(d); return d; })(), last = LIVE[c.feed_sym];
   ov.innerHTML = '<div class="md"><h2>Add to ' + esc(c.sym) + ' ' + c.side + '</h2><div class="note">Logs an add-on to the position. Everyone who copied it gets a phone alert and an <b>Add to my trade</b> button, so they top up their own trade with their own margin. Nothing is added for them automatically.</div>'
@@ -353,6 +364,25 @@ function addPos(c){
     if(!(q > 0 && q <= 300)) return bad('Size has to be between 1 and 300 percent.'); if(pr && ((lg && pr >= +c.tps[0].p) || (!lg && pr <= +c.tps[0].p))) return bad('That price is already past target 1.');
     g('ad_go').disabled = true; const txt = 'Add to position: ' + (lg ? 'buy' : 'sell') + ' more at ' + (pr ? px(pr) : 'market (now)') + ' · +' + q + '% of your original margin' + (why ? '. ' + why : '.') + ' [add:' + pr + ':' + q + ']';
     const info = await postUpd(c.id, 'add', txt); ov.remove(); await load(); msg = 'Add-on posted. ' + info; paint();
+  };
+}
+// Close all or part of the position at the live price. A part close is posted as a note with a hidden [exit:price:pct] marker (pct of what is still open); copiers' trackers book it automatically.
+async function closePos(c){
+  const lg = c.side === 'long', ov = document.getElementById('ovC') || (() => { const d = document.createElement('div'); d.id = 'ovC'; d.className = 'ov'; document.body.appendChild(d); return d; })();
+  await prices(); const last = LIVE[c.feed_sym], E = (c.entries || []).filter(e => +e.p > 0), W = E.reduce((a, e) => a + (+e.pct || 1), 0) || 1, av = E.length ? E.reduce((a, e) => a + e.p * (+e.pct || 1), 0) / W : 0;
+  if(!(last > 0)){ msg = 'Could not get a live price for ' + c.sym + ', so nothing was closed. Try again.'; paint(); return; }
+  const mvp = av > 0 ? (lg ? last / av - 1 : 1 - last / av) * 100 : null;
+  ov.innerHTML = '<div class="md"><h2>Close ' + esc(c.sym) + ' ' + c.side + '</h2><div class="note">Closes at the live price, <b>' + px(last) + '</b>' + (mvp != null ? ' (' + (mvp >= 0 ? '+' : '') + mvp.toFixed(2) + '% on price from the average entry, ' + (mvp * c.max_lev >= 0 ? '+' : '') + (mvp * c.max_lev).toFixed(1) + '% on margin at ' + c.max_lev + '×)' : '') + '. Everyone who copied it gets a phone alert and their trade follows automatically. Below 100% the call stays open for the rest.</div>'
+    + '<div class="sm">' + [25, 50, 75, 100].map(n => '<button class="btn o s" data-cpq="' + n + '">' + n + '%</button>').join('') + '</div>'
+    + '<div class="sm"><label>Close how much of what is still open (%)<input id="cx_q" type="text" inputmode="decimal" value="100"></label></div>'
+    + '<label>Reason (shown to them, optional)<input id="cx_why" type="text" placeholder="e.g. taking profit into resistance"></label><div id="cx_err" class="er" style="display:none;margin-top:8px"></div><div class="sm"><button class="btn" id="cx_go">Close at live price</button><button class="btn o" id="cx_x">Cancel</button></div></div>';
+  const g = id => document.getElementById(id), bad = m => { const b = g('cx_err'); b.textContent = m; b.style.display = ''; };
+  ov.querySelectorAll('[data-cpq]').forEach(b => { b.onclick = () => { g('cx_q').value = b.dataset.cpq; }; }); g('cx_x').onclick = () => ov.remove();
+  g('cx_go').onclick = async () => {
+    const q = parseFloat(String(g('cx_q').value).replace(/[^0-9.]/g, '')), why = (g('cx_why').value || '').trim(); if(!(q > 0 && q <= 100)) return bad('Enter a size between 1 and 100%.');
+    g('cx_go').disabled = true; await prices(); const p = LIVE[c.feed_sym] > 0 ? LIVE[c.feed_sym] : last, mv = av > 0 ? (lg ? p / av - 1 : 1 - p / av) * 100 : null, rt = mv != null ? ' (' + (mv >= 0 ? '+' : '') + mv.toFixed(2) + '% on price)' : '', mk = ' [exit:' + (+p.toPrecision(8)) + ':' + q + ']';
+    if(q >= 100){ const info = await postUpd(c.id, 'closed', 'Call closed at ' + px(p) + rt + (why ? '. ' + why : '.') + mk); await A('/rest/v1/ttm_lev_calls?id=eq.' + c.id, {method: 'PATCH', body: JSON.stringify({status: 'closed', closed_at: new Date().toISOString(), result_note: 'Closed at ' + (+p.toPrecision(8))})}); ov.remove(); await load(); msg = 'Call closed at ' + px(p) + '. ' + info; paint(); return; }
+    const info = await postUpd(c.id, 'note', 'Took profit: closed ' + q + '% of the position at ' + px(p) + rt + (why ? '. ' + why : '.') + mk); ov.remove(); await load(); msg = 'Closed ' + q + '% at ' + px(p) + '. ' + info; paint();
   };
 }
 // A copier tops up their own tracker trade from the add-on update.
