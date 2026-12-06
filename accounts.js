@@ -1485,7 +1485,10 @@ function rxHtml(m){
 function rmBuild(){
   const root = $('rmApp'); if(!root) return false;
   if(!USER){ root.innerHTML = '<div class="rr-card"><p style="margin:0 0 10px">Sign in to join the chat rooms.</p><button class="rr-btn sm" id="memSignIn">Sign in</button></div>'; RM.built = false; return false; }
-  if(RM.built && root.querySelector('#rmList')) return true;
+  if(!PROF) return false;
+  const vsig = ROOMS.map(r => (rmCan(r[0]) ? 1 : 0) + '' + (rmVis(r[0]) ? 1 : 0)).join('');
+  if(RM.built && root.querySelector('#rmList') && RM.vsig === vsig) return true;
+  RM.vsig = vsig; RM.room = RM.room && rmCan(RM.room) && rmVis(RM.room) ? RM.room : null;
   const tabs = ROOMS.filter(r => rmVis(r[0])).map(r => `<button class="filter-chip" data-rmtab="${r[0]}" ${rmCan(r[0]) ? '' : 'style="opacity:.45"'}>${r[1]}${rmCan(r[0]) ? '' : ' 🔒'}</button>`).join('');
   root.innerHTML = `<div class="filter-row" id="rmTabs" style="margin-bottom:8px">${tabs}</div>
     <p class="calendar-note" id="rmOnline" style="margin:0 0 8px"></p>
