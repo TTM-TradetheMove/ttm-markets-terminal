@@ -115,7 +115,7 @@ function paint(){
   document.title = 'TTM ' + NAME; const bb = document.querySelector('.brand b'), bs = document.querySelector('.brand small'); if(bb) bb.textContent = 'TTM ' + NAME; if(bs) bs.textContent = (CM ? 'Coin-margined setups' : 'Leveraged setups') + ' · copy to your trade tracker';
   if(OK === null){ app.innerHTML = '<div class="note">Loading…</div>'; return; }
   if(!ME){ app.innerHTML = '<div class="warn">Sign in to see ' + NAME + '.</div>'; return; }
-  if(!OK){ app.innerHTML = '<div class="warn">' + esc(msg || NAME + ' are open to the TTM team while they are tested.') + '</div>'; return; }
+  if(!OK){ app.innerHTML = '<div class="warn">' + esc(msg || NAME + ' are for Pro and Team members. Upgrade to Pro in Plans to open them.') + '</div>'; return; }
   const open = R.filter(c => c.status === 'open'), done = R.filter(c => c.status === 'closed'), canc = R.filter(c => c.status === 'cancelled');
   app.innerHTML = '<div><div class="tag">TTM ' + NAME.toUpperCase() + '</div><h1>' + (CM ? 'Coin-M setups' : 'Leveraged setups') + '</h1><div class="note" style="max-width:700px;margin-top:4px">' + (CM ? 'Long or short Coin-M (coin-margined) setups' : 'Long or short setups') + ' with the entries, stop and targets. Press <b>Copy to my trade tracker</b>, type the margin you want to put in, and the size, liquidation price and a safe stop are worked out for you. Each copy is an isolated trade, so the most you can lose on it is the margin you enter. Simulated money only.</div></div>'
     + statsHtml()
