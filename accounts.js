@@ -1417,7 +1417,8 @@ const rmTag = () => !!(PROF && (PROF.is_admin || (Array.isArray(PROF.badges) && 
 const rmCan = r => !!USER && (can('room:' + r) || rmTag());
 // Members only see the room for the plan they pay for (their highest room). Admin and tagged staff see all three. Posts sent to several rooms then show once to each member.
 const rmTop = () => (ROOMS.slice().reverse().find(r => rmCan(r[0])) || ['free'])[0];
-const rmVis = r => rmTag() || r === rmTop();
+// Team / tagged staff choose which rooms they see (Settings > Community chat); nobody can hide every room.
+const rmVis = r => rmTag() ? (!!PREFS && (PREFS['v_' + r] !== false || ROOMS.every(x => PREFS['v_' + x[0]] === false))) : r === rmTop();
 const rmAudOk = u => typeof u === 'string' && CFG.url && u.indexOf(CFG.url + '/storage/v1/object/public/room-voice/') === 0;
 const rmImgOk = u => typeof u === 'string' && CFG.url && u.indexOf(CFG.url + '/storage/v1/object/public/room-images/') === 0;
 async function rmReadPing(room, id){ if(!USER || !id || PREFS.online === false) return; if((RM.rp[room] || 0) >= id) return; RM.rp[room] = id;
@@ -1544,7 +1545,7 @@ function rmFiltPaint(){ document.querySelectorAll('#rmFilt [data-rmf]').forEach(
 function rmTabs(){ rmFiltPaint(); document.querySelectorAll('#rmTabs [data-rmtab]').forEach(b => { const k = b.dataset.rmtab; b.classList.toggle('active', k === RM.room); const lab = (ROOMS.find(r => r[0] === k) || [0, k])[1] + (rmCan(k) ? '' : ' 🔒') + (RMU[k] && k !== RM.room ? ` (${RMU[k]})` : ''); if(b.textContent !== lab) b.textContent = lab; }); }
 function rmPick(r){ if(!rmCan(r) || !rmVis(r)){ const n = $('rmNote'); if(n) n.textContent = 'The ' + (ROOMS.find(x => x[0] === r) || [0, r])[1] + ' room is for ' + needText('room:' + r) + ' members.'; return; } RM.room = r; RM.minId = null; RM.jumpTo = null; RM.sig = ''; document.querySelectorAll('.rmToBox').forEach(c => { c.checked = c.value === r; }); rmTabs(); const l = $('rmList'); if(l) l.innerHTML = ''; rmLoad(true); }
 async function rmLoad(force){
-  if(!rmBuild()) return; if(!RM.room){ RM.room = (ROOMS.slice().reverse().find(r => rmCan(r[0])) || ['free'])[0]; document.querySelectorAll('.rmToBox').forEach(c => { c.checked = c.value === RM.room; }); rmTabs(); }
+  if(!rmBuild()) return; if(!RM.room){ RM.room = (ROOMS.slice().reverse().find(r => rmCan(r[0]) && rmVis(r[0])) || ['free'])[0]; document.querySelectorAll('.rmToBox').forEach(c => { c.checked = c.value === RM.room; }); rmTabs(); }
   if(RM.busy || RM.editing) return; RM.busy = true;
   try{
     const r = RM.minId ? await api(`/rest/v1/ttm_room_msgs?select=*&room=eq.${RM.room}&id=gte.${RM.minId}&order=id.asc&limit=200`) : await api(`/rest/v1/ttm_room_msgs?select=*&room=eq.${RM.room}&order=id.desc&limit=80`);
@@ -1774,6 +1775,7 @@ function prefsHtml(){
   const grp = (t, inner) => `<div style="margin:10px 0 4px;padding-top:8px;border-top:1px solid var(--line)"><small style="color:var(--gold2);font-weight:700;letter-spacing:.04em;text-transform:uppercase">${t}</small>${inner}</div>`;
   const pick = ks => PREFDEF.filter(p => ks.includes(p[0]) && p[2]()).map(p => cb(p[0], p[1])).join('');
   const rooms = ROOMPREF.filter(r => rmCan(r[0]) && rmVis(r[0])), mode = PREFS.rooms || 'ttm';
+  const showTicks = rmTag() ? `<small style="color:var(--mute);display:block;margin-top:4px">Chat rooms I see (team access)</small>` + ROOMPREF.filter(r => rmCan(r[0])).map(r => cb('v_' + r[0], r[1] + ' room')).join('') : '';
   const rmHtml = rooms.length ? `<small style="color:var(--mute);display:block;margin-top:4px">Community chat alerts on my phone</small><select data-prefsel="rooms" style="display:block;margin:4px 0;max-width:340px"><option value="ttm" ${mode === 'ttm' ? 'selected' : ''}>Only messages from TTM</option><option value="all" ${mode === 'all' ? 'selected' : ''}>Every message in my rooms</option><option value="follow" ${mode === 'follow' ? 'selected' : ''}>Only members I follow</option><option value="off" ${mode === 'off' ? 'selected' : ''}>Off</option></select>`
     + cb('mention', 'Alert me when someone tags me with @' + (PROF && PROF.tg_handle ? PROF.tg_handle : 'myname'))
     + rooms.map(r => cb('r_' + r[0], r[1] + ' room messages')).join('')
@@ -1782,12 +1784,12 @@ function prefsHtml(){
   return `<div style="margin:0 0 12px"><h4 style="margin:6px 0 0;font-size:15px">My settings <span style="font-weight:400;color:var(--mute);font-size:12px">alerts and messages</span></h4>`
     + grp('Trades and TTM', pick(['cycle', 'realized', 'brief', 'live', 'mytrade', 'spot', 'chat', 'inbox', 'luna', 'vest']))
     + grp('Market sessions', sess)
-    + (rooms.length ? grp('Community chat', rmHtml + cb('online', 'Show me as online in the community chat')) : grp('Community chat', cb('online', 'Show me as online in the community chat')))
+    + (rooms.length ? grp('Community chat', showTicks + rmHtml + cb('online', 'Show me as online in the community chat')) : grp('Community chat', showTicks + cb('online', 'Show me as online in the community chat')))
     + `<div style="margin:10px 0 4px"><button type="button" class="rr-btn ghost sm" id="prefTestPush">Send me a test alert</button></div><span id="prefNote" class="calendar-note"></span></div>`;
 }
 async function prefSave(){ const n = $('prefNote'); if(n) n.textContent = 'Saving…';
   const r = await api('/rest/v1/ttm_prefs?on_conflict=user_id', {method: 'POST', headers: {Prefer: 'resolution=merge-duplicates,return=minimal'}, body: JSON.stringify({user_id: USER.id, prefs: PREFS, updated: new Date().toISOString()})}); const n2 = $('prefNote'); if(n2) n2.textContent = r.ok ? ' Saved.' : ' Could not save. Ask TTM to run the settings step.'; return r.ok; }
-document.addEventListener('change', async ev => { const t = ev.target; if(!t || !t.dataset || !USER) return; if(t.dataset.pref){ PREFS[t.dataset.pref] = t.checked; await prefSave(); } else if(t.dataset.prefsel){ PREFS[t.dataset.prefsel] = t.value; await prefSave(); } if(t.dataset.pref === 'online'){ await presBeat(); presLoad(); } });
+document.addEventListener('change', async ev => { const t = ev.target; if(!t || !t.dataset || !USER) return; if(t.dataset.pref){ PREFS[t.dataset.pref] = t.checked; await prefSave(); } else if(t.dataset.prefsel){ PREFS[t.dataset.prefsel] = t.value; await prefSave(); } if(t.dataset.pref === 'online'){ await presBeat(); presLoad(); } if(/^v_/.test(t.dataset.pref || '')){ try{ RM.built = false; if(!rmVis(RM.room)) RM.room = ''; rmBuild(); rmTabs(); rmUnread(); }catch(err){} } });
 
 
 const cssE = document.createElement('style'); cssE.textContent = '.eng-badge{font-style:normal;font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;border:1px solid var(--line,#444);color:var(--mute,#999);border-radius:999px;padding:2px 8px;margin-left:8px;vertical-align:middle;font-weight:700}[data-engine].eng-open .eng-badge{color:var(--gold2,#e6b84a);border-color:var(--gold,#c9a227)}[data-engine].eng-locked,[data-tview].eng-locked{opacity:.78}[data-tview].eng-open .eng-badge{color:var(--gold2,#e6b84a);border-color:var(--gold,#c9a227)}[data-engine].eng-locked .cta,[data-tview].eng-locked .cta,[data-engine].eng-locked.menu-tile b{filter:grayscale(.6)}'; document.head.appendChild(cssE);

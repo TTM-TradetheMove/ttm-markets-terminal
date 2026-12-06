@@ -171,7 +171,7 @@ async function roomPush(ms: any[]) {
   // the highest of the rooms this message went to that the member can use (and has not muted)
   const topRoom = (p: any, pr: any | null): string | null => {
     let best: string | null = null;
-    for (const r of rooms) { if (!canIn(p, r)) continue; if (pr && pr["r_" + r] === false) continue; if (best === null || (ROOM_RANK[r] || 0) > (ROOM_RANK[best] || 0)) best = r; }
+    for (const r of rooms) { if (!canIn(p, r)) continue; if (pr && (pr["r_" + r] === false || (pr["v_" + r] === false && !["free", "premium", "pro"].every((k) => pr["v_" + k] === false)))) continue;   // muted, or hidden by a team member in their settings if (best === null || (ROOM_RANK[r] || 0) > (ROOM_RANK[best] || 0)) best = r; }
     return best;
   };
   const cap = (r: string) => r.charAt(0).toUpperCase() + r.slice(1);
