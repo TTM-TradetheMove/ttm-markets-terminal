@@ -152,17 +152,29 @@ async function unlockAlerts(now: number) {
   }
 }
 
-// room message alerts: who has access to the room, then each member's own settings decide
-async function roomPush(m: any) {
+// room message alerts: who has access to the room, then each member's own settings decide.
+// A message sent to several rooms at once is saved once per room; everyone gets ONE alert for it, from the highest room they can use (Pro > Premium > Free).
+const ROOM_RANK: Record<string, number> = {pro: 3, premium: 2, free: 1};
+async function roomPush(ms: any[]) {
+  const m = ms[0], rooms: string[] = [...new Set(ms.map((x: any) => String(x.room)))];
   const accRow = (await get("ttm_settings?select=value&key=eq.access"))[0];
   const dflt: Record<string, string[]> = {free: ["free", "premium", "pro"], premium: ["premium", "pro"], pro: ["pro"]};
-  const allowed: string[] = (accRow?.value && accRow.value["room:" + m.room]) || dflt[m.room] || [];
+  const allowedOf = (r: string): string[] => (accRow?.value && accRow.value["room:" + r]) || dflt[r] || [];
   const subs = (await get("ttm_push_subs?select=*")).filter((s: any) => s.user_id !== m.user_id);
   const ids = [...new Set(subs.map((s: any) => s.user_id))]; if (!ids.length) return;
   const profs = await get(`ttm_profiles?select=id,is_admin,beta,plan,plan_until&id=in.(${ids.join(",")})`);
   const sender = (await get(`ttm_profiles?select=is_admin&id=eq.${m.user_id}`))[0];
   const prefs: Record<string, any> = {}; (await get(`ttm_prefs?select=user_id,prefs&user_id=in.(${ids.join(",")})`)).forEach((x: any) => { prefs[x.user_id] = x.prefs || {}; });
   const nowIso = new Date().toISOString();
+  const planOf = (p: any) => { let plan = p.plan === "crypto" || p.plan === "tradfi" ? "premium" : (p.plan || "free"); if (plan !== "free" && p.plan_until && p.plan_until < nowIso) plan = "free"; return plan; };
+  const canIn = (p: any, r: string) => { const al = allowedOf(r); return !!(p.is_admin || al.includes("free") || al.includes(planOf(p)) || (p.beta && al.includes("beta"))); };
+  // the highest of the rooms this message went to that the member can use (and has not muted)
+  const topRoom = (p: any, pr: any | null): string | null => {
+    let best: string | null = null;
+    for (const r of rooms) { if (!canIn(p, r)) continue; if (pr && pr["r_" + r] === false) continue; if (best === null || (ROOM_RANK[r] || 0) > (ROOM_RANK[best] || 0)) best = r; }
+    return best;
+  };
+  const cap = (r: string) => r.charAt(0).toUpperCase() + r.slice(1);
   // @tags: the tagged member gets their own alert, whatever their room setting (unless they turned tags off)
   const tags = [...new Set([...String(m.body || "").matchAll(/(?:^|[\s(])@([A-Za-z0-9_]{2,32})/g)].map((x) => x[1].toLowerCase()))].slice(0, 5);
   const tagged = new Set<string>();
@@ -173,31 +185,24 @@ async function roomPush(m: any) {
     if (tIds.length) {
       const tprefs: Record<string, any> = {}; (await get(`ttm_prefs?select=user_id,prefs&user_id=in.(${tIds.join(",")})`)).forEach((x: any) => { tprefs[x.user_id] = x.prefs || {}; });
       const tsubs = await get(`ttm_push_subs?select=*&user_id=in.(${tIds.join(",")})`);
-      const okIds = byLower.filter((p: any) => {
-        let plan = p.plan === "crypto" || p.plan === "tradfi" ? "premium" : (p.plan || "free");
-        if (plan !== "free" && p.plan_until && p.plan_until < nowIso) plan = "free";
-        return (p.is_admin || allowed.includes("free") || allowed.includes(plan) || (p.beta && allowed.includes("beta"))) && (tprefs[p.id] || {}).mention !== false;
-      }).map((p: any) => p.id);
-      okIds.forEach((id: string) => tagged.add(id));
-      const rm = m.room.charAt(0).toUpperCase() + m.room.slice(1);
-      await send(tsubs.filter((s: any) => okIds.includes(s.user_id)), {title: (m.name || "Member") + " tagged you · " + rm + " room", body: String(m.body).slice(0, 140), tag: "tag-" + m.id, url: "./crypto/index.html#community"});
+      const byRoom: Record<string, Set<string>> = {};
+      byLower.forEach((p: any) => { if ((tprefs[p.id] || {}).mention === false) return; const r = topRoom(p, null); if (r) { (byRoom[r] = byRoom[r] || new Set()).add(p.id); tagged.add(p.id); } });
+      for (const r of Object.keys(byRoom)) await send(tsubs.filter((s: any) => byRoom[r].has(s.user_id)), {title: (m.name || "Member") + " tagged you · " + cap(r) + " room", body: String(m.body).slice(0, 140), tag: "tag-" + m.id, url: "./crypto/index.html#community"});
     }
   }
-  const to = new Set(profs.filter((p: any) => {
-    if (tagged.has(p.id)) return false;
-    let plan = p.plan === "crypto" || p.plan === "tradfi" ? "premium" : (p.plan || "free");
-    if (plan !== "free" && p.plan_until && p.plan_until < nowIso) plan = "free";
-    const ok = p.is_admin || allowed.includes("free") || allowed.includes(plan) || (p.beta && allowed.includes("beta"));
-    if (!ok) return false;
+  const dest = new Map<string, string>();   // member -> the one room their alert comes from
+  for (const p of profs) {
+    if (tagged.has(p.id)) continue;
     const pr = prefs[p.id] || {}, mode = pr.rooms || "ttm";
-    if (mode === "off" || pr["r_" + m.room] === false) return false;
-    if (mode === "all") return true;
-    if (mode === "follow") return Array.isArray(pr.follow) && pr.follow.some((f: any) => f.id === m.user_id);
-    return !!sender?.is_admin;
-  }).map((p: any) => p.id));
-  const list = subs.filter((s: any) => to.has(s.user_id)); if (!list.length) return;
-  const room = m.room.charAt(0).toUpperCase() + m.room.slice(1);
-  await send(list, {title: (m.name || "Member") + " · " + room + " room", body: m.img && !m.body ? "Sent an image" : String(m.body).slice(0, 140), tag: "room-" + m.room, url: "./crypto/index.html#community"});
+    if (mode === "off") continue;
+    if (mode === "follow" && !(Array.isArray(pr.follow) && pr.follow.some((f: any) => f.id === m.user_id))) continue;
+    if (mode !== "all" && mode !== "follow" && !sender?.is_admin) continue;
+    const r = topRoom(p, pr); if (r) dest.set(p.id, r);
+  }
+  for (const r of new Set(dest.values())) {
+    const list = subs.filter((s: any) => dest.get(s.user_id) === r); if (!list.length) continue;
+    await send(list, {title: (m.name || "Member") + " · " + cap(r) + " room", body: m.img && !m.body ? "Sent an image" : String(m.body).slice(0, 140), tag: "room-" + r, url: "./crypto/index.html#community"});
+  }
 }
 
 
@@ -308,9 +313,15 @@ const handler = async (req: Request): Promise<Response> => {
   // cron tick: market session alerts, new community room messages, then live sessions
   try { await sessionAlerts(now); } catch (e) { console.log("session alerts failed:", String(e)); }
   const fresh0 = new Date(now - 10 * 60000).toISOString();
-  for (const m of await get(`ttm_room_msgs?select=*&pushed=eq.false&ts=gt.${fresh0}&order=id.asc&limit=20`)) {
-    if (!(await claim("ttm_room_msgs", m.id, "pushed"))) continue;
-    await roomPush(m);
+  // one send to several rooms = several rows (same sender, text and time): handle them together so each member gets a single alert
+  const roomRows = await get(`ttm_room_msgs?select=*&pushed=eq.false&ts=gt.${fresh0}&order=id.asc&limit=60`), groups: any[][] = [];
+  for (const m of roomRows) {
+    const g = groups.find((g) => g[0].user_id === m.user_id && String(g[0].body || "") === String(m.body || "") && String(g[0].img || "") === String(m.img || "") && String(g[0].audio || "") === String(m.audio || "") && Math.abs(Date.parse(g[0].ts) - Date.parse(m.ts)) <= 10000);
+    if (g) g.push(m); else groups.push([m]);
+  }
+  for (const g of groups.slice(0, 20)) {
+    const won: any[] = []; for (const m of g) { if (await claim("ttm_room_msgs", m.id, "pushed")) won.push(m); }
+    if (won.length) await roomPush(won);
   }
   if (Math.floor(now / 60000) % 3 === 0) { try { await tradeWatch(now); } catch (e) { console.log("trade watch failed:", String(e)); } }
   // safety net: if a database webhook is missing or failed, pick up any spot move, chart alert or chat message that was never pushed
