@@ -162,7 +162,11 @@ async function roomPush(ms: any[]) {
   const allowedOf = (r: string): string[] => (accRow?.value && accRow.value["room:" + r]) || dflt[r] || [];
   const subs = (await get("ttm_push_subs?select=*")).filter((s: any) => s.user_id !== m.user_id);
   const ids = [...new Set(subs.map((s: any) => s.user_id))]; if (!ids.length) return;
-  const profs = await get(`ttm_profiles?select=id,is_admin,beta,plan,plan_until&id=in.(${ids.join(",")})`);
+  let profs = await get(`ttm_profiles?select=id,is_admin,beta,plan,plan_until,badges,rooms_view&id=in.(${ids.join(",")})`);
+  if (!profs.length) profs = await get(`ttm_profiles?select=id,is_admin,beta,plan,plan_until&id=in.(${ids.join(",")})`);   // rooms_view column not added yet
+  const teamDef = (await get("ttm_settings?select=value&key=eq.team_rooms"))[0]?.value;
+  // team members (anyone with a tag, not admin) only get alerts for the rooms the admin ticked for them; admin and ordinary members are unaffected
+  const staffSees = (p: any, r: string) => { if (p.is_admin || !Array.isArray(p.badges) || !p.badges.length) return true; const l = Array.isArray(p.rooms_view) ? p.rooms_view : Array.isArray(teamDef) ? teamDef : null; return !l || !l.length || l.includes(r); };
   const sender = (await get(`ttm_profiles?select=is_admin&id=eq.${m.user_id}`))[0];
   const prefs: Record<string, any> = {}; (await get(`ttm_prefs?select=user_id,prefs&user_id=in.(${ids.join(",")})`)).forEach((x: any) => { prefs[x.user_id] = x.prefs || {}; });
   const nowIso = new Date().toISOString();
@@ -171,7 +175,7 @@ async function roomPush(ms: any[]) {
   // the highest of the rooms this message went to that the member can use (and has not muted)
   const topRoom = (p: any, pr: any | null): string | null => {
     let best: string | null = null;
-    for (const r of rooms) { if (!canIn(p, r)) continue; if (pr && (pr["r_" + r] === false || (pr["v_" + r] === false && !["free", "premium", "pro"].every((k) => pr["v_" + k] === false)))) continue; /* muted, or hidden by a team member in their settings */ if (best === null || (ROOM_RANK[r] || 0) > (ROOM_RANK[best] || 0)) best = r; }
+    for (const r of rooms) { if (!canIn(p, r)) continue; if (pr && pr["r_" + r] === false) continue; if (!staffSees(p, r)) continue; if (best === null || (ROOM_RANK[r] || 0) > (ROOM_RANK[best] || 0)) best = r; }
     return best;
   };
   const cap = (r: string) => r.charAt(0).toUpperCase() + r.slice(1);
