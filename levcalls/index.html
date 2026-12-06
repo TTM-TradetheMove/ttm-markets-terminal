@@ -91,15 +91,25 @@ function outcome(c){
   if(c.status === 'closed' && /^All targets/.test(note)) return {win: true, ret: T.reduce((a, t) => a + (+t.pct || 0) / TS * mv(+t.p), 0)};
   return null;
 }
+// ROI of one trade (open or closed), in % on margin at the call's leverage: targets already hit are counted at their price (by their share of the position), the rest at the live price (open) or where it ended (closed).
+// Calls still waiting for their entry, cancelled calls and calls closed with no result are not trades, so they are not counted.
+function roiOf(c){
+  const lg = c.side === 'long', E = (c.entries || []).filter(e => +e.p > 0), W = E.reduce((a, e) => a + (+e.pct || 1), 0) || 1, av = E.length ? E.reduce((a, e) => a + e.p * (+e.pct || 1), 0) / W : 0, lev = +c.max_lev || 1;
+  if(!(av > 0) || c.status === 'cancelled') return null; const mv = p => (lg ? p / av - 1 : 1 - p / av) * 100;
+  if(c.status === 'closed'){ const o = outcome(c); return o ? o.ret * lev : null; }
+  if(entState(c) !== 'live') return null; const last = LIVE[c.feed_sym]; if(!(last > 0)) return null;
+  const T = (c.tps || []).filter(t => +t.p > 0), TS = T.reduce((a, t) => a + (+t.pct || 0), 0) || 100, K = new Set((UPD[c.id] || []).map(u => u.kind)), tp = K.has('tp3') ? 3 : K.has('tp2') ? 2 : K.has('tp1') ? 1 : 0;
+  let r = 0, done = 0; for(let i = 0; i < Math.min(tp, T.length); i++){ const sh = (+T[i].pct || 0) / TS; r += sh * mv(+T[i].p); done += sh; }
+  return (r + (1 - done) * mv(last)) * lev;
+}
 function statsHtml(){
-  const O = R.map(outcome).filter(Boolean), w = O.filter(o => o.win).length, rate = O.length ? w / O.length * 100 : null, avgC = O.length ? O.reduce((a, o) => a + o.ret, 0) / O.length : null;
-  const op = R.filter(c => c.status === 'open'), mvs = op.map(c => { const l = LIVE[c.feed_sym], cp = +c.called_px; return l && cp ? (l / cp - 1) * 100 * (c.side === 'long' ? 1 : -1) : null; }).filter(x => x != null), avgS = mvs.length ? mvs.reduce((a, b) => a + b, 0) / mvs.length : null;
+  const O = R.map(outcome).filter(Boolean), w = O.filter(o => o.win).length, rate = O.length ? w / O.length * 100 : null;
+  const op = R.filter(c => c.status === 'open'), rois = R.map(roiOf).filter(x => x != null), avgR = rois.length ? rois.reduce((a, b) => a + b, 0) / rois.length : null;
   const f = v => (+v.toFixed(1) > 0 ? '+' : '') + v.toFixed(1) + '%', cl = v => v == null ? '' : +v.toFixed(1) === 0 ? 'fl' : v > 0 ? 'up' : 'dn';
   return '<div class="kp" style="margin:6px 0 2px"><div><small>Open calls</small><b>' + op.length + '</b></div><div title="Open calls whose entry has been reached."><small>Live</small><b class="up">' + op.filter(c => entState(c) === 'live').length + '</b></div><div title="Open limit calls that price has not reached yet."><small>Awaiting entry</small><b style="color:#e8b038">' + op.filter(c => entState(c) === 'wait').length + '</b></div>'
     + '<div><small>You copied</small><b>' + Object.keys(MINE).length + '</b></div>'
-    + '<div title="Average move since the calls were posted, open calls only, in the direction of each call (price move, before leverage)."><small>Avg since call</small><b class="' + cl(avgS) + '">' + (avgS == null ? '—' : f(avgS)) + '</b></div>'
-    + '<div title="Calls that hit target 1 or better, out of all calls that have a result. Open calls with no result yet, cancelled and never-filled calls are not counted."><small>Win rate</small><b class="' + (rate == null ? '' : rate >= 50 ? 'up' : 'dn') + '">' + (rate == null ? '—' : rate.toFixed(0) + '%') + '</b><small>' + (O.length ? w + ' of ' + O.length + ' decided' : 'no results yet') + '</small></div>'
-    + (avgC != null ? '<div title="Average price move of a whole call, each target weighted by its share of the position (before leverage)."><small>Avg closed return</small><b class="' + cl(avgC) + '">' + f(avgC) + '</b><small>' + O.length + ' closed</small></div>' : '') + '</div>';
+    + '<div title="Average return on margin of the trades that were entered, open and closed, at each call\'s leverage. Calls still waiting for their entry are not counted. Targets already hit count at their price."><small>Avg ROI</small><b class="' + cl(avgR) + '">' + (avgR == null ? '—' : f(avgR)) + '</b><small>' + (rois.length ? rois.length + ' trades' : 'none entered yet') + '</small></div>'
+    + '<div title="Calls that hit target 1 or better, out of all calls that have a result. Open calls with no result yet, cancelled and never-filled calls are not counted."><small>Win rate</small><b class="' + (rate == null ? '' : rate >= 50 ? 'up' : 'dn') + '">' + (rate == null ? '—' : rate.toFixed(0) + '%') + '</b><small>' + (O.length ? w + ' of ' + O.length + ' decided' : 'no results yet') + '</small></div></div>';
 }
 function paint(){
   document.title = 'TTM ' + NAME; const bb = document.querySelector('.brand b'), bs = document.querySelector('.brand small'); if(bb) bb.textContent = 'TTM ' + NAME; if(bs) bs.textContent = (CM ? 'Coin-margined setups' : 'Leveraged setups') + ' · copy to your trade tracker';
