@@ -123,6 +123,7 @@ function outcome(c){
   if(!(av > 0)) return null; const mv = p => (lg ? p / av - 1 : 1 - p / av) * 100;
   if(c.status === 'closed' && /^Closed at /.test(note)){ const b = book(c); if(b) return {win: b.ret > 0, ret: b.ret}; }
   if(tp >= 1){ let r = 0; for(let i = 0; i < Math.min(tp, T.length); i++) r += (+T[i].pct || 0) / TS * mv(+T[i].p); return {win: true, ret: r}; }
+  { const b = book(c); if(b && b.any && b.ret > 0) return {win: true, ret: b.ret}; }
   if(c.status === 'closed' && (K.has('sl') || /^Stop hit/.test(note))) return {win: false, ret: mv(+c.sl)};
   if(c.status === 'closed' && /^All targets/.test(note)) return {win: true, ret: T.reduce((a, t) => a + (+t.pct || 0) / TS * mv(+t.p), 0)};
   return null;
@@ -399,12 +400,13 @@ async function closePos(c){
   ov.innerHTML = '<div class="md"><h2>Close ' + esc(c.sym) + ' ' + c.side + '</h2><div class="note">Closes at the live price, <b>' + px(last) + '</b>' + (mvp != null ? ' (' + (mvp >= 0 ? '+' : '') + mvp.toFixed(2) + '% on price from the average entry, ' + (mvp * c.max_lev >= 0 ? '+' : '') + (mvp * c.max_lev).toFixed(1) + '% on margin at ' + c.max_lev + '×)' : '') + '. Everyone who copied it gets a phone alert and their trade follows automatically. Below 100% the call stays open for the rest.</div>'
     + '<div class="sm">' + [25, 50, 75, 100].map(n => '<button class="btn o s" data-cpq="' + n + '">' + n + '%</button>').join('') + '</div>'
     + '<div class="sm"><label>Close how much of what is still open (%)<input id="cx_q" type="text" inputmode="decimal" value="100"></label></div>'
-    + '<label>Reason (shown to them, optional)<input id="cx_why" type="text" placeholder="e.g. taking profit into resistance"></label><div id="cx_err" class="er" style="display:none;margin-top:8px"></div><div class="sm"><button class="btn" id="cx_go">Close at live price</button><button class="btn o" id="cx_x">Cancel</button></div></div>';
+    + '<label>Price (leave blank for the live price; fill it in to record a close you already made)<input id="cx_p" type="text" inputmode="decimal" placeholder="' + px(last) + '"></label>'
+    + '<label>Reason (shown to them, optional)<input id="cx_why" type="text" placeholder="e.g. taking profit into resistance"></label><div id="cx_err" class="er" style="display:none;margin-top:8px"></div><div class="sm"><button class="btn" id="cx_go">Close</button><button class="btn o" id="cx_x">Cancel</button></div></div>';
   const g = id => document.getElementById(id), bad = m => { const b = g('cx_err'); b.textContent = m; b.style.display = ''; };
   ov.querySelectorAll('[data-cpq]').forEach(b => { b.onclick = () => { g('cx_q').value = b.dataset.cpq; }; }); g('cx_x').onclick = () => ov.remove();
   g('cx_go').onclick = async () => {
     const q = parseFloat(String(g('cx_q').value).replace(/[^0-9.]/g, '')), why = (g('cx_why').value || '').trim(); if(!(q > 0 && q <= 100)) return bad('Enter a size between 1 and 100%.');
-    g('cx_go').disabled = true; await prices(); const p = LIVE[c.feed_sym] > 0 ? LIVE[c.feed_sym] : last, mv = av > 0 ? (lg ? p / av - 1 : 1 - p / av) * 100 : null, rt = mv != null ? ' (' + (mv >= 0 ? '+' : '') + mv.toFixed(2) + '% on price)' : '', mk = ' [exit:' + (+p.toPrecision(8)) + ':' + q + ']';
+    g('cx_go').disabled = true; await prices(); const po = parseFloat(String(g('cx_p').value).replace(/[^0-9.]/g, '')), p = po > 0 ? po : (LIVE[c.feed_sym] > 0 ? LIVE[c.feed_sym] : last), mv = av > 0 ? (lg ? p / av - 1 : 1 - p / av) * 100 : null, rt = mv != null ? ' (' + (mv >= 0 ? '+' : '') + mv.toFixed(2) + '% on price)' : '', mk = ' [exit:' + (+p.toPrecision(8)) + ':' + q + ']';
     if(q >= 100){ const info = await postUpd(c.id, 'closed', 'Call closed at ' + px(p) + rt + (why ? '. ' + why : '.') + mk); await A('/rest/v1/ttm_lev_calls?id=eq.' + c.id, {method: 'PATCH', body: JSON.stringify({status: 'closed', closed_at: new Date().toISOString(), result_note: 'Closed at ' + (+p.toPrecision(8))})}); ov.remove(); await load(); msg = 'Call closed at ' + px(p) + '. ' + info; paint(); return; }
     const info = await postUpd(c.id, 'note', 'Took profit: closed ' + q + '% of the position at ' + px(p) + rt + (why ? '. ' + why : '.') + mk); ov.remove(); await load(); msg = 'Closed ' + q + '% at ' + px(p) + '. ' + info; paint();
   };
