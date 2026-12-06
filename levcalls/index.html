@@ -8,7 +8,7 @@ header{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:12px max(
 header a.back{color:var(--text);text-decoration:none;border:1px solid var(--line);border-radius:999px;padding:6px 12px;font-size:13px}
 .brand{display:flex;align-items:center;gap:10px;flex:1;min-width:190px}.logo{width:36px;height:30px;border-radius:9px;background:linear-gradient(135deg,var(--gold),#b97a0c);display:grid;place-items:center;color:#16120a;font-weight:900;font-size:12px}
 .brand b{font-size:15px;letter-spacing:.02em}.brand small{display:block;color:var(--mute);font-size:11.5px;margin-top:-2px}
-main{max-width:1100px;margin:0 auto;padding:18px max(16px,env(safe-area-inset-left,0px)) 70px;display:flex;flex-direction:column;gap:16px}
+main{max-width:1280px;margin:0 auto;padding:18px max(16px,env(safe-area-inset-left,0px)) 70px;display:flex;flex-direction:column;gap:16px}
 h1{font-size:26px;margin:0;letter-spacing:-.01em}.tag{font-size:11.5px;font-weight:800;letter-spacing:.12em;color:var(--gold2)}
 .note{color:var(--mute);font-size:13px}.warn{background:#2a1d0b;border:1px solid #6b4a12;color:#f2c14e;border-radius:10px;padding:9px 12px;font-size:13px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:14px}
@@ -28,6 +28,12 @@ h1{font-size:26px;margin:0;letter-spacing:-.01em}.tag{font-size:11.5px;font-weig
 .sm{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;margin:10px 0}
 .ok{background:#0e2a1d;border:1px solid #2a7a55;color:#7ee0ad;border-radius:10px;padding:9px 12px;font-size:13px}.er{background:#2c1210;border:1px solid #8a342e;color:#ff9a90;border-radius:10px;padding:9px 12px;font-size:13px}
 .up2{background:#101013;border:1px solid #26262b;border-radius:10px;padding:7px 10px;font-size:12.5px;display:flex;flex-direction:column;gap:5px}.up2 .u{display:flex;gap:8px}.up2 .u time{color:var(--mute);white-space:nowrap}.tpn{background:rgba(63,180,122,.12);border:1px solid #2a7a55;color:#7ee0ad;border-radius:10px;padding:7px 10px;font-size:13px;font-weight:700}.pu{display:flex;gap:6px;flex-wrap:wrap}.pu input{flex:1;min-width:140px;background:#101014;border:1px solid #33333b;color:var(--text);border-radius:8px;padding:6px 8px;font:inherit;font-size:12.5px}
+.cols{display:flex;flex-wrap:wrap;gap:20px;align-items:flex-start}.lst{flex:999 1 560px;min-width:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px;align-content:start}.det{flex:1 1 400px;min-width:0;max-width:560px}@media(min-width:960px){.det{position:sticky;top:78px;max-height:calc(100vh - 96px);overflow:auto;scrollbar-width:thin}}
+.mc{background:linear-gradient(180deg,#18181b,#121214);border:1px solid var(--line);border-left:3px solid var(--acc,#2a2a2e);border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:9px;cursor:pointer;transition:transform .15s,box-shadow .15s,border-color .15s;min-width:0}.mc:hover{transform:translateY(-1px);box-shadow:0 8px 22px rgba(0,0,0,.35)}.mc.sel{border-color:var(--gold2);border-left-color:var(--gold2);box-shadow:0 0 0 1px rgba(242,193,78,.35)}.mc.closed{opacity:.6}
+.mc .t1{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.mc .t1 b{font-size:18px;letter-spacing:-.01em}.mc .t1 .sp{flex:1}
+.lad{position:relative;height:22px;border-radius:7px;background:#17171b;border:1px solid #2a2a2e;overflow:hidden}.lad .z{position:absolute;top:0;bottom:0}.lad i{position:absolute;top:0;bottom:0;width:2px;margin-left:-1px}.lad .lv{position:absolute;top:50%;width:9px;height:9px;margin:-4.5px 0 0 -4.5px;border-radius:50%;background:#fff;box-shadow:0 0 0 2px #0b0b0c}
+.mk{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.mk>div{background:#15151a;border:1px solid #23232a;border-radius:9px;padding:5px 8px;min-width:0}.mk small{display:block;font-size:10px;letter-spacing:.05em;text-transform:uppercase;color:#7d7d87}.mk b{font-size:13px;font-variant-numeric:tabular-nums}
+.mc .bt{display:flex;gap:8px;align-items:center}.mc .bt .btn{flex:1;padding:8px 10px;font-size:13px}.mc .bt .n{font-size:11.5px;color:var(--mute)}
 .disc{color:var(--mute);font-size:12px;border-top:1px solid var(--line);padding-top:12px}
 </style></head>
 <body data-terminal="levcalls">
@@ -41,7 +47,7 @@ const $ = id => document.getElementById(id), esc = s => String(s == null ? '' : 
 const A = (p, o) => window.ttmApi(p, o), app = $('app');
 const px = v => v == null || v === '' ? '' : (v = +v) >= 1000 ? v.toLocaleString(undefined, {maximumFractionDigits: 1}) : v >= 100 ? String(+v.toFixed(2)) : v >= 1 ? String(+v.toFixed(3)) : String(+v.toPrecision(4));
 const n2 = v => (+v).toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2}), usd = v => (v < 0 ? '-' : '') + '$' + n2(Math.abs(v));
-let UPD = {}, SHOWC = false, SHOWP = false, OK = null, TEAM = true, ADMIN = false, ME = null, R = [], MINE = {}, ACC = [], LIVE = {}, CP = null, msg = '';
+let SEL = null, UPD = {}, SHOWC = false, SHOWP = false, OK = null, TEAM = true, ADMIN = false, ME = null, R = [], MINE = {}, ACC = [], LIVE = {}, CP = null, msg = '';
 const PROD = new URLSearchParams(location.search).get('p') === 'coinm' ? 'coinm' : 'lev', CM = PROD === 'coinm', NAME = CM ? 'Coin-M Calls' : 'Lev Calls', ONE = CM ? 'Coin-M Call' : 'Lev Call', ACCL = CM ? 'Coin-M futures' : 'Leverage / futures';
 const liqOf = (side, E, lv) => CM ? (side === 'long' ? E * lv / (lv + 1 - lv * 0.005) : E * lv / Math.max(0.0001, lv - 1 + lv * 0.005)) : E * (1 - (side === 'long' ? 1 : -1) * 0.9 / lv);   // Lev: the paper-account model. Coin-M: the inverse-contract formula the trade tracker uses
 const BUF = 1.25;   // the stop must sit at least this far inside the liquidation price (liquidation distance = 0.9 / leverage, the same model the paper account uses)
@@ -81,6 +87,17 @@ function card(c){ const lg = c.side === 'long', last = LIVE[c.feed_sym], cp = +c
 
 
 // Win ratio: a call is a WIN once it has hit target 1 (the stop then goes to entry), a LOSS if it was stopped out before any target. Calls that were cancelled, never filled or closed by hand with no result are not counted.
+function ladder(c, last){ const E = (c.entries || []).map(e => +e.p).filter(x => x > 0), T = (c.tps || []).map(t => +t.p).filter(x => x > 0), sl = +c.sl, all = [sl].concat(E, T); if(last) all.push(last); const lo = Math.min.apply(null, all), hi = Math.max.apply(null, all), sp = (hi - lo) || 1, pc = v => ((v - lo) / sp * 100), avg = E.length ? E.reduce((a, b) => a + b, 0) / E.length : sl, far = T.length ? T[T.length - 1] : avg;
+  const zone = (a, b, col) => '<div class="z" style="left:' + Math.min(pc(a), pc(b)).toFixed(1) + '%;width:' + Math.abs(pc(a) - pc(b)).toFixed(1) + '%;background:' + col + '"></div>';
+  return '<div class="lad">' + zone(sl, avg, 'rgba(224,85,77,.22)') + zone(avg, far, 'rgba(63,180,122,.2)') + '<i style="left:' + pc(sl).toFixed(1) + '%;background:#e0554d"></i>' + E.map(x => '<i style="left:' + pc(x).toFixed(1) + '%;background:#e8b038"></i>').join('') + T.map(x => '<i style="left:' + pc(x).toFixed(1) + '%;background:#3fd68a"></i>').join('') + (last ? '<span class="lv" style="left:' + pc(last).toFixed(1) + '%"></span>' : '') + '</div>'; }
+function mini(c){ const lg = c.side === 'long', last = LIVE[c.feed_sym], cp = +c.called_px, mv = last && cp ? (last / cp - 1) * 100 * (lg ? 1 : -1) : null, open = c.status === 'open', mine = MINE[c.id] || 0, roi = roiOf(c), f = v => (+v.toFixed(1) > 0 ? '+' : '') + v.toFixed(1) + '%', cl = v => v == null ? 'fl' : +v.toFixed(1) === 0 ? 'fl' : v > 0 ? 'up' : 'dn';
+  const E = c.entries || [], T = c.tps || [];
+  return '<div class="mc' + (open ? '' : ' closed') + (SEL === c.id ? ' sel' : '') + '" data-sel="' + c.id + '" style="--acc:' + (lg ? '#3fb47a' : '#e0554d') + '"><div class="t1"><b><a class="tkl" title="Open the chart in LENS" href="' + esc(lensTo(c)) + '">' + esc(c.sym) + '</a></b><span class="pill ' + c.side + '">' + (lg ? '▲ LONG' : '▼ SHORT') + '</span><span class="pill lvp">⚡ ' + c.max_lev + '×</span><span class="sp"></span>' + statusOf(c) + '</div>'
+    + ladder(c, last)
+    + '<div class="mk"><div><small>' + (E.length > 1 ? 'Entry 1' : 'Entry') + '</small><b>' + (c.entry_type === 'market' ? '≈ ' : '') + px(E[0] && E[0].p) + '</b></div><div><small>Stop</small><b class="dn">' + px(c.sl) + '</b></div><div><small>Target 1</small><b class="up">' + px(T[0] && T[0].p) + '</b></div></div>'
+    + '<div class="mk" style="grid-template-columns:1fr 1fr"><div><small>Since call</small><b class="' + cl(mv) + '">' + (mv == null ? '—' : f(mv)) + '</b></div><div><small>ROI on margin</small><b class="' + cl(roi) + '">' + (roi == null ? '—' : f(roi)) + '</b></div></div>'
+    + '<div class="bt">' + (open ? '<button class="btn" data-cp="' + c.id + '">Copy to tracker</button>' : '<span class="n">' + esc(c.result_note || (c.status === 'cancelled' ? 'Cancelled' : 'Closed')) + '</span>') + (mine ? '<span class="n">Copied ×' + mine + '</span>' : '') + '</div></div>'; }
+
 function outcome(c){
   const U = UPD[c.id] || [], K = new Set(U.map(u => u.kind)), tp = K.has('tp3') ? 3 : K.has('tp2') ? 2 : K.has('tp1') ? 1 : 0, note = String(c.result_note || '');
   if(c.status === 'cancelled') return null;
@@ -120,9 +137,9 @@ function paint(){
   app.innerHTML = '<div><div class="tag">TTM ' + NAME.toUpperCase() + '</div><h1>' + (CM ? 'Coin-M setups' : 'Leveraged setups') + '</h1><div class="note" style="max-width:700px;margin-top:4px">' + (CM ? 'Long or short Coin-M (coin-margined) setups' : 'Long or short setups') + ' with the entries, stop and targets. Press <b>Copy to my trade tracker</b>, type the margin you want to put in, and the size, liquidation price and a safe stop are worked out for you. Each copy is an isolated trade, so the most you can lose on it is the margin you enter. Simulated money only.</div></div>'
     + statsHtml()
     + (msg ? '<div class="warn">' + esc(msg) + '</div>' : '')
-    + (open.length ? '<div class="grid">' + open.map(card).join('') + '</div>' : '<div class="note">No open ' + NAME + ' right now.' + (ADMIN || TEAM ? ' Open a crypto chart in LENS and press ' + (CM ? '🪙 Coin-M Call' : '⚡ Lev Call') + '.' : '') + '</div>')
-    + (done.length ? '<div class="note"><a href="#" data-showp="1" style="color:var(--gold2)">' + (SHOWP ? 'Hide' : 'View') + ' past calls (' + done.length + ')</a></div>' + (SHOWP ? '<div class="grid">' + done.map(card).join('') + '</div>' : '') : '')
-    + (ADMIN && canc.length ? '<div class="note"><a href="#" data-showc="1" style="color:var(--gold2)">' + (SHOWC ? 'Hide' : 'Show') + ' ' + canc.length + ' cancelled call' + (canc.length === 1 ? '' : 's') + ' (only you see this)</a></div>' + (SHOWC ? '<div class="grid">' + canc.map(card).join('') + '</div>' : '') : '')
+    + (() => { const vis = open.concat(SHOWP ? done : [], ADMIN && SHOWC ? canc : []); if(!vis.some(c => c.id === SEL)) SEL = vis.length ? vis[0].id : null; const sc = vis.find(c => c.id === SEL);
+      const tog = (done.length ? '<div class="note"><a href="#" data-showp="1" style="color:var(--gold2)">' + (SHOWP ? 'Hide' : 'View') + ' past calls (' + done.length + ')</a></div>' : '') + (ADMIN && canc.length ? '<div class="note"><a href="#" data-showc="1" style="color:var(--gold2)">' + (SHOWC ? 'Hide' : 'Show') + ' ' + canc.length + ' cancelled call' + (canc.length === 1 ? '' : 's') + ' (only you see this)</a></div>' : '');
+      return vis.length ? '<div class="cols"><div style="flex:999 1 560px;min-width:0;display:flex;flex-direction:column;gap:12px"><div class="lst" style="flex:none">' + vis.map(mini).join('') + '</div>' + tog + '</div><div class="det" id="det">' + (sc ? card(sc) : '') + '</div></div>' : '<div class="note">No open ' + NAME + ' right now.' + (ADMIN || TEAM ? ' Open a crypto chart in LENS and press ' + (CM ? '🪙 Coin-M Call' : '⚡ Lev Call') + '.' : '') + '</div>' + tog; })()
     + '<div class="disc">Educational and simulated only, not financial advice. Leverage multiplies losses as well as gains. Pending entries fill and stops and targets are checked while LENS is open (the same as the paper trading in LENS).</div>';
 }
 
@@ -175,6 +192,7 @@ async function place(){ const c = CP.call, M = +CP.margin || 0; CP.err = '';
   CP.done = 'Placed ' + pr.length + ' paper order' + (pr.length === 1 ? '' : 's') + (p.tot.adj ? ' (stop pulled in to keep clear of liquidation)' : '') + '. Find them in LENS under Paper.'; paint(); dlg(); }
 
 document.addEventListener('click', async e => { const t = e.target;
+  { const mc = t.closest && t.closest('[data-sel]'); if(mc && !t.closest('a,button,input,select,textarea')){ SEL = +mc.dataset.sel; paint(); if(window.innerWidth < 960){ const d = $('det'); if(d) d.scrollIntoView({behavior: 'smooth', block: 'start'}); } return; } }
   if(t.dataset && t.dataset.cp){ openCopy(+t.dataset.cp); return; }
   if(t.dataset && t.dataset.ann){ const n = +t.dataset.ann; t.disabled = true; t.textContent = 'Sending…'; let info = '';
     try{ const cfg = window.ttmCfg(), tk = await window.ttmWho().token(), fr = await fetch(cfg.url + '/functions/v1/levcalls-watch', {method: 'POST', headers: {apikey: cfg.key, Authorization: 'Bearer ' + tk, 'Content-Type': 'application/json'}, body: JSON.stringify({action: 'announce', call_id: n})}), fj = await fr.json(); info = fj && fj.ok ? (fj.already ? 'That call was already announced.' : 'Alert sent to ' + fj.sent + ' of ' + fj.people + ' people with access.') : 'The alert did not go out: ' + ((fj && (fj.error || fj.reason)) || 'unknown') + '.'; }catch(x){ info = 'The alert did not go out. Deploy the levcalls-watch function first.'; }
