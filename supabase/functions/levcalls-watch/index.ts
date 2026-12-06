@@ -17,13 +17,13 @@ async function callerId(req: Request): Promise<string | null> {
   const u = await fetch(URL_ + "/auth/v1/user", {headers: {apikey: KEY, Authorization: "Bearer " + t}}); if (!u.ok) return null;
   const j = await u.json(); return j && j.id ? String(j.id) : null;
 }
-async function pushTo(userIds: string[], title: string, body: string): Promise<number> {
+async function pushTo(userIds: string[], title: string, body: string, openUrl?: string): Promise<number> {
   dbg.to += userIds.length; if (!userIds.length) return 0;
   try {
     const pub = Deno.env.get("VAPID_PUBLIC"), priv = Deno.env.get("VAPID_PRIVATE"), subj = Deno.env.get("VAPID_SUBJECT") || "https://ttm.markets"; if (!pub || !priv) { dbg.vapid = false; return 0; }
     if (!vapidOk) { webpush.setVapidDetails(subj.startsWith("mailto:") || subj.startsWith("http") ? subj : "mailto:" + subj, pub, priv); vapidOk = true; }
     const subs = await get(`ttm_push_subs?select=*&user_id=in.(${userIds.join(",")})`); dbg.subs += subs.length;
-    const payload = JSON.stringify({title, body, tag: "levcall-" + Date.now(), url: "./levcalls/index.html" + (typeof PURL === "string" ? PURL : "")});
+    const payload = JSON.stringify({title, body, tag: "levcall-" + Date.now(), url: openUrl || ("./levcalls/index.html" + (typeof PURL === "string" ? PURL : ""))});
     let n = 0;
     await Promise.all(subs.map(async (s: any) => {
       try { await webpush.sendNotification({endpoint: s.endpoint, keys: {p256dh: s.p256dh, auth: s.auth}}, payload, {TTL: 6 * 3600, urgency: "high"}); n++; dbg.sent++; }
@@ -34,8 +34,14 @@ async function pushTo(userIds: string[], title: string, body: string): Promise<n
 }
 // everyone who may use Lev Calls (same people as Holds): admins, the Team switch, or the Team badge
 async function accessIds(): Promise<string[]> {
-  const a = await get("ttm_profiles?select=id&or=(is_admin.eq.true,team.eq.true)"), b = await get("ttm_profiles?select=id&badges=cs.%7Bteam%7D");
+  const now = new Date().toISOString();
+  const a = await get("ttm_profiles?select=id&or=(is_admin.eq.true,team.eq.true,and(plan.eq.pro,or(plan_until.is.null,plan_until.gt." + now + ")))"), b = await get("ttm_profiles?select=id&badges=cs.%7Bteam%7D");
   return [...new Set([...a, ...b].map((x: any) => String(x.id)))];
+}
+// everyone else with a phone alert switched on: they get a teaser for a new call, with no levels, so the call itself stays a Pro and Team benefit
+async function teaserIds(have: string[]): Promise<string[]> {
+  const rows = await get("ttm_push_subs?select=user_id"), skip = new Set(have);
+  return [...new Set(rows.map((x: any) => String(x.user_id)))].filter((i) => !skip.has(i));
 }
 const px = (v: number) => v >= 1000 ? Math.round(v).toLocaleString("en-US") : v >= 100 ? v.toFixed(2) : v >= 1 ? v.toFixed(3) : v.toPrecision(4);
 const TITLE: Record<string, (s: string) => string> = {
@@ -135,8 +141,9 @@ Deno.serve(async (req) => {
     const txt = String(c.thesis || "").trim() || ((c.entry_type === "market" ? "Market " : "Limit ") + (c.side === "long" ? "buy" : "sell") + (e0 ? " " + px(Number(e0.p)) : "") + " · stop " + px(Number(c.sl)) + (tp1 ? " · TP1 " + px(Number(tp1.p)) : "") + " · up to " + c.max_lev + "×");
     PURL = c.product === "coinm" ? "?p=coinm" : "";
   const ids = await accessIds(), sent = await pushTo(ids, `${c.product === "coinm" ? "🪙 New Coin-M Call" : "⚡ New Lev Call"}: ${c.sym} ${c.side}`, txt.slice(0, 180));
+    const tz = await pushTo(await teaserIds(ids), `${c.product === "coinm" ? "🪙 New Coin-M Call" : "⚡ New Lev Call"}: ${c.sym} ${c.side}`, "Entry, stop and targets are for Pro and Team members. Tap to see how to join.", "./index.html");
     await rest(`ttm_lev_calls?id=eq.${c.id}`, {method: "PATCH", body: JSON.stringify({announced: true})});
-    return out({ok: true, people: ids.length, sent, dbg});
+    return out({ok: true, people: ids.length, sent, teasers: tz, dbg});
   }
   const u = (await get(`ttm_lev_updates?select=*&id=eq.${Number(body.update_id)}`))[0]; if (!u) return out({ok: false, error: "Update not found."});
   const call = (await get(`ttm_lev_calls?select=*&id=eq.${u.call_id}`))[0]; if (!call) return out({ok: false, error: "Call not found."});

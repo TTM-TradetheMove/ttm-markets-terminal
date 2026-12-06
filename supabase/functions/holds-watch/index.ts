@@ -31,8 +31,14 @@ async function callerId(req: Request): Promise<string | null> {
 }
 // everyone who may use Holds: admins, the Team switch, or the Team badge
 async function accessIds(): Promise<string[]> {
-  const a = await get("ttm_profiles?select=id&or=(is_admin.eq.true,team.eq.true)"), b = await get("ttm_profiles?select=id&badges=cs.%7Bteam%7D");
+  const now = new Date().toISOString();
+  const a = await get("ttm_profiles?select=id&or=(is_admin.eq.true,team.eq.true,and(plan.eq.pro,or(plan_until.is.null,plan_until.gt." + now + ")))"), b = await get("ttm_profiles?select=id&badges=cs.%7Bteam%7D");
   return [...new Set([...a, ...b].map((x: any) => String(x.id)))];
+}
+// everyone else with a phone alert switched on: they get a teaser for a new call, with no levels, so the call itself stays a Pro and Team benefit
+async function teaserIds(have: string[]): Promise<string[]> {
+  const rows = await get("ttm_push_subs?select=user_id"), skip = new Set(have);
+  return [...new Set(rows.map((x: any) => String(x.user_id)))].filter((i) => !skip.has(i));
 }
 
 // last price, the weekly closes for about two years (for the chart on the page), and the last COMPLETED weekly close (t = that candle's open time in ms)
@@ -59,13 +65,13 @@ async function quote(src: string, sym: string): Promise<Q> {
   }
 }
 
-async function pushTo(userIds: string[], title: string, body: string): Promise<number> {
+async function pushTo(userIds: string[], title: string, body: string, openUrl?: string): Promise<number> {
   dbg.to += userIds.length; if (!userIds.length) return 0;
   try {
     const pub = Deno.env.get("VAPID_PUBLIC"), priv = Deno.env.get("VAPID_PRIVATE"), subj = Deno.env.get("VAPID_SUBJECT") || "https://ttm.markets"; if (!pub || !priv) { dbg.vapid = false; return 0; }
     if (!vapidOk) { webpush.setVapidDetails(subj.startsWith("mailto:") || subj.startsWith("http") ? subj : "mailto:" + subj, pub, priv); vapidOk = true; }
     const subs = await get(`ttm_push_subs?select=*&user_id=in.(${userIds.join(",")})`); dbg.subs += subs.length;
-    const payload = JSON.stringify({title, body, tag: "hold-" + Date.now(), url: "./holds/index.html"});
+    const payload = JSON.stringify({title, body, tag: "hold-" + Date.now(), url: openUrl || "./holds/index.html"});
     let n = 0;
     await Promise.all(subs.map(async (s: any) => {
       try { await webpush.sendNotification({endpoint: s.endpoint, keys: {p256dh: s.p256dh, auth: s.auth}}, payload, {TTL: 6 * 3600, urgency: "normal"}); n++; dbg.sent++; }
@@ -90,7 +96,8 @@ Deno.serve(async (req) => {
   }
   if (body && body.action === "announce" && body.hold_id) {   // send the new-call alert now, to everyone with Holds access, whatever the log says
     const hh = (await get(`ttm_holds?select=*&id=eq.${Number(body.hold_id)}`))[0]; if (!hh) return out({ok: false, error: "That call was not found."});
-    const sent = await pushTo(await accessIds(), `📌 New long-term call: ${hh.sym}`, String(hh.thesis || hh.name || "Open Holds for the plan.").slice(0, 160));
+    const ids0 = await accessIds(); let sent = await pushTo(ids0, `📌 New long-term call: ${hh.sym}`, String(hh.thesis || hh.name || "Open Holds for the plan.").slice(0, 160));
+    sent += await pushTo(await teaserIds(ids0), `📌 New long-term call: ${hh.sym}`, "The plan, zone and targets are for Pro and Team members. Tap to see how to join.", "./index.html");
     await rest(`ttm_hold_updates?hold_id=eq.${hh.id}&kind=eq.call`, {method: "PATCH", body: JSON.stringify({notified: true})});
     return out({ok: true, sent, dbg});
   }
@@ -145,6 +152,7 @@ Deno.serve(async (req) => {
       if (u.kind === "call") {   // a new long-term call: tell everyone who has access to Holds (admins, Team switch or Team badge), once
         const who = await accessIds();
         sent += await pushTo(who, `📌 New long-term call: ${h.sym}`, String(h.thesis || h.name || "Open Holds for the plan.").slice(0, 160));
+        sent += await pushTo(await teaserIds(who), `📌 New long-term call: ${h.sym}`, "The plan, zone and targets are for Pro and Team members. Tap to see how to join.", "./index.html");
       } else {
         const fol = (await get(`ttm_hold_follows?select=user_id&hold_id=eq.${h.id}`)).map((f: any) => f.user_id);
         sent += await pushTo(fol, `📝 ${h.sym}: ${u.kind === "status" ? "status changed" : u.kind === "levels" ? "levels updated" : "update"}`, String(u.text).slice(0, 180));
