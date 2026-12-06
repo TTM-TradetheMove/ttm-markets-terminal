@@ -45,7 +45,7 @@ async function teaserIds(have: string[]): Promise<string[]> {
 }
 const px = (v: number) => v >= 1000 ? Math.round(v).toLocaleString("en-US") : v >= 100 ? v.toFixed(2) : v >= 1 ? v.toFixed(3) : v.toPrecision(4);
 const TITLE: Record<string, (s: string) => string> = {
-  tp1: (s) => `🎯 ${s}: TP1 hit · move your stop to entry`, tp2: (s) => `🎯 ${s}: TP2 hit`, tp3: (s) => `🎯 ${s}: final target hit`,
+  tp1: (s) => `🎯 ${s}: TP1 hit · move your stop to entry`, tp2: (s) => `🎯 ${s}: TP2 hit`, tp3: (s) => `🎯 ${s}: TP3 hit`, tp4: (s) => `🎯 ${s}: TP4 hit`, tp5: (s) => `🎯 ${s}: TP5 hit`, tp6: (s) => `🎯 ${s}: TP6 hit`, add: (s) => `➕ ${s}: add to your position`,
   sl: (s) => `⚠ ${s}: stop hit`, closed: (s) => `✅ ${s}: call closed`, note: (s) => `📝 ${s}: update`,
 };
 
@@ -77,7 +77,7 @@ async function tick(): Promise<any> {
       const wsum = ent.reduce((a: number, e: any) => a + (Number(e.pct) || 0), 0) || ent.length;
       const avgE = ent.reduce((a: number, e: any) => a + Number(e.p) * ((Number(e.pct) || 0) || 1), 0) / (ent.reduce((a: number, e: any) => a + ((Number(e.pct) || 0) || 1), 0) || wsum);
       const e0 = Number(ent[0].p), sl = Number(c.sl);
-      let tpHit = Math.max(Number(c.tp_hit) || 0, ...["tp1", "tp2", "tp3"].map((k, i) => kinds.has(k) ? i + 1 : 0));
+      let tpHit = Math.max(Number(c.tp_hit) || 0, ...["tp1", "tp2", "tp3", "tp4", "tp5", "tp6"].map((k, i) => kinds.has(k) ? i + 1 : 0));
       let entered = !!c.entered_at || c.entry_type === "market", enteredAt: string | null = c.entered_at || (c.entry_type === "market" ? c.created_at : null);
       const created = new Date(c.created_at).getTime(), from = Math.max(created, c.last_chk ? new Date(c.last_chk).getTime() : created);
       const cs = await candles(String(c.feed_sym || c.sym), from - 5 * 60e3);
@@ -101,7 +101,7 @@ async function tick(): Promise<any> {
           const i = tpHit; tpHit++;
           const tpx = Number(tps[i].p), mv = (long ? 1 : -1) * (tpx / avgE - 1) * 100, lv = Number(c.max_lev) || 0, pr = (mv >= 0 ? "+" : "") + mv.toFixed(1) + "%";
           const roi = lv > 1 ? `, about ${(mv * lv >= 0 ? "+" : "") + (mv * lv).toFixed(0)}% on margin at ${lv}x` : "";
-          ev.push({kind: "tp" + Math.min(tpHit, 3), at: t, title: `🎯 ${sym0}: TP${tpHit} hit · ${pr} profit`,
+          ev.push({kind: "tp" + Math.min(tpHit, 6), at: t, title: `🎯 ${sym0}: TP${tpHit} hit · ${pr} profit`,
             text: `Target ${tpHit} hit at ${px(tpx)}: ${pr} price move from your entry${roi}. ` + (tpHit === 1 ? "Take your first profit and move your stop loss to your entry price." : "Make sure your stop loss is at your entry price.")});
         }
         if (tps.length && tpHit >= tps.length) { ev.push({kind: "closed", at: t, text: "All targets hit. Call closed."}); closed = "All targets hit"; break; }
@@ -154,7 +154,7 @@ Deno.serve(async (req) => {
   PURL = call.product === "coinm" ? "?p=coinm" : "";
   const sym = (call.product === "coinm" ? "Coin-M " : "") + String(call.sym) + " " + String(call.side);
   const tx0 = String(u.text || ""), ttl = /^Call cancelled/.test(tx0) ? `🚫 ${sym}: call cancelled` : /^Levels changed/.test(tx0) ? `✏️ ${sym}: levels changed` : /^Stop moved to entry/.test(tx0) ? `🛡 ${sym}: move your stop to entry` : (TITLE[u.kind] || TITLE.note)(sym);
-  const sent = await pushTo(ids, ttl, String(u.text || (u.kind === "tp1" ? "Take your first profit and move your stop loss to your entry price." : "Open Lev Calls for the details.")).slice(0, 180));
+  const sent = await pushTo(ids, ttl, String((u.text || "").replace(/\s*\[add:[0-9.]+:[0-9.]+\]\s*$/, "") || (u.kind === "tp1" ? "Take your first profit and move your stop loss to your entry price." : "Open Lev Calls for the details.")).slice(0, 180));
   await rest(`ttm_lev_updates?id=eq.${u.id}`, {method: "PATCH", body: JSON.stringify({notified: true})});
   return out({ok: true, copiers: ids.length, sent, dbg});
 });

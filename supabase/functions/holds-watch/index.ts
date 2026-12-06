@@ -134,7 +134,7 @@ Deno.serve(async (req) => {
         await tell(`⚠ ${name}: weekly close below invalidation`, `Last weekly close ${px(q.wk)} is under ${px(num(h.invalid))}. Time to review the call.`); await save("inv", String(q.wkT)); log.push(name + " invalidation");
       }
       // 3. targets (once per target level)
-      for (const k of ["t1", "t2", "t3"]) {
+      for (const k of ["t1", "t2", "t3", "t4", "t5"]) {
         const t = h[k]; if (t == null) continue;
         if (q.px >= num(t) && st[k] !== String(t)) { await tell(`🎯 ${name} hit target ${k.slice(1)}`, `Price ${px(q.px)} reached ${px(num(t))}. Check Holds for the plan.`); await save(k, String(t)); log.push(name + " " + k); }
       }
@@ -155,7 +155,7 @@ Deno.serve(async (req) => {
         sent += await pushTo(await teaserIds(who), `📌 New long-term call: ${h.sym}`, "The plan, zone and targets are for Pro and Team members. Tap to see how to join.", "./index.html");
       } else {
         const fol = (await get(`ttm_hold_follows?select=user_id&hold_id=eq.${h.id}`)).map((f: any) => f.user_id);
-        sent += await pushTo(fol, `📝 ${h.sym}: ${u.kind === "status" ? "status changed" : u.kind === "levels" ? "levels updated" : "update"}`, String(u.text).slice(0, 180));
+        sent += await pushTo(fol, `📝 ${h.sym}: ${u.kind === "status" ? "status changed" : u.kind === "levels" ? "levels updated" : u.kind === "add" ? "adding to the position" : "update"}`, String(u.text).slice(0, 180));
       }
       await rest(`ttm_hold_updates?id=eq.${u.id}`, {method: "PATCH", body: JSON.stringify({notified: true})});
     } catch (_e) { /* try again next run */ }

@@ -80,10 +80,10 @@ function card(c){ const lg = c.side === 'long', last = LIVE[c.feed_sym], cp = +c
     + '<div>' + (c.entries || []).map((e, i) => rw((c.entry_type === 'market' ? 'Market ' + (lg ? 'buy' : 'sell') + (open && last ? ' · live' : '') : 'Limit ' + (lg ? 'buy' : 'sell')) + (c.entries.length > 1 ? ' ' + (i + 1) : '') + ' · ' + e.pct + '% of margin', '<b>' + (c.entry_type === 'market' ? '≈ ' : '') + px(c.entry_type === 'market' && open && last ? last : e.p) + '</b>')).join('') + rw('Stop loss', '<b class="dn">' + px(c.sl) + '</b>') + (c.tps || []).map((t, i) => rw('Target ' + (i + 1) + ' · sell ' + t.pct + '%', '<b class="up">' + px(t.p) + '</b>')).join('')
     + rw('Live price', last ? px(last) + (mv != null ? ' <span class="' + (+mv.toFixed(1) === 0 ? 'fl' : mv > 0 ? 'up' : 'dn') + '">(' + (+mv.toFixed(1) > 0 ? '+' : '') + mv.toFixed(1) + '% since call)</span>' : '') : '—') + '</div>'
     + (c.result_note ? '<div class="note">' + esc(c.result_note) + '</div>' : '')
-    + (() => { const L = UPD[c.id] || [], tp = L.find(u => u.kind === 'tp1'); return (tp ? '<div class="tpn">🎯 TP1 hit · move your stop to your entry price</div>' : '') + (L.length ? '<div class="up2">' + L.slice(0, 4).map(u => '<div class="u"><time>' + ago(u.at) + '</time><span>' + esc(u.text || ({tp1: 'TP1 hit. Move your stop to entry.', tp2: 'TP2 hit.', tp3: 'Final target hit.', sl: 'Stop hit.', closed: 'Call closed.'}[u.kind] || '')) + '</span></div>').join('') + '</div>' : ''); })()
+    + (() => { const L = UPD[c.id] || [], tp = L.find(u => u.kind === 'tp1'); return (tp ? '<div class="tpn">🎯 TP1 hit · move your stop to your entry price</div>' : '') + (L.length ? '<div class="up2">' + L.slice(0, 4).map(u => '<div class="u"><time>' + ago(u.at) + '</time><span>' + esc(cleanTx(u.text) || ({tp1: 'TP1 hit. Move your stop to entry.', tp2: 'TP2 hit.', tp3: 'Final target hit.', sl: 'Stop hit.', closed: 'Call closed.'}[u.kind] || '')) + '</span>' + (u.kind === 'add' && c.status === 'open' && mine ? (addedOf(u) ? '<span class="note">✓ added to your trade</span>' : '<button class="btn s" data-addmine="' + c.id + ':' + u.id + '">Add to my trade</button>') : '') + '</div>').join('') + '</div>' : ''); })()
     + (open && (ADMIN || c.posted_by === ME) && c.announced !== true ? '<div class="pu"><button class="btn s" data-ann="' + c.id + '">📣 Alert everyone with access about this call</button></div>' : '') + (open && (ADMIN || c.posted_by === ME) ? '<div class="pu"><button class="btn o s" data-upd="' + c.id + ':tp1">🎯 TP1 hit · move SL to entry</button><button class="btn o s" data-upd="' + c.id + ':tp2">TP2 hit</button><button class="btn o s" data-upd="' + c.id + ':sl">Stop hit</button></div><div class="pu"><input id="un' + c.id + '" maxlength="160" placeholder="Or write an update for everyone who copied this"><button class="btn o s" data-upd="' + c.id + ':note">Send</button></div>' : '')
     + '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">' + (open ? '<button class="btn" data-cp="' + c.id + '">Copy to my trade tracker</button>' : '') + (mine ? '<span class="note">You copied this ' + mine + (mine > 1 ? ' times' : ' time') + '</span>' : '')
-    + (ADMIN || c.posted_by === ME ? '<span style="flex:1"></span>' + (open ? '<button class="btn o s" data-edit="' + c.id + '">Edit levels</button><button class="btn o s" data-be="' + c.id + '" title="Move the stop to the entry price for everyone, whatever has hit">Move SL to entry</button><button class="btn o s" data-close="' + c.id + '">Mark closed</button><button class="btn o s" data-cancel="' + c.id + '">Cancel</button>' : '') + '<button class="btn o s" data-del="' + c.id + '">Delete</button>' : '') + '</div></div>'; }
+    + (ADMIN || c.posted_by === ME ? '<span style="flex:1"></span>' + (open ? '<button class="btn o s" data-edit="' + c.id + '">Edit levels</button>' + (entState(c) === 'live' ? '<button class="btn o s" data-addpos="' + c.id + '" title="Add to the position: alerts copiers with an Add to my trade button">Add to position</button>' : '') + '<button class="btn o s" data-be="' + c.id + '" title="Move the stop to the entry price for everyone, whatever has hit">Move SL to entry</button><button class="btn o s" data-close="' + c.id + '">Mark closed</button><button class="btn o s" data-cancel="' + c.id + '">Cancel</button>' : '') + '<button class="btn o s" data-del="' + c.id + '">Delete</button>' : '') + '</div></div>'; }
 
 
 // Win ratio: a call is a WIN once it has hit target 1 (the stop then goes to entry), a LOSS if it was stopped out before any target. Calls that were cancelled, never filled or closed by hand with no result are not counted.
@@ -192,6 +192,8 @@ async function place(){ const c = CP.call, M = +CP.margin || 0; CP.err = '';
   CP.done = 'Placed ' + pr.length + ' paper order' + (pr.length === 1 ? '' : 's') + (p.tot.adj ? ' (stop pulled in to keep clear of liquidation)' : '') + '. Find them in LENS under Paper.'; paint(); dlg(); }
 
 document.addEventListener('click', async e => { const t = e.target;
+  if(t.dataset && t.dataset.addpos){ const c = R.find(x => x.id === +t.dataset.addpos); if(c) addPos(c); return; }
+  if(t.dataset && t.dataset.addmine){ const [ci, ui] = t.dataset.addmine.split(':'), c = R.find(x => x.id === +ci), u = c && (UPD[c.id] || []).find(x => String(x.id) === ui); if(c && u) addMine(c, u); return; }
   { const mc = t.closest && t.closest('[data-sel]'); if(mc && !t.closest('a,button,input,select,textarea')){ SEL = +mc.dataset.sel; paint(); if(window.innerWidth < 960){ const d = $('det'); if(d) d.scrollIntoView({behavior: 'smooth', block: 'start'}); } return; } }
   if(t.dataset && t.dataset.cp){ openCopy(+t.dataset.cp); return; }
   if(t.dataset && t.dataset.ann){ const n = +t.dataset.ann; t.disabled = true; t.textContent = 'Sending…'; let info = '';
@@ -239,7 +241,7 @@ function bankTargets(){
       const sn = x.snap; x.lcU0 = x.lcU0 || sn.units; x.lcTps = x.lcTps || (sn.tps || []).map(t => ({P: +t.P, share: +t.share})); x.lcTp = x.lcTp || 0; x.lcSeen = x.lcSeen || {};
       ups.forEach(u => {
         if(x.status !== 'open' || x.lcSeen[u.id] || new Date(u.at).getTime() < (x.t || 0) - 60000) return;
-        const at = new Date(u.at).getTime(), tpN = u.kind === 'tp1' ? 1 : u.kind === 'tp2' ? 2 : u.kind === 'tp3' ? 3 : 0;
+        const at = new Date(u.at).getTime(), tpN = ((/^tp(\d)$/.exec(u.kind) || [0, 0])[1]) | 0;
         if(tpN){
           x.lcSeen[u.id] = 1; if(x.fill === 'pending'){ x.fill = 'filled'; }
           while(x.lcTp < tpN && x.lcTp < x.lcTps.length){ const t = x.lcTps[x.lcTp], f0 = t.share / 100, pu = Math.min(sn.units, x.lcU0 * f0); if(!(pu > 0)) { x.lcTp++; continue; }
@@ -264,13 +266,13 @@ function bankTargets(){
         }
       });
       if(x && x.status === 'open' && c.status === 'open'){   // the call's levels were edited: follow them
-        const key = lvKey(c); if(x.lcLv == null){ x.lcLv = key; ch = true; }
-        else if(x.lcLv !== key){
+        const key = lvKey(c); if(x.lcLv == null){ x.lcLv = key; x.lcPc = pcKey(c); ch = true; }
+        else if(x.lcLv !== key || (x.lcPc != null && x.lcPc !== pcKey(c))){
           const dir = lg ? 1 : -1, T2 = (c.tps || []).filter(t => +t.p > 0), e1 = (c.entries || [])[0];
           if(x.fill === 'pending' && e1 && +e1.p > 0 && Math.abs(+e1.p - sn.E) > 1e-12){ sn.E = +e1.p; sn.units = sn.margin * sn.lev / sn.E; sn.notional = sn.margin * sn.lev; }
-          for(let i = x.lcTp; i < x.lcTps.length; i++){ if(T2[i]) x.lcTps[i].P = +T2[i].p; } const rest = x.lcTps.slice(x.lcTp), rs = rest.reduce((a, q) => a + q.share, 0); sn.tps = rest.map(q => ({P: q.P, share: rs > 0 ? q.share / rs * 100 : 100 / rest.length})); if(x.hit) x.hit = sn.tps.map(() => false);
+          for(let i = x.lcTp; i < T2.length; i++){ if(x.lcTps[i]){ x.lcTps[i].P = +T2[i].p; if(+T2[i].pct > 0) x.lcTps[i].share = +T2[i].pct; } else x.lcTps.push({P: +T2[i].p, share: +T2[i].pct || 10}); } const rest = x.lcTps.slice(x.lcTp), rs = rest.reduce((a, q) => a + q.share, 0); sn.tps = rest.map(q => ({P: q.P, share: rs > 0 ? q.share / rs * 100 : 100 / rest.length})); if(x.hit) x.hit = sn.tps.map(() => false);
           if(x.lcTp < 1){ let nsl = +c.sl; const liq = sn.lev > 1 ? liqOf(c.side, sn.E, sn.lev) : null, safe = liq ? Math.abs(sn.E - liq) / sn.E / BUF : 9; if(Math.abs(sn.E - nsl) / sn.E > safe) nsl = sn.E * (1 - dir * safe); sn.SL = nsl; }
-          sn.riskUsd = Math.abs(sn.E - sn.SL) * sn.units; x.lcLv = key; ch = true; LVN++;
+          sn.riskUsd = Math.abs(sn.E - sn.SL) * sn.units; x.lcLv = key; x.lcPc = pcKey(c); ch = true; LVN++;
         }
       }
     });
@@ -283,31 +285,89 @@ function bankTargets(){
   return ch;
 }
 
+const pcKey = c => JSON.stringify((c.tps || []).map(t => +t.pct || 0));
 const lvKey = c => JSON.stringify([+c.sl, (c.tps || []).map(t => +t.p), (c.entries || []).map(e => +e.p)]);
 async function notifyUpd(id){ try{ const cfg = window.ttmCfg(), tk = await window.ttmWho().token(), fr = await fetch(cfg.url + '/functions/v1/levcalls-watch', {method: 'POST', headers: {apikey: cfg.key, Authorization: 'Bearer ' + tk, 'Content-Type': 'application/json'}, body: JSON.stringify({update_id: id})}), fj = await fr.json(); return fj && fj.ok ? 'Alert sent to ' + fj.sent + ' of ' + fj.copiers + ' who copied it.' : 'The alert did not go out: ' + ((fj && (fj.error || fj.reason)) || 'unknown') + '. Deploy the levcalls-watch function.'; }catch(x){ return 'The alert function is not deployed yet (levcalls-watch).'; } }
 async function postUpd(n, kind, text){ const r = await A('/rest/v1/ttm_lev_updates', {method: 'POST', headers: {Prefer: 'return=representation'}, body: JSON.stringify({call_id: n, kind, text})}); if(!r.ok || !r.json || !r.json[0]) return 'The update could not be posted. Run supabase/levcalls.sql again.'; return await notifyUpd(r.json[0].id); }
 
 // Edit a live call's stop / targets (and the first entry while nobody has been filled). Posts a "Levels changed" update, alerts copiers, and members' open tracker trades pick the new levels up when they open this page.
+const hitOf = c => Math.max(+c.tp_hit || 0, ...(UPD[c.id] || []).map(u => { const m = /^tp(\d)$/.exec(u.kind); return m ? +m[1] : 0; }));
 function editCall(c){
-  const lg = c.side === 'long', ov = document.getElementById('ovE') || (() => { const d = document.createElement('div'); d.id = 'ovE'; d.className = 'ov'; document.body.appendChild(d); return d; })(), T = c.tps || [], E0 = (c.entries || [])[0] || {p: 0}, canE = !c.entered_at && c.entry_type !== 'market';
+  const lg = c.side === 'long', ov = document.getElementById('ovE') || (() => { const d = document.createElement('div'); d.id = 'ovE'; d.className = 'ov'; document.body.appendChild(d); return d; })(), T = c.tps || [], E0 = (c.entries || [])[0] || {p: 0}, canE = !c.entered_at && c.entry_type !== 'market', hit = Math.min(hitOf(c), T.length), NEW = [];
   const fld = (id, lab, v) => '<label>' + lab + '<input id="' + id + '" type="text" inputmode="decimal" value="' + v + '"></label>';
-  ov.innerHTML = '<div class="md"><h2>Edit ' + esc(c.sym) + ' ' + c.side + '</h2><div class="note">Changes the call for everyone. People who copied it get a phone alert, and their open tracker trades take the new stop and targets the next time they open this page (targets already banked stay as they are).</div>'
-    + '<div class="sm">' + (canE && (c.entries || []).length === 1 ? fld('ed_e', 'Entry', E0.p) : '') + fld('ed_sl', 'Stop loss', c.sl) + T.map((t, i) => fld('ed_t' + i, 'Target ' + (i + 1), t.p)).join('') + '</div>'
-    + '<label>Reason (shown to them, optional)<input id="ed_why" type="text" placeholder="e.g. levels tightened after the move"></label><div id="ed_err" class="er" style="display:none;margin-top:8px"></div>'
-    + '<div class="sm"><button class="btn" id="ed_go">Save and alert</button><button class="btn o" id="ed_x">Cancel</button></div></div>';
+  const draw = () => {
+    const keep = {}; ov.querySelectorAll('input').forEach(i => { keep[i.id] = i.value; });
+    ov.innerHTML = '<div class="md"><h2>Edit ' + esc(c.sym) + ' ' + c.side + '</h2><div class="note">Changes the call for everyone. People who copied it get a phone alert, and their open tracker trades take the new stop and targets the next time they open this page (targets already banked stay as they are).</div>'
+      + '<div class="sm">' + (canE && (c.entries || []).length === 1 ? fld('ed_e', 'Entry', E0.p) : '') + fld('ed_sl', 'Stop loss', c.sl) + T.map((t, i) => fld('ed_t' + i, 'Target ' + (i + 1) + (i < hit ? ' (hit)' : '') + ' · sells ' + t.pct + '%', t.p)).join('') + '</div>'
+      + (NEW.length ? '<div class="note" style="margin-top:6px">New targets. The percent you give each one is taken from the targets that have not been hit yet.</div><div class="sm">' + NEW.map((n, i) => fld('ed_np' + i, 'Target ' + (T.length + i + 1) + ' price', n.p) + fld('ed_nq' + i, 'Sell %', n.q)).join('') + '</div>' : '')
+      + (hit < T.length || true ? '<div class="sm"><button class="btn o s" id="ed_add">+ Add a target</button>' + (NEW.length ? '<button class="btn o s" id="ed_rm">Remove the last new one</button>' : '') + '</div>' : '')
+      + '<label>Reason (shown to them, optional)<input id="ed_why" type="text" placeholder="e.g. levels tightened after the move"></label><div id="ed_err" class="er" style="display:none;margin-top:8px"></div>'
+      + '<div class="sm"><button class="btn" id="ed_go">Save and alert</button><button class="btn o" id="ed_x">Cancel</button></div></div>';
+    Object.keys(keep).forEach(k => { const el = document.getElementById(k); if(el) el.value = keep[k]; });
+    g('ed_x').onclick = () => ov.remove();
+    g('ed_add').onclick = () => { sync(); NEW.push({p: '', q: '20'}); draw(); };
+    if(g('ed_rm')) g('ed_rm').onclick = () => { sync(); NEW.pop(); draw(); };
+    g('ed_go').onclick = save;
+  };
   const g = id => document.getElementById(id), num = id => { const el = g(id); return el ? parseFloat(String(el.value).replace(/[^0-9.]/g, '')) : NaN; };
-  g('ed_x').onclick = () => ov.remove();
-  g('ed_go').onclick = async () => {
+  const sync = () => { NEW.forEach((n, i) => { if(g('ed_np' + i)) n.p = g('ed_np' + i).value; if(g('ed_nq' + i)) n.q = g('ed_nq' + i).value; }); };
+  const save = async () => {
     const sl = num('ed_sl'), tps = T.map((t, i) => num('ed_t' + i)), e = g('ed_e') ? num('ed_e') : +E0.p, bad = m => { const b = g('ed_err'); b.textContent = m; b.style.display = ''; };
-    if(!(sl > 0) || !(e > 0) || tps.some(v => !(v > 0))) return bad('Enter a price in every box.');
+    const np = NEW.map((n, i) => num('ed_np' + i)), nq = NEW.map((n, i) => num('ed_nq' + i)), all = tps.concat(np);
+    if(!(sl > 0) || !(e > 0) || all.some(v => !(v > 0))) return bad('Enter a price in every box.');
     if(lg ? !(sl < e) : !(sl > e)) return bad('The stop has to be ' + (lg ? 'below' : 'above') + ' the entry.');
-    for(let i = 0; i < tps.length; i++){ if(lg ? !(tps[i] > e) : !(tps[i] < e)) return bad('Target ' + (i + 1) + ' has to be ' + (lg ? 'above' : 'below') + ' the entry.'); if(i && (lg ? !(tps[i] > tps[i - 1]) : !(tps[i] < tps[i - 1]))) return bad('Targets have to keep going further out.'); }
-    const ch = [], f = (a, b) => +a !== +b; if(f(sl, c.sl)) ch.push('stop ' + px(+c.sl) + ' to ' + px(sl)); if(g('ed_e') && f(e, E0.p)) ch.push('entry ' + px(+E0.p) + ' to ' + px(e)); tps.forEach((v, i) => { if(f(v, T[i].p)) ch.push('target ' + (i + 1) + ' ' + px(+T[i].p) + ' to ' + px(v)); });
+    for(let i = 0; i < all.length; i++){ const nm = 'Target ' + (i + 1); if(lg ? !(all[i] > e) : !(all[i] < e)) return bad(nm + ' has to be ' + (lg ? 'above' : 'below') + ' the entry.'); if(i && (lg ? !(all[i] > all[i - 1]) : !(all[i] < all[i - 1]))) return bad('Targets have to keep going further out (' + nm + ').'); }
+    // sell percents: the new targets take their share from the targets not hit yet, spread in proportion
+    let pcts = T.map(t => +t.pct || 0);
+    if(NEW.length){
+      if(nq.some(v => !(v > 0))) return bad('Give each new target a sell % above zero.');
+      const pool = pcts.slice(hit).reduce((a, b) => a + b, 0), take = nq.reduce((a, b) => a + b, 0), left = T.length - hit;
+      if(left < 1) return bad('Every target has been hit, so there is no share left to give a new target. Add the new target as a fresh call.');
+      if(take > pool - left) return bad('The new targets take ' + take + '% but only ' + (pool - left) + '% is free. Lower the sell %.');
+      const f = (pool - take) / pool; let rest = pcts.slice(hit).map(v => Math.max(1, Math.round(v * f))), diff = (pool - take) - rest.reduce((a, b) => a + b, 0); rest[rest.length - 1] += diff; pcts = pcts.slice(0, hit).concat(rest);
+    }
+    const ch = [], f2 = (a, b) => +a !== +b; if(f2(sl, c.sl)) ch.push('stop ' + px(+c.sl) + ' to ' + px(sl)); if(g('ed_e') && f2(e, E0.p)) ch.push('entry ' + px(+E0.p) + ' to ' + px(e)); tps.forEach((v, i) => { if(f2(v, T[i].p)) ch.push('target ' + (i + 1) + ' ' + px(+T[i].p) + ' to ' + px(v)); });
+    np.forEach((v, i) => ch.push('new target ' + (T.length + i + 1) + ' at ' + px(v) + ' (sell ' + nq[i] + '%)')); if(NEW.length) ch.push('sell shares now ' + pcts.concat(nq).join('/') + '%');
     if(!ch.length) return bad('Nothing has changed.'); const why = (g('ed_why').value || '').trim(); g('ed_go').disabled = true;
-    const body = {sl, tps: T.map((t, i) => Object.assign({}, t, {p: tps[i]}))}; if(g('ed_e')) body.entries = [Object.assign({}, E0, {p: e})];
+    const body = {sl, tps: T.map((t, i) => Object.assign({}, t, {p: tps[i], pct: pcts[i]})).concat(np.map((v, i) => ({p: v, pct: nq[i]})))}; if(g('ed_e')) body.entries = [Object.assign({}, E0, {p: e})];
     const r = await A('/rest/v1/ttm_lev_calls?id=eq.' + c.id, {method: 'PATCH', body: JSON.stringify(body)}); if(!r.ok){ g('ed_go').disabled = false; return bad('Could not save the change.'); }
     const info = await postUpd(c.id, 'note', 'Levels changed: ' + ch.join(', ') + (why ? '. ' + why : '.')); ov.remove(); await load(); msg = 'Levels updated. ' + info; paint();
   };
+  draw();
+}
+// Add to the position: the poster logs an add-on (price and size as a share of the original margin). Copiers get an alert and an "Add to my trade" button on the update.
+const addedOf = u => { try{ return (lsGet(SK, []) || []).some(x => x && x.lcAdds && x.lcAdds[u.id] != null); }catch(e){ return false; } };
+const ADDRE = /\s*\[add:([0-9.]+):([0-9.]+)\]\s*$/, cleanTx = t => String(t || '').replace(ADDRE, '');
+function addPos(c){
+  const lg = c.side === 'long', ov = document.getElementById('ovA') || (() => { const d = document.createElement('div'); d.id = 'ovA'; d.className = 'ov'; document.body.appendChild(d); return d; })(), last = LIVE[c.feed_sym];
+  ov.innerHTML = '<div class="md"><h2>Add to ' + esc(c.sym) + ' ' + c.side + '</h2><div class="note">Logs an add-on to the position. Everyone who copied it gets a phone alert and an <b>Add to my trade</b> button, so they top up their own trade with their own margin. Nothing is added for them automatically.</div>'
+    + '<div class="sm"><label>Add at price (leave blank for market, now)<input id="ad_p" type="text" inputmode="decimal" placeholder="' + (last ? px(last) : 'market') + '"></label><label>Size, % of their original margin<input id="ad_q" type="text" inputmode="decimal" value="50"></label></div>'
+    + '<label>Reason (shown to them, optional)<input id="ad_why" type="text" placeholder="e.g. reclaimed the level, adding on the retest"></label><div id="ad_err" class="er" style="display:none;margin-top:8px"></div><div class="sm"><button class="btn" id="ad_go">Post and alert</button><button class="btn o" id="ad_x">Cancel</button></div></div>';
+  const g = id => document.getElementById(id), bad = m => { const b = g('ad_err'); b.textContent = m; b.style.display = ''; };
+  g('ad_x').onclick = () => ov.remove();
+  g('ad_go').onclick = async () => {
+    const pr = parseFloat(String(g('ad_p').value).replace(/[^0-9.]/g, '')) || 0, q = parseFloat(String(g('ad_q').value).replace(/[^0-9.]/g, '')), why = (g('ad_why').value || '').trim();
+    if(!(q > 0 && q <= 300)) return bad('Size has to be between 1 and 300 percent.'); if(pr && ((lg && pr >= +c.tps[0].p) || (!lg && pr <= +c.tps[0].p))) return bad('That price is already past target 1.');
+    g('ad_go').disabled = true; const txt = 'Add to position: ' + (lg ? 'buy' : 'sell') + ' more at ' + (pr ? px(pr) : 'market (now)') + ' · +' + q + '% of your original margin' + (why ? '. ' + why : '.') + ' [add:' + pr + ':' + q + ']';
+    const info = await postUpd(c.id, 'add', txt); ov.remove(); await load(); msg = 'Add-on posted. ' + info; paint();
+  };
+}
+// A copier tops up their own tracker trade from the add-on update.
+function addMine(c, u){
+  const m = ADDRE.exec(u.text || ''), ap = m ? +m[1] : 0, aq = m ? +m[2] : 50, lg = c.side === 'long', last = LIVE[c.feed_sym];
+  let L; try{ L = lsGet(SK, []) || []; }catch(e){ L = []; } const xs = L.filter(x => x && x.lcId === c.id && x.status === 'open' && x.snap && x.fill !== 'pending' && !x.parent);
+  const ov = document.getElementById('ovM') || (() => { const d = document.createElement('div'); d.id = 'ovM'; d.className = 'ov'; document.body.appendChild(d); return d; })();
+  if(!xs.length){ ov.innerHTML = '<div class="md"><h2>Add to ' + esc(c.sym) + '</h2><p class="note">There is no open ' + esc(c.sym) + ' trade from this call in your tracker (it has to be filled and still open). Use <b>Copy to my trade tracker</b> to open one.</p><div class="sm"><button class="btn o" id="am_x">Close</button></div></div>'; document.getElementById('am_x').onclick = () => ov.remove(); return; }
+  const x = xs[0], sn = x.snap, m0 = sn.margin * ((x.lcU0 || sn.units) / sn.units), free = trkBal() - trkUsed(), px0 = ap || last || sn.E, def = Math.max(0, Math.min(m0 * aq / 100, free));
+  const g = id => document.getElementById(id), bad = t => { const b = g('am_err'); b.textContent = t; b.style.display = ''; };
+  ov.innerHTML = '<div class="md"><h2>Add to your ' + esc(c.sym) + ' ' + c.side + '</h2><div class="note">Your trade is ' + sn.lev + '× with ' + usd(sn.margin) + ' margin at an average entry of ' + px(sn.E) + '. The call adds ' + aq + '% of the original margin at ' + (ap ? px(ap) : 'the market price') + '. Free balance: <b>' + usd(free) + '</b>.</div>'
+    + '<div class="sm"><label>Add at price<input id="am_p" type="text" inputmode="decimal" value="' + px(px0).replace(/,/g, '') + '"></label><label>Margin to add ($)<input id="am_m" type="text" inputmode="decimal" value="' + (+def.toFixed(2)) + '"></label></div><div id="am_out" class="note"></div><div id="am_err" class="er" style="display:none;margin-top:8px"></div>'
+    + '<div class="sm"><button class="btn" id="am_go">Add to my trade</button><button class="btn o" id="am_x">Cancel</button></div></div>';
+  const calc = () => { const P = parseFloat(g('am_p').value.replace(/[^0-9.]/g, '')), M = parseFloat(g('am_m').value.replace(/[^0-9.]/g, '')); if(!(P > 0 && M > 0)){ g('am_out').innerHTML = ''; return null; } const u2 = M * sn.lev / P, un = sn.units + u2, E2 = (sn.units * sn.E + u2 * P) / un, liq = sn.lev > 1 ? liqOf(c.side, E2, sn.lev) : null; g('am_out').innerHTML = 'New average entry <b>' + px(E2) + '</b> · size ' + (+un.toPrecision(5)) + ' · margin ' + usd(sn.margin + M) + (liq ? ' · liquidation about <b>' + px(liq) + '</b>' : ''); return {P, M, u2, un, E2}; };
+  g('am_p').oninput = g('am_m').oninput = calc; calc(); g('am_x').onclick = () => ov.remove();
+  g('am_go').onclick = () => { const r = calc(); if(!r) return bad('Enter a price and a margin.'); if(r.M > free + 1e-9) return bad('Not enough free balance. You have ' + usd(free) + '.'); if(sn.SL && (lg ? sn.SL >= r.P : sn.SL <= r.P)) return bad('Your stop is already past that price.');
+    const wasBE = Math.abs(sn.SL - sn.E) < 1e-9 * Math.max(1, sn.E); sn.units = r.un; sn.margin += r.M; sn.notional += r.M * sn.lev; sn.E = r.E2; x.lcU0 = (x.lcU0 || sn.units - r.u2) + r.u2; if(wasBE) sn.SL = r.E2; sn.riskUsd = Math.abs(sn.E - sn.SL) * sn.units; x.lcAdds = x.lcAdds || {}; x.lcAdds[u.id] = r.M;
+    try{ localStorage.setItem(SK, JSON.stringify(L)); if(window.ttmSync && window.ttmSync.dirty) window.ttmSync.dirty(); }catch(e){} ov.remove(); msg = 'Added ' + usd(r.M) + ' to your ' + c.sym + ' trade. New average entry ' + px(r.E2) + '.'; paint(); };
 }
 let lastTick = 0;
 async function autoCheck(){   // posters and admins: ask the server to check open calls against price (stop hit, targets, closing); reloads if anything changed
