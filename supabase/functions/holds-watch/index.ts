@@ -154,7 +154,15 @@ Deno.serve(async (req) => {
         sent += await pushTo(who, `📌 New long-term call: ${h.sym}`, String(h.thesis || h.name || "Open Holds for the plan.").slice(0, 160));
         sent += await pushTo(await teaserIds(who), `📌 New long-term call: ${h.sym}`, "The plan, zone and targets are for Pro and Team members. Tap to see how to join.", "./index.html");
       } else {
-        const fol = (await get(`ttm_hold_follows?select=user_id&hold_id=eq.${h.id}`)).map((f: any) => f.user_id);
+        let fol = (await get(`ttm_hold_follows?select=user_id&hold_id=eq.${h.id}`)).map((f: any) => f.user_id);
+        // @tags: a tagged member with access to Holds gets their own alert instead of the follower one
+        const hs = [...new Set([...String(u.text || "").matchAll(/(?:^|[\s(])@([A-Za-z0-9_]{2,32})/g)].map((x) => x[1].toLowerCase()))].slice(0, 8);
+        if (hs.length) {
+          const acc = await accessIds(), norm = (v: any) => String(v || "").replace(/^@/, "").toLowerCase();
+          const tp = await get(`ttm_profiles?select=id,tg_handle&or=(${hs.map((x) => `tg_handle.ilike.${x},tg_handle.ilike.@${x}`).join(",")})`);
+          const tIds = tp.filter((p: any) => hs.includes(norm(p.tg_handle)) && acc.includes(String(p.id))).map((p: any) => String(p.id));
+          if (tIds.length) { sent += await pushTo(tIds, `👋 ${h.sym}: you were tagged`, String(u.text).slice(0, 180)); fol = fol.filter((f: any) => !tIds.includes(String(f))); }
+        }
         sent += await pushTo(fol, `📝 ${h.sym}: ${u.kind === "status" ? "status changed" : u.kind === "levels" ? "levels updated" : u.kind === "add" ? "adding to the position" : "update"}`, String(u.text).slice(0, 180));
       }
       await rest(`ttm_hold_updates?id=eq.${u.id}`, {method: "PATCH", body: JSON.stringify({notified: true})});
