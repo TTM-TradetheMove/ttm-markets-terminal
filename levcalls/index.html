@@ -343,7 +343,7 @@ function editCall(c){
   const draw = () => {
     const keep = {}; ov.querySelectorAll('input').forEach(i => { keep[i.id] = i.value; });
     ov.innerHTML = '<div class="md"><h2>Edit ' + esc(c.sym) + ' ' + c.side + '</h2><div class="note">Changes the call for everyone. People who copied it get a phone alert, and their open tracker trades take the new stop and targets the next time they open this page (targets already banked stay as they are).</div>'
-      + '<div class="sm">' + (canE && (c.entries || []).length === 1 ? fld('ed_e', 'Entry', E0.p) : '') + fld('ed_sl', 'Stop loss', c.sl) + T.map((t, i) => fld('ed_t' + i, 'Target ' + (i + 1) + (i < hit ? ' (hit)' : '') + ' · sells ' + t.pct + '%', t.p)).join('') + '</div>'
+      + '<div class="sm">' + (canE ? (c.entries || []).map((e, i) => fld('ed_e' + i, 'Limit ' + (lg ? 'buy' : 'sell') + ((c.entries || []).length > 1 ? ' ' + (i + 1) : '') + ' · ' + e.pct + '% of margin', e.p)).join('') : '') + fld('ed_sl', 'Stop loss', c.sl) + T.map((t, i) => fld('ed_t' + i, 'Target ' + (i + 1) + (i < hit ? ' (hit)' : '') + ' · sells ' + t.pct + '%', t.p)).join('') + '</div>'
       + (NEW.length ? '<div class="note" style="margin-top:6px">New targets. The percent you give each one is taken from the targets that have not been hit yet.</div><div class="sm">' + NEW.map((n, i) => fld('ed_np' + i, 'Target ' + (T.length + i + 1) + ' price', n.p) + fld('ed_nq' + i, 'Sell %', n.q)).join('') + '</div>' : '')
       + (hit < T.length || true ? '<div class="sm"><button class="btn o s" id="ed_add">+ Add a target</button>' + (NEW.length ? '<button class="btn o s" id="ed_rm">Remove the last new one</button>' : '') + '</div>' : '')
       + '<label>Reason (shown to them, optional)<input id="ed_why" type="text" placeholder="e.g. levels tightened after the move"></label><div id="ed_err" class="er" style="display:none;margin-top:8px"></div>'
@@ -357,11 +357,11 @@ function editCall(c){
   const g = id => document.getElementById(id), num = id => { const el = g(id); return el ? parseFloat(String(el.value).replace(/[^0-9.]/g, '')) : NaN; };
   const sync = () => { NEW.forEach((n, i) => { if(g('ed_np' + i)) n.p = g('ed_np' + i).value; if(g('ed_nq' + i)) n.q = g('ed_nq' + i).value; }); };
   const save = async () => {
-    const sl = num('ed_sl'), tps = T.map((t, i) => num('ed_t' + i)), e = g('ed_e') ? num('ed_e') : +E0.p, bad = m => { const b = g('ed_err'); b.textContent = m; b.style.display = ''; };
+    const sl = num('ed_sl'), tps = T.map((t, i) => num('ed_t' + i)), ES = (c.entries || []).map((x, i) => canE ? num('ed_e' + i) : +x.p), e = lg ? Math.max.apply(null, ES) : Math.min.apply(null, ES), bad = m => { const b = g('ed_err'); b.textContent = m; b.style.display = ''; };
     const np = NEW.map((n, i) => num('ed_np' + i)), nq = NEW.map((n, i) => num('ed_nq' + i)), all = tps.concat(np);
-    if(!(sl > 0) || !(e > 0) || all.some(v => !(v > 0))) return bad('Enter a price in every box.');
-    if(lg ? !(sl < e) : !(sl > e)) return bad('The stop has to be ' + (lg ? 'below' : 'above') + ' the entry.');
-    for(let i = 0; i < all.length; i++){ const nm = 'Target ' + (i + 1); if(lg ? !(all[i] > e) : !(all[i] < e)) return bad(nm + ' has to be ' + (lg ? 'above' : 'below') + ' the entry.'); if(i && (lg ? !(all[i] > all[i - 1]) : !(all[i] < all[i - 1]))) return bad('Targets have to keep going further out (' + nm + ').'); }
+    if(!(sl > 0) || ES.some(v => !(v > 0)) || all.some(v => !(v > 0))) return bad('Enter a price in every box.');
+    if(lg ? !(sl < Math.min.apply(null, ES)) : !(sl > Math.max.apply(null, ES))) return bad('The stop has to be ' + (lg ? 'below' : 'above') + ' ' + (ES.length > 1 ? 'every entry' : 'the entry') + '.');
+    for(let i = 0; i < all.length; i++){ const nm = 'Target ' + (i + 1); if(lg ? !(all[i] > e) : !(all[i] < e)) return bad(nm + ' has to be ' + (lg ? 'above' : 'below') + ' ' + (ES.length > 1 ? 'every entry' : 'the entry') + '.'); if(i && (lg ? !(all[i] > all[i - 1]) : !(all[i] < all[i - 1]))) return bad('Targets have to keep going further out (' + nm + ').'); }
     // sell percents: the new targets take their share from the targets not hit yet, spread in proportion
     let pcts = T.map(t => +t.pct || 0);
     if(NEW.length){
@@ -371,10 +371,10 @@ function editCall(c){
       if(take > pool - left) return bad('The new targets take ' + take + '% but only ' + (pool - left) + '% is free. Lower the sell %.');
       const f = (pool - take) / pool; let rest = pcts.slice(hit).map(v => Math.max(1, Math.round(v * f))), diff = (pool - take) - rest.reduce((a, b) => a + b, 0); rest[rest.length - 1] += diff; pcts = pcts.slice(0, hit).concat(rest);
     }
-    const ch = [], f2 = (a, b) => +a !== +b; if(f2(sl, c.sl)){ const nq0 = slState(Object.assign({}, c, {sl})); ch.push('stop ' + px(+c.sl) + ' to ' + px(sl) + (nq0 && nq0.st === 'profit' ? ' (now in profit, locking in +' + (nq0.lock * (+c.max_lev || 1)).toFixed(1) + '% on margin)' : nq0 && nq0.st === 'entry' ? ' (at entry)' : '')); } if(g('ed_e') && f2(e, E0.p)) ch.push('entry ' + px(+E0.p) + ' to ' + px(e)); tps.forEach((v, i) => { if(f2(v, T[i].p)) ch.push('target ' + (i + 1) + ' ' + px(+T[i].p) + ' to ' + px(v)); });
+    const ch = [], f2 = (a, b) => +a !== +b; if(f2(sl, c.sl)){ const nq0 = slState(Object.assign({}, c, {sl})); ch.push('stop ' + px(+c.sl) + ' to ' + px(sl) + (nq0 && nq0.st === 'profit' ? ' (now in profit, locking in +' + (nq0.lock * (+c.max_lev || 1)).toFixed(1) + '% on margin)' : nq0 && nq0.st === 'entry' ? ' (at entry)' : '')); } if(canE) ES.forEach((v, i) => { const o = +c.entries[i].p; if(f2(v, o)) ch.push((ES.length > 1 ? 'entry ' + (i + 1) : 'entry') + ' ' + px(o) + ' to ' + px(v)); }); tps.forEach((v, i) => { if(f2(v, T[i].p)) ch.push('target ' + (i + 1) + ' ' + px(+T[i].p) + ' to ' + px(v)); });
     np.forEach((v, i) => ch.push('new target ' + (T.length + i + 1) + ' at ' + px(v) + ' (sell ' + nq[i] + '%)')); if(NEW.length) ch.push('sell shares now ' + pcts.concat(nq).join('/') + '%');
     if(!ch.length) return bad('Nothing has changed.'); const why = (g('ed_why').value || '').trim(); g('ed_go').disabled = true;
-    const body = {sl, tps: T.map((t, i) => Object.assign({}, t, {p: tps[i], pct: pcts[i]})).concat(np.map((v, i) => ({p: v, pct: nq[i]})))}; if(g('ed_e')) body.entries = [Object.assign({}, E0, {p: e})];
+    const body = {sl, tps: T.map((t, i) => Object.assign({}, t, {p: tps[i], pct: pcts[i]})).concat(np.map((v, i) => ({p: v, pct: nq[i]})))}; if(canE && ES.some((v, i) => f2(v, c.entries[i].p))) body.entries = c.entries.map((x, i) => Object.assign({}, x, {p: ES[i]}));
     const r = await A('/rest/v1/ttm_lev_calls?id=eq.' + c.id, {method: 'PATCH', body: JSON.stringify(body)}); if(!r.ok){ g('ed_go').disabled = false; return bad('Could not save the change.'); }
     const info = await postUpd(c.id, 'note', 'Levels changed: ' + ch.join(', ') + (why ? '. ' + why : '.')); ov.remove(); await load(); msg = 'Levels updated. ' + info; paint();
   };
