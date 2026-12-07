@@ -213,6 +213,42 @@ function toast(ev){
   track('feat', 'feed_toast');
 }
 setInterval(() => feedPoll(false), 45000); setTimeout(() => feedPoll(true), 4000);
+
+// @name suggestions: typing @ and a few letters in any box marked data-at="1" lists matching members; the pick fills in "@name ".
+// Admin sees every member with a handle; everyone else sees the names that have posted in the chat rooms.
+(function(){
+  let LIST = null, LT = 0, pop = null, cur = null, items = [], sel = 0;
+  const names = async () => {
+    if(LIST && Date.now() - LT < 600000) return LIST;
+    let out = [];
+    try{
+      if(PROF && PROF.is_admin){ const r = await api('/rest/v1/ttm_profiles?select=tg_handle&tg_handle=not.is.null&order=tg_handle.asc&limit=2000'); if(r.ok && Array.isArray(r.json)) out = r.json.map(x => String(x.tg_handle || '').replace(/^@/, '')); }
+      if(out.length < 5){ const r = await api('/rest/v1/ttm_room_msgs?select=name&order=id.desc&limit=400'); if(r.ok && Array.isArray(r.json)) out = out.concat(r.json.map(x => String(x.name || '').replace(/^@/, ''))); }
+    }catch(e){}
+    const seen = new Set(); LIST = out.filter(n => /^[A-Za-z0-9_]{2,32}$/.test(n) && !seen.has(n.toLowerCase()) && seen.add(n.toLowerCase())).sort((a, b) => a.toLowerCase().localeCompare(b.toLowerCase())); LT = Date.now(); return LIST;
+  };
+  const close = () => { if(pop){ pop.remove(); pop = null; } items = []; };
+  const pick = n => { if(!cur) return; const v = cur.value, c = cur.selectionStart == null ? v.length : cur.selectionStart, m = /(^|\s)@([A-Za-z0-9_]{0,32})$/.exec(v.slice(0, c)); if(!m) return close();
+    const start = c - m[2].length - 1, ins = '@' + n + ' '; cur.value = v.slice(0, start) + ins + v.slice(c); const pos = start + ins.length; try{ cur.setSelectionRange(pos, pos); }catch(e){} cur.focus(); close(); cur.dispatchEvent(new Event('input', {bubbles: true})); };
+  const show = async el => {
+    cur = el; const v = el.value, c = el.selectionStart == null ? v.length : el.selectionStart, m = /(^|\s)@([A-Za-z0-9_]{0,32})$/.exec(v.slice(0, c)); if(!m) return close();
+    const q = m[2].toLowerCase(), all = await names(); if(cur !== el) return;
+    items = all.filter(n => n.toLowerCase().startsWith(q)).concat(all.filter(n => !n.toLowerCase().startsWith(q) && n.toLowerCase().includes(q))).slice(0, 6); sel = 0;
+    if(!items.length) return close();
+    if(!pop){ pop = document.createElement('div'); pop.style.cssText = 'position:fixed;z-index:99999;background:#14171d;border:1px solid #2a3040;border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.5);padding:4px;min-width:160px;max-width:260px;font:14px system-ui,sans-serif;color:#eee'; document.body.appendChild(pop);
+      pop.addEventListener('mousedown', e => { const b = e.target.closest('[data-pn]'); if(b){ e.preventDefault(); pick(b.dataset.pn); } });
+      pop.addEventListener('touchstart', e => { const b = e.target.closest('[data-pn]'); if(b){ e.preventDefault(); pick(b.dataset.pn); } }, {passive: false}); }
+    pop.innerHTML = items.map((n, i) => '<div data-pn="' + n + '" style="padding:8px 10px;border-radius:7px;cursor:pointer;' + (i === sel ? 'background:rgba(232,176,56,.22)' : '') + '">@' + n + '</div>').join('');
+    const r = el.getBoundingClientRect(), h = pop.offsetHeight; pop.style.left = Math.max(6, Math.min(r.left, innerWidth - 270)) + 'px'; pop.style.top = (r.top - h - 6 > 6 ? r.top - h - 6 : r.bottom + 6) + 'px';
+  };
+  document.addEventListener('input', e => { const t = e.target; if(t && t.matches && t.matches('[data-at]')) show(t); });
+  document.addEventListener('keydown', e => { if(!pop || !items.length || !cur || e.target !== cur) return;
+    if(e.key === 'ArrowDown' || e.key === 'ArrowUp'){ e.preventDefault(); sel = (sel + (e.key === 'ArrowDown' ? 1 : items.length - 1)) % items.length; Array.from(pop.children).forEach((d, i) => { d.style.background = i === sel ? 'rgba(232,176,56,.22)' : ''; }); }
+    else if(e.key === 'Enter' || e.key === 'Tab'){ e.preventDefault(); e.stopPropagation(); pick(items[sel]); }
+    else if(e.key === 'Escape') close(); }, true);
+  document.addEventListener('click', e => { if(pop && !e.target.closest('[data-pn]') && e.target !== cur) close(); });
+  document.addEventListener('focusout', () => setTimeout(() => { if(document.activeElement !== cur) close(); }, 200));
+})();
 window.ttmApi = api; window.ttmCfg = () => CFG; window.ttmWho = () => ({user: !!USER, id: USER ? USER.id : null, handle: USER ? (PROF && PROF.tg_handle ? '@' + String(PROF.tg_handle).replace(/^@/, '') : String(USER.email || 'member').split('@')[0]) : '', ready: !USER || !!PROF, admin: !!(PROF && PROF.is_admin), team: !!(PROF && PROF.team), lens: lensOK(), lensReady: LENSLOADED || !USER, tester: isTester(), token: token});
 window.ttmPushState = pushState; window.ttmPushOn = pushOn; window.ttmLocalCur = localCur; window.ttmCharging = () => !!(on() && SET.charging); window.ttmCan = can; window.ttmUpsell = upsell; window.ttmIsAdmin = () => !!(PROF && PROF.is_admin);
 window.ttmMyTier = () => myTier(); window.ttmBuy = p => payOpen(p); window.ttmSignIn = () => openAuth(); window.ttmBillOn = () => !!BILL;
@@ -1501,7 +1537,7 @@ function rmBuild(){
       <div id="rmPollBox" style="display:none;padding:10px;border-top:1px solid var(--line)"></div>
       ${ROOMS.filter(r => rmCan(r[0]) && rmVis(r[0])).length > 1 ? `<div id="rmTo" style="display:flex;gap:12px;flex-wrap:wrap;align-items:center;padding:8px 12px;border-top:1px solid var(--line);font-size:13px"><b>Send to:</b>${ROOMS.filter(r => rmCan(r[0]) && rmVis(r[0])).map(r => `<label style="display:flex;gap:5px;align-items:center;cursor:pointer"><input type="checkbox" class="rmToBox" value="${r[0]}"> ${r[1]}</label>`).join('')}<button class="rr-btn ghost sm" id="rmToAll" type="button">All my rooms</button></div>` : ''}
       <div id="rmEmoBox" style="display:none;padding:8px 10px;border-top:1px solid var(--line);flex-wrap:wrap;gap:4px">${EMO.map(k => `<button class="rm-rx" data-emo="${k}" style="font-size:18px">${k}</button>`).join('')}</div>
-      <div id="rmInRow" style="display:flex;flex-wrap:wrap;gap:8px;padding:10px;border-top:1px solid var(--line);align-items:flex-end"><button class="rr-btn ghost sm" id="rmEmoBtn" title="Emoji">😊</button><button class="rr-btn ghost sm" id="rmGifBtn" title="GIF">GIF</button>${PROF && PROF.is_admin ? '<button class="rr-btn ghost sm" id="rmPollBtn" title="Create a poll">Poll</button>' : ''}<button class="rr-btn ghost sm" id="rmMicBtn" title="Record a voice note">🎤 Voice</button><button class="rr-btn ghost sm" id="rmImgBtn" title="Add a screenshot">Image</button><input type="file" id="rmFile" accept="image/*" style="display:none"><textarea id="rmIn" rows="2" spellcheck="true" autocorrect="on" autocapitalize="sentences" autocomplete="on" maxlength="1000" placeholder="Write a message. Paste a TradingView snapshot link or an image." style="flex:1;resize:none;background:rgba(255,255,255,.05);border:1px solid var(--line);color:var(--text);border-radius:10px;padding:9px 10px;font:inherit;font-size:14px;max-height:120px"></textarea><button class="rr-btn sm" id="rmSend">Send</button></div></div>
+      <div id="rmInRow" style="display:flex;flex-wrap:wrap;gap:8px;padding:10px;border-top:1px solid var(--line);align-items:flex-end"><button class="rr-btn ghost sm" id="rmEmoBtn" title="Emoji">😊</button><button class="rr-btn ghost sm" id="rmGifBtn" title="GIF">GIF</button>${PROF && PROF.is_admin ? '<button class="rr-btn ghost sm" id="rmPollBtn" title="Create a poll">Poll</button>' : ''}<button class="rr-btn ghost sm" id="rmMicBtn" title="Record a voice note">🎤 Voice</button><button class="rr-btn ghost sm" id="rmImgBtn" title="Add a screenshot">Image</button><input type="file" id="rmFile" accept="image/*" style="display:none"><textarea id="rmIn" data-at="1" rows="2" spellcheck="true" autocorrect="on" autocapitalize="sentences" autocomplete="on" maxlength="1000" placeholder="Write a message. Paste a TradingView snapshot link or an image." style="flex:1;resize:none;background:rgba(255,255,255,.05);border:1px solid var(--line);color:var(--text);border-radius:10px;padding:9px 10px;font:inherit;font-size:14px;max-height:120px"></textarea><button class="rr-btn sm" id="rmSend">Send</button></div></div>
     <p class="calendar-note" id="rmNote" style="margin:8px 0 0">Be respectful. TTM can remove messages and mute members, and can see who has read its messages (switch off \u201cShow me as online\u201d in your settings to stay private). You can edit your own messages. Nothing here is financial advice.</p>`;
   $('rmIn').addEventListener('keydown', ev => { if(ev.key === 'Enter' && !ev.shiftKey){ ev.preventDefault(); rmSend(); } });
   $('rmIn').addEventListener('paste', ev => { const it = Array.from((ev.clipboardData || {}).items || []).find(x => x.type && x.type.indexOf('image/') === 0); if(it){ ev.preventDefault(); rmPick1(it.getAsFile()); } });
