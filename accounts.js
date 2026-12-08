@@ -1523,9 +1523,12 @@ async function pollDoneCheck(){
 }
 document.addEventListener('change', async ev => { const t = ev.target; if(!t || !t.dataset || !t.dataset.pend || !t.value) return; const id = +t.dataset.pend, v = t.value, n = $('rmNote');
   if(v === 'now' && !confirm('Close this poll now? Nobody will be able to vote any more.')){ t.value = ''; return; }
-  const ends = v === 'now' ? 0 : v === 'none' ? null : Date.now() + (+v) * 864e5, r = await api('/rest/v1/rpc/ttm_poll_set_end', {method: 'POST', body: JSON.stringify({p_id: id, p_ends: ends})});
+  const ends = v === 'now' ? 0 : v === 'none' ? null : Date.now() + (+v) * 864e5; let ids = [id];
+  { const me = (RM.rows || []).find(x => x.id === id), q0 = me && me.poll && me.poll.q; if(q0){ const o = await api('/rest/v1/ttm_room_msgs?select=id,room,poll&poll=not.is.null&order=ts.desc&limit=120' + (USER ? '&user_id=eq.' + USER.id : '')); const same = o.ok && Array.isArray(o.json) ? o.json.filter(x => x.id !== id && x.poll && x.poll.q === q0) : [];
+    if(same.length && confirm('The same poll ("' + String(q0).slice(0, 60) + '") is also in ' + same.map(x => (ROOMS.find(z => z[0] === x.room) || [0, x.room])[1]).join(', ') + '. Apply this change to those as well?')) ids = ids.concat(same.map(x => x.id)); } }
+  let r = {ok: true}; for(const pid of ids){ r = await api('/rest/v1/rpc/ttm_poll_set_end', {method: 'POST', body: JSON.stringify({p_id: pid, p_ends: ends})}); if(!r.ok) break; }
   if(!r.ok){ if(n) n.textContent = 'Could not change the poll. Run supabase/polls_end.sql in Supabase (the newest version).'; t.value = ''; return; }
-  if(n) n.textContent = v === 'now' ? 'Poll closed. You will get the results as an alert.' : v === 'none' ? 'Poll set to stay open with no end.' : 'Poll timeline set: it closes in ' + pollLeft(ends) + '.'; RM.sig = ''; rmLoad(true); if(v === 'now') setTimeout(pollDoneCheck, 1500); });
+  if(n) n.textContent = v === 'now' ? (ids.length > 1 ? ids.length + ' polls closed' : 'Poll closed') + '. You will get the results as an alert' + (ids.length > 1 ? 's' : '') + '.' : v === 'none' ? 'Poll set to stay open with no end.' : 'Poll timeline set: it closes in ' + pollLeft(ends) + '.'; RM.sig = ''; rmLoad(true); if(v === 'now') setTimeout(pollDoneCheck, 1500); });
 setTimeout(pollDoneCheck, 7000); setInterval(pollDoneCheck, 300000);
 function pollForm(){
   const box = $('rmPollBox'); if(!box) return; if(box.dataset.open === '1'){ box.style.display = 'none'; box.dataset.open = ''; return; }
@@ -1535,9 +1538,10 @@ function pollForm(){
 async function pollCreate(){
   const n = $('rmNote'), q = ($('rmPq').value || '').trim(), opts = [...document.querySelectorAll('#rmPopts input')].map(x => x.value.trim()).filter(Boolean);
   if(!q || opts.length < 2){ n.textContent = 'Enter a question and at least two options.'; return; }
-  const r = await api('/rest/v1/ttm_room_msgs', {method: 'POST', headers: {Prefer: 'return=minimal'}, body: JSON.stringify({room: RM.room, body: '📊 ' + q, poll: Object.assign({q, opts: opts.slice(0, 10), multi: !!$('rmPMulti').checked}, +($('rmPDur') || {}).value > 0 ? {ends: Date.now() + (+$('rmPDur').value) * 864e5, days: +$('rmPDur').value} : {})})});
+  let rooms = [RM.room]; { const ck = Array.from(document.querySelectorAll('.rmToBox:checked')).map(c => c.value).filter(rmCan); if(ck.length) rooms = ck; }
+  const r = await api('/rest/v1/ttm_room_msgs', {method: 'POST', headers: {Prefer: 'return=minimal'}, body: JSON.stringify(rooms.map(rm => ({room: rm, body: '📊 ' + q, poll: Object.assign({q, opts: opts.slice(0, 10), multi: !!$('rmPMulti').checked}, +($('rmPDur') || {}).value > 0 ? {ends: Date.now() + (+$('rmPDur').value) * 864e5, days: +$('rmPDur').value} : {})})))});
   if(!r.ok){ n.textContent = 'Could not post the poll. Run the polls step (supabase/polls.sql) in Supabase.'; return; }
-  const b = $('rmPollBox'); b.style.display = 'none'; b.dataset.open = ''; n.textContent = 'Poll posted.' + (+($('rmPDur') || {}).value > 0 ? ' It closes in ' + pollLeft(Date.now() + (+$('rmPDur').value) * 864e5) + ' and you get the results as an alert.' : ''); await rmLoad(true); const l = $('rmList'); if(l) l.scrollTop = l.scrollHeight;
+  const b = $('rmPollBox'); b.style.display = 'none'; b.dataset.open = ''; n.textContent = (rooms.length > 1 ? 'Poll posted to ' + rooms.length + ' rooms (' + rooms.map(x => (ROOMS.find(z => z[0] === x) || [0, x])[1]).join(', ') + ').' : 'Poll posted.') + (+($('rmPDur') || {}).value > 0 ? ' It closes in ' + pollLeft(Date.now() + (+$('rmPDur').value) * 864e5) + ' and you get the results as an alert.' : ''); await rmLoad(true); const l = $('rmList'); if(l) l.scrollTop = l.scrollHeight;
 }
 function rxHtml(m){
   const l = RM.rx[m.id] || [], by = {}; l.forEach(x => { (by[x.emoji] = by[x.emoji] || []).push(x.user_id); });
