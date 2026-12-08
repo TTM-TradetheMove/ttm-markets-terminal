@@ -160,7 +160,7 @@ Deno.serve(async (req) => {
   const ids = [...new Set((await get(`ttm_lev_copies?select=user_id&call_id=eq.${call.id}`)).map((x: any) => String(x.user_id)))];
   PURL = call.product === "coinm" ? "?p=coinm" : "";
   const sym = (call.product === "coinm" ? "Coin-M " : "") + String(call.sym) + " " + String(call.side);
-  const tx0 = String(u.text || ""), ttl = /^Call cancelled/.test(tx0) ? `🚫 ${sym}: call cancelled` : /^Levels changed/.test(tx0) ? `✏️ ${sym}: levels changed` : /^Stop moved to entry/.test(tx0) ? `🛡 ${sym}: move your stop to entry` : /^Stop moved/.test(tx0) ? `🛡 ${sym}: stop moved` : (TITLE[u.kind] || TITLE.note)(sym);
+  const tx0 = String(u.text || ""), ttl = /^Call cancelled/.test(tx0) ? `🚫 ${sym}: call cancelled` : /^Levels changed/.test(tx0) ? `✏️ ${sym}: levels changed` : /^Extra margin added/.test(tx0) ? `⚖️ ${sym}: extra margin added` : /^Stop moved to entry/.test(tx0) ? `🛡 ${sym}: move your stop to entry` : /^Stop moved/.test(tx0) ? `🛡 ${sym}: stop moved` : (TITLE[u.kind] || TITLE.note)(sym);
   // @tags: a tagged member (with access to Lev Calls) gets their own alert instead of the general one
   const handles = [...new Set([...tx0.matchAll(/(?:^|[\s(])@([A-Za-z0-9_]{2,32})/g)].map((x) => x[1].toLowerCase()))].slice(0, 8);
   let tagIds: string[] = []; const tagRes: {h: string; s: string}[] = [];
@@ -177,7 +177,7 @@ Deno.serve(async (req) => {
     }
   }
   const allIds = ids.filter((x) => !tagIds.includes(x));
-  const sent = await pushTo(allIds, ttl, String((u.text || "").replace(/\s*\[add:[0-9.]+:[0-9.]+\]\s*$/, "").replace(/\s*\[exit:[0-9.e-]+:[0-9.]+\]\s*$/, "") || (u.kind === "tp1" ? "Take your first profit and move your stop loss to your entry price." : "Open Lev Calls for the details.")).slice(0, 180));
+  const sent = await pushTo(allIds, ttl, String((u.text || "").replace(/\s*\[add:[0-9.]+:[0-9.]+\]\s*$/, "").replace(/\s*\[exit:[0-9.e-]+:[0-9.]+\]\s*$/, "").replace(/\s*\[xm:[0-9.]+\]\s*$/, "") || (u.kind === "tp1" ? "Take your first profit and move your stop loss to your entry price." : "Open Lev Calls for the details.")).slice(0, 180));
   await rest(`ttm_lev_updates?id=eq.${u.id}`, {method: "PATCH", body: JSON.stringify({notified: true})});
   return out({ok: true, copiers: ids.length, sent, tags: tagRes, dbg});
 });

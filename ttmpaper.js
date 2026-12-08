@@ -25,7 +25,8 @@ const pendT = () => ST.trades.filter(t => t.status === 'pending'), openT = () =>
 const dirOf = t => t.side === 'long' ? 1 : -1;
 const upnl = (t, px) => { const p = px[t.sym]; return p > 0 ? (p - t.entry) * t.qty * dirOf(t) : 0; };
 function stats(acc){ const op = openT(), px = ST.px, used = op.concat(pendT()).reduce((s, t) => s + t.margin, 0), un = op.reduce((s, t) => s + upnl(t, px), 0); return {used, un, free: acc.balance - used, equity: acc.balance + un}; }
-const liqPx = t => t.lev > 1 ? (t.side === 'long' ? t.entry * (1 - 0.9 / t.lev) : t.entry * (1 + 0.9 / t.lev)) : null;
+// Liquidation price. Extra margin (t.xm, already inside t.margin) adds dollar-for-dollar to the buffer, as on an exchange: distance = (0.9 + extra / base margin) / leverage.
+const liqPx = t => { if(!(t.lev > 1)) return null; const xr = +t.xm > 0 && t.margin > t.xm ? t.xm / (t.margin - t.xm) : 0, d = (0.9 + xr) / t.lev; return t.side === 'long' ? t.entry * (1 - d) : t.entry * (1 + d); };
 
 async function closeTrade(acc, t, exit, reason){ const fee = acc.fee_pct / 100 * (t.entry * t.qty + exit * t.qty), pnl = Math.max(-t.margin, (exit - t.entry) * t.qty * dirOf(t) - fee), now = new Date().toISOString();
   const r1 = await api('/rest/v1/ttm_paper_trades?id=eq.' + t.id, {method: 'PATCH', body: JSON.stringify({status: 'closed', closed_at: now, exit, pnl, reason})}); if(!r1.ok) return false;

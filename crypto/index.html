@@ -5175,7 +5175,7 @@ function saveAll(l){ return lsSet(SKEY, l.slice(0, 500)); }
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 function acct(id){
   id = id || S.acc || 'lev'; const start = num(BALS[id]) || 0; let real = 0, locked = 0, open = 0, closed = 0;
-  loadSaved().forEach(x => { if(accOf(x) !== id) return; if(x.status === 'closed' && x.res){ real += x.res.pnl; if(!isPartRow(x)) closed++; } else if(x.status === 'open' && x.snap){ locked += x.snap.margin; open++; } });
+  loadSaved().forEach(x => { if(accOf(x) !== id) return; if(x.status === 'closed' && x.res){ real += x.res.pnl; if(!isPartRow(x)) closed++; } else if(x.status === 'open' && x.snap){ locked += x.snap.margin + (+x.snap.xm || 0); open++; } });
   const equity = start + real; return {id, start, real, locked, open, closed, equity, avail: Math.max(0, equity - locked)};
 }
 function acctAll(){ const t = {start: 0, real: 0, locked: 0, open: 0, closed: 0, equity: 0, avail: 0}; ACCS.forEach(a => { const x = acct(a[0]); Object.keys(t).forEach(k => t[k] += x[k]); }); return t; }
@@ -6694,7 +6694,7 @@ fill(); paint();
 <script src="../ttmind.js?v=58"></script><script src="../ttmmoon.js?v=5"></script>
 <script src="../ttmlab.js?v=3"></script>
 <script src="../ttmsetups.js?v=1"></script>
-<script src="../ttmpaper.js?v=1600"></script>
+<script src="../ttmpaper.js?v=1610"></script>
 <script src="../accounts.js?v=1796690000"></script>
 <script>
 (function(){
