@@ -81,6 +81,23 @@ async function pushTo(userIds: string[], title: string, body: string, openUrl?: 
   } catch (e) { dbg.errors.push(String(e).slice(0, 80)); return 0; }
 }
 
+// Polls that have run out: the person who posted each one gets an alert with the final results (once; remembered in ttm_poll_done, see supabase/polls_end.sql).
+async function pollsDone(): Promise<number> {
+  const since = new Date(Date.now() - 45 * 864e5).toISOString();
+  const msgs = (await get(`ttm_room_msgs?select=id,room,user_id,body,poll&poll=not.is.null&ts=gt.${since}&order=ts.desc&limit=200`)).filter((m: any) => m.poll && Number(m.poll.ends) > 0 && Number(m.poll.ends) <= Date.now());
+  if (!msgs.length) return 0;
+  const done = new Set((await get(`ttm_poll_done?select=msg_id&msg_id=in.(${msgs.map((m: any) => m.id).join(",")})`)).map((x: any) => x.msg_id));
+  let n = 0;
+  for (const m of msgs.filter((x: any) => !done.has(x.id))) {
+    const votes = await get(`ttm_room_votes?select=user_id,opt&msg_id=eq.${m.id}`), opts: string[] = Array.isArray(m.poll.opts) ? m.poll.opts : [];
+    const cnt = opts.map((_: any, i: number) => votes.filter((v: any) => v.opt === i).length), mx = Math.max(0, ...cnt), voters = new Set(votes.map((v: any) => v.user_id)).size;
+    const lead = mx > 0 ? opts.filter((_: any, i: number) => cnt[i] === mx).join(" / ") : "", all = opts.map((o: string, i: number) => `${o} ${votes.length ? Math.round(cnt[i] / votes.length * 100) : 0}%`).join(" · ");
+    const r = await rest("ttm_poll_done", {method: "POST", headers: {Prefer: "resolution=ignore-duplicates,return=minimal"}, body: JSON.stringify({msg_id: m.id})}); if (!r.ok) continue;
+    n += await pushTo([String(m.user_id)], `📊 Poll closed: ${String(m.poll.q || m.body || "").slice(0, 60)}`, (lead ? `Top: ${lead}. ` : "No votes. ") + `${voters} voter${voters === 1 ? "" : "s"}. ${all}`.slice(0, 170), "./index.html");
+  }
+  return n;
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", {headers: CORS});
   dbg.to = 0; dbg.subs = 0; dbg.sent = 0; dbg.vapid = true; dbg.errors = [];   // fresh counts for every run
@@ -101,6 +118,7 @@ Deno.serve(async (req) => {
     await rest(`ttm_hold_updates?hold_id=eq.${hh.id}&kind=eq.call`, {method: "PATCH", body: JSON.stringify({notified: true})});
     return out({ok: true, sent, dbg});
   }
+  let pollsSent = 0; try { pollsSent = await pollsDone(); } catch (e) { dbg.errors.push("polls " + String(e).slice(0, 60)); }
   const holds = await get("ttm_holds?select=*&published=eq.true");
   const log: string[] = []; let sent = 0, checked = 0;
   for (const h of holds) {
@@ -168,5 +186,5 @@ Deno.serve(async (req) => {
       await rest(`ttm_hold_updates?id=eq.${u.id}`, {method: "PATCH", body: JSON.stringify({notified: true})});
     } catch (_e) { /* try again next run */ }
   }
-  return out({ok: true, checked, sent, log, dbg});
+  return out({ok: true, polls: pollsSent, checked, sent, log, dbg});
 });

@@ -1476,11 +1476,12 @@ function rmFmt(m){
   if(rmImgOk(m.img)) h += `<a href="${e(m.img)}" target="_blank" rel="noopener noreferrer"><img class="rm-img" loading="lazy" src="${e(m.img)}" alt="Screenshot"></a>`;
   return h;
 }
+const pollLeft = ms => { const d = Math.max(0, ms - Date.now()), dd = Math.floor(d / 864e5), hh = Math.floor(d % 864e5 / 36e5), mm = Math.floor(d % 36e5 / 6e4); return dd ? dd + 'd ' + hh + 'h' : hh ? hh + 'h ' + mm + 'm' : Math.max(1, mm) + 'm'; };
 function pollHtml(m){
-  const p = m.poll || {}, opts = Array.isArray(p.opts) ? p.opts : [], vs = RM.votes[m.id] || [], voters = new Set(vs.map(v => v.user_id)).size, total = vs.length || 0;
+  const p = m.poll || {}, shut = +p.ends > 0 && Date.now() >= +p.ends, opts = Array.isArray(p.opts) ? p.opts : [], vs = RM.votes[m.id] || [], voters = new Set(vs.map(v => v.user_id)).size, total = vs.length || 0;
   const mine = new Set(vs.filter(v => USER && v.user_id === USER.id).map(v => v.opt));
-  return `<div class="rm-poll"><div class="rm-pq">📊 ${e(p.q || m.body || 'Poll')}</div><div class="rm-pm">${p.multi ? 'Pick one or more' : 'Pick one'} · ${voters} vote${voters === 1 ? '' : 'rs'}</div>` + opts.map((o, i) => { const c = vs.filter(v => v.opt === i).length, pc = total ? Math.round(c / total * 100) : 0;
-    return `<button class="rm-po${mine.has(i) ? ' me' : ''}" data-vote="${m.id}|${i}"><span class="rm-pb" style="width:${pc}%"></span><span class="rm-pt">${e(String(o))}</span><span class="rm-pn">${c ? pc + '% · ' + c : ''}</span></button>`; }).join('') + (PROF && PROF.is_admin ? `<button class="rr-btn ghost sm" data-pwho="${m.id}" style="margin-top:6px">${RM.pwho && RM.pwho[m.id] ? 'Hide who voted' : 'Who voted (admin)'}</button>${RM.pwho && RM.pwho[m.id] ? RM.pwho[m.id] : ''}` : '') + `</div>`;
+  return `<div class="rm-poll"><div class="rm-pq">📊 ${e(p.q || m.body || 'Poll')}</div><div class="rm-pm">${shut ? '🔒 Closed · final results' : (p.multi ? 'Pick one or more' : 'Pick one')} · ${voters} vote${voters === 1 ? '' : 'rs'}${+p.ends > 0 && !shut ? ' · ends in ' + pollLeft(+p.ends) : ''}</div>` + opts.map((o, i) => { const c = vs.filter(v => v.opt === i).length, pc = total ? Math.round(c / total * 100) : 0, top = shut && c > 0 && opts.every((_, j) => vs.filter(v => v.opt === j).length <= c);
+    return `<button class="rm-po${mine.has(i) ? ' me' : ''}"${shut ? ' disabled style="cursor:default;opacity:1"' : ` data-vote="${m.id}|${i}"`}><span class="rm-pb" style="width:${pc}%"></span><span class="rm-pt">${top ? '🏆 ' : ''}${e(String(o))}</span><span class="rm-pn">${c ? pc + '% · ' + c : ''}</span></button>`; }).join('') + (PROF && PROF.is_admin ? `<button class="rr-btn ghost sm" data-pwho="${m.id}" style="margin-top:6px">${RM.pwho && RM.pwho[m.id] ? 'Hide who voted' : 'Who voted (admin)'}</button>${RM.pwho && RM.pwho[m.id] ? RM.pwho[m.id] : ''}` : '') + `</div>`;
 }
 async function pollWho(mid){
   RM.pwho = RM.pwho || {}; if(RM.pwho[mid]){ delete RM.pwho[mid]; return; }
@@ -1500,17 +1501,38 @@ async function gifSearch(q){
   try{ const r = await fetch('https://api.giphy.com/v1/gifs/' + (q ? 'search' : 'trending') + '?api_key=' + encodeURIComponent(CFG.giphy_key) + '&limit=18&rating=pg' + (q ? '&q=' + encodeURIComponent(q) : '')); const j = await r.json();
     res.innerHTML = (j.data || []).map(g => `<img src="${e(g.images.fixed_height_small.url)}" data-gif="${e(g.id)}" alt="" style="width:100%;height:90px;object-fit:cover;border-radius:6px;cursor:pointer">`).join('') || '<p class="calendar-note">No GIFs found.</p>'; }catch(err){ res.innerHTML = '<p class="calendar-note">GIF search is not available right now.</p>'; }
 }
+// Admin: polls you posted that have closed show their results once when you open the terminal (the alert to your phone comes from the holds-watch function).
+let PDC = false;
+async function pollDoneCheck(){
+  if(PDC || !USER || !PROF || !PROF.is_admin) return; PDC = true;
+  try{
+    const r = await api('/rest/v1/ttm_room_msgs?select=id,room,body,poll,ts&poll=not.is.null&user_id=eq.' + USER.id + '&order=ts.desc&limit=40'); if(!r.ok || !Array.isArray(r.json)) return;
+    let seen = []; try{ seen = JSON.parse(localStorage.getItem('ttm_pollseen_v1') || '[]'); }catch(x){}
+    const cl = r.json.filter(m => m.poll && +m.poll.ends > 0 && +m.poll.ends <= Date.now() && seen.indexOf(m.id) < 0); if(!cl.length) return;
+    const d = await api('/rest/v1/ttm_poll_done?select=msg_id&seen=eq.true&msg_id=in.(' + cl.map(m => m.id).join(',') + ')'); const done = new Set(d.ok && Array.isArray(d.json) ? d.json.map(x => x.msg_id) : []);
+    const fresh = cl.filter(m => !done.has(m.id)).slice(0, 6); if(!fresh.length) return;
+    const v = await api('/rest/v1/ttm_room_votes?select=msg_id,user_id,opt&msg_id=in.(' + fresh.map(m => m.id).join(',') + ')'), V = {}; if(v.ok && Array.isArray(v.json)) v.json.forEach(x => { (V[x.msg_id] = V[x.msg_id] || []).push(x); });
+    const card = m => { const o = Array.isArray(m.poll.opts) ? m.poll.opts : [], vs = V[m.id] || [], n = new Set(vs.map(x => x.user_id)).size, cnt = o.map((_, i) => vs.filter(x => x.opt === i).length), mx = Math.max.apply(null, cnt.concat([0]));
+      return '<div style="border:1px solid var(--line,#333);border-radius:10px;padding:10px 12px;margin-bottom:10px"><div style="font-weight:700;margin-bottom:2px">📊 ' + e(m.poll.q || m.body || 'Poll') + '</div><div style="font-size:12px;color:var(--mute);margin-bottom:8px">' + e(String(m.room || '')) + ' · closed ' + new Date(+m.poll.ends).toLocaleDateString() + ' · ' + n + ' voter' + (n === 1 ? '' : 's') + '</div>'
+        + o.map((t, i) => { const pc = vs.length ? Math.round(cnt[i] / vs.length * 100) : 0; return '<div style="position:relative;border-radius:6px;overflow:hidden;margin-bottom:4px;background:rgba(255,255,255,.05);padding:5px 8px;font-size:13px"><span style="position:absolute;left:0;top:0;bottom:0;width:' + pc + '%;background:rgba(232,176,56,' + (cnt[i] === mx && mx > 0 ? '.35' : '.15') + ')"></span><span style="position:relative">' + (cnt[i] === mx && mx > 0 ? '🏆 ' : '') + e(String(t)) + '</span><span style="position:relative;float:right">' + (cnt[i] ? pc + '% · ' + cnt[i] : '0') + '</span></div>'; }).join('') + '</div>'; };
+    const ov = document.createElement('div'); ov.style.cssText = 'position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.65);display:flex;align-items:center;justify-content:center;padding:14px';
+    ov.innerHTML = '<div style="background:var(--card,#16171b);color:var(--text,#eee);border:1px solid var(--line,#333);border-radius:14px;max-width:480px;width:100%;max-height:85vh;overflow:auto;padding:16px"><h3 style="margin:0 0 10px">Your poll' + (fresh.length > 1 ? 's have' : ' has') + ' closed</h3>' + fresh.map(card).join('') + '<button class="rr-btn sm" id="pdOk" style="width:100%">Got it</button></div>';
+    document.body.appendChild(ov);
+    $('pdOk').onclick = async () => { ov.remove(); try{ seen = seen.concat(fresh.map(m => m.id)).slice(-200); localStorage.setItem('ttm_pollseen_v1', JSON.stringify(seen)); }catch(x){} api('/rest/v1/ttm_poll_done?on_conflict=msg_id', {method: 'POST', headers: {Prefer: 'resolution=merge-duplicates,return=minimal'}, body: JSON.stringify(fresh.map(m => ({msg_id: m.id, seen: true})))}).catch(() => {}); };
+  }catch(x){} finally{ PDC = false; }
+}
+setTimeout(pollDoneCheck, 7000); setInterval(pollDoneCheck, 300000);
 function pollForm(){
   const box = $('rmPollBox'); if(!box) return; if(box.dataset.open === '1'){ box.style.display = 'none'; box.dataset.open = ''; return; }
   box.dataset.open = '1'; box.style.display = 'block'; const inp = (id, ph) => `<input id="${id}" placeholder="${ph}" maxlength="100" autocomplete="off" style="width:100%;box-sizing:border-box;margin-bottom:6px">`;
-  box.innerHTML = `${inp('rmPq', 'Poll question')}<div id="rmPopts">${inp('rmPo0', 'Option 1')}${inp('rmPo1', 'Option 2')}</div><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><button class="rr-btn ghost sm" id="rmPoAdd">+ Add option</button><label style="font-size:13px;display:flex;gap:6px;align-items:center;cursor:pointer"><input type="checkbox" id="rmPMulti" style="width:auto"> Allow several answers</label><button class="rr-btn sm" id="rmPoGo" style="margin-left:auto">Post poll</button></div>`;
+  box.innerHTML = `${inp('rmPq', 'Poll question')}<div id="rmPopts">${inp('rmPo0', 'Option 1')}${inp('rmPo1', 'Option 2')}</div><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><button class="rr-btn ghost sm" id="rmPoAdd">+ Add option</button><label style="font-size:13px;display:flex;gap:6px;align-items:center;cursor:pointer"><input type="checkbox" id="rmPMulti" style="width:auto"> Allow several answers</label><label style="font-size:13px;display:flex;gap:6px;align-items:center">Runs for <select id="rmPDur" style="width:auto"><option value="1">1 day</option><option value="3" selected>3 days</option><option value="5">5 days</option><option value="7">1 week</option><option value="14">2 weeks</option><option value="0">No end</option></select></label><button class="rr-btn sm" id="rmPoGo" style="margin-left:auto">Post poll</button></div>`;
 }
 async function pollCreate(){
   const n = $('rmNote'), q = ($('rmPq').value || '').trim(), opts = [...document.querySelectorAll('#rmPopts input')].map(x => x.value.trim()).filter(Boolean);
   if(!q || opts.length < 2){ n.textContent = 'Enter a question and at least two options.'; return; }
-  const r = await api('/rest/v1/ttm_room_msgs', {method: 'POST', headers: {Prefer: 'return=minimal'}, body: JSON.stringify({room: RM.room, body: '📊 ' + q, poll: {q, opts: opts.slice(0, 10), multi: !!$('rmPMulti').checked}})});
+  const r = await api('/rest/v1/ttm_room_msgs', {method: 'POST', headers: {Prefer: 'return=minimal'}, body: JSON.stringify({room: RM.room, body: '📊 ' + q, poll: Object.assign({q, opts: opts.slice(0, 10), multi: !!$('rmPMulti').checked}, +($('rmPDur') || {}).value > 0 ? {ends: Date.now() + (+$('rmPDur').value) * 864e5, days: +$('rmPDur').value} : {})})});
   if(!r.ok){ n.textContent = 'Could not post the poll. Run the polls step (supabase/polls.sql) in Supabase.'; return; }
-  const b = $('rmPollBox'); b.style.display = 'none'; b.dataset.open = ''; n.textContent = 'Poll posted.'; await rmLoad(true); const l = $('rmList'); if(l) l.scrollTop = l.scrollHeight;
+  const b = $('rmPollBox'); b.style.display = 'none'; b.dataset.open = ''; n.textContent = 'Poll posted.' + (+($('rmPDur') || {}).value > 0 ? ' It closes in ' + pollLeft(Date.now() + (+$('rmPDur').value) * 864e5) + ' and you get the results as an alert.' : ''); await rmLoad(true); const l = $('rmList'); if(l) l.scrollTop = l.scrollHeight;
 }
 function rxHtml(m){
   const l = RM.rx[m.id] || [], by = {}; l.forEach(x => { (by[x.emoji] = by[x.emoji] || []).push(x.user_id); });
