@@ -26,3 +26,19 @@ drop policy if exists p_pd_all on public.ttm_poll_done;
 create policy p_pd_all on public.ttm_poll_done for all to authenticated using (public.ttm_is_admin()) with check (public.ttm_is_admin());
 revoke all on public.ttm_poll_done from anon, authenticated;
 grant select, insert, update on public.ttm_poll_done to authenticated;
+
+-- TTM can change a poll's timeline after posting it: close it now, give it a new end time (also re-opens a closed poll), or remove the end.
+-- p_ends = the new end time in ms; 0 or less = close now; null = no end.
+create or replace function public.ttm_poll_set_end(p_id bigint, p_ends bigint) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if not public.ttm_is_admin() then raise exception 'Only TTM can change a poll'; end if;
+  update public.ttm_room_msgs set poll = case
+      when p_ends is null then poll - 'ends' - 'days'
+      else (poll - 'days') || jsonb_build_object('ends', case when p_ends <= 0 then floor(extract(epoch from now()) * 1000)::bigint else p_ends end)
+    end
+  where id = p_id and poll is not null;
+  delete from public.ttm_poll_done where msg_id = p_id;   -- so the results alert goes out again for the new end time
+end $$;
+revoke all on function public.ttm_poll_set_end(bigint, bigint) from public, anon;
+grant execute on function public.ttm_poll_set_end(bigint, bigint) to authenticated;
