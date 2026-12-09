@@ -73,6 +73,19 @@ const maxDistOf = c => Math.max.apply(null, (c.entries || []).map(e => Math.abs(
 const lensTo = c => { const E = (c.entries || []).filter(e => +e.p > 0), T = (c.tps || []).filter(t => +t.p > 0), W = E.reduce((a, e) => a + (+e.pct || 1), 0) || 1, av = E.length > 1 ? E.reduce((a, e) => a + e.p * (+e.pct || 1), 0) / W : 0, lv = [];
   E.slice(0, 3).forEach((e, i) => lv.push('e' + (i + 1) + ':' + e.p)); if(av) lv.push('av:' + av); lv.push('sl:' + c.sl); T.slice(0, 3).forEach((t, i) => lv.push('q' + (i + 1) + ':' + t.p));
   return '../charts/index.html?ex=' + (BGO.has(c.feed_sym) ? 'bitget_perp' : 'bybit_perp') + '&sym=' + encodeURIComponent(String(c.feed_sym || c.sym).replace(/USDT$/, '')) + '&tf=1h&lv=' + lv.join(',') + '&back=' + encodeURIComponent('levcalls/index.html' + location.search); };
+// Your own dollars on this call, read from your own trade tracker on this device. Nobody else sees them: other members see their own dollars once they copy the call.
+function myMoney(c){
+  try{ const lg = c.side === 'long', AS = String(c.feed_sym).replace(/USDT$/, '').replace(/^1000+/, '') || c.sym, last = LIVE[c.feed_sym], L = lsGet(SK, []) || [];
+    const xs = L.filter(x => x && x.status === 'open' && x.snap && !x.parent && (x.snap.acc || 'lev') === PROD && (x.lcId === c.id || (x.lcId == null && x.snap.asset === AS && !!x.snap.long === lg))); if(!xs.length) return '';
+    let mg = 0, nt = 0, pnl = 0, wait = 0, E = 0, un = 0; xs.forEach(x => { const sn = x.snap, m = (+sn.margin || 0) + (+sn.xm || 0); mg += m; nt += +sn.notional || m * (+sn.lev || 1); if(x.fill === 'pending'){ wait += m; return; } if(last > 0 && sn.E > 0) pnl += (+sn.margin || 0) * (+sn.lev || 1) * (lg ? 1 : -1) * (last / sn.E - 1); E += sn.E * (+sn.margin || 0); un += +sn.margin || 0; });
+    const sn = xs[0].snap, avg = un > 0 ? E / un : 0, roi = mg - wait > 0 ? pnl / (mg - wait) * 100 : 0;
+    return '<div class="rw" style="flex-direction:column;align-items:stretch;gap:4px;border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin:8px 0"><div style="display:flex;justify-content:space-between;gap:8px"><b>💵 Your trade</b><span class="note" style="margin:0">only you see these dollars</span></div>'
+      + '<div class="rw"><span>Margin in</span><span><b>' + usd(mg) + '</b>' + (wait > 0 ? ' <small>(' + usd(wait) + ' waiting to fill)</small>' : '') + '</span></div>'
+      + '<div class="rw"><span>Position size</span><span><b>' + usd(nt) + '</b> at ' + (+sn.lev || 1) + '×</span></div>'
+      + (avg > 0 ? '<div class="rw"><span>Your average entry</span><span><b>' + px(avg) + '</b></span></div>' : '')
+      + (un > 0 && last > 0 ? '<div class="rw"><span>Profit / loss now' + (CM ? ' (about)' : '') + '</span><span><b class="' + (pnl >= 0 ? 'up' : 'dn') + '">' + (pnl >= 0 ? '+' : '-') + usd(Math.abs(pnl)) + '</b> (' + (roi >= 0 ? '+' : '') + roi.toFixed(1) + '% on margin)</span></div>' : '')
+      + '</div>'; }catch(e){ return ''; }
+}
 function card(c){ const lg = c.side === 'long', last = LIVE[c.feed_sym], cp = +c.called_px, mv = last && cp ? (last / cp - 1) * 100 * (lg ? 1 : -1) : null, open = c.status === 'open', mine = MINE[c.id] || 0;
   const rw = (a, b) => '<div class="rw"><span>' + a + '</span><span>' + b + '</span></div>';
   return '<div class="cd' + (open ? '' : ' closed') + '"><div class="hd"><b><a class="tkl" title="Open the chart in LENS" href="' + esc(lensTo(c)) + '">' + esc(c.sym) + '</a></b><span class="pill ' + c.side + '">' + (lg ? '▲ LONG' : '▼ SHORT') + '</span><span class="pill lvp">⚡ up to ' + c.max_lev + '×</span><span style="flex:1"></span><span class="note">' + statusOf(c) + '</span></div>'
@@ -82,6 +95,7 @@ function card(c){ const lg = c.side === 'long', last = LIVE[c.feed_sym], cp = +c
     + (() => { const b = open ? book(c) : null; return b && b.any ? '<div class="rw"><span>Banked so far</span><span><b class="' + (b.ret >= 0 ? 'up' : 'dn') + '">' + (b.ret >= 0 ? '+' : '') + (b.ret * c.max_lev).toFixed(1) + '%</b> on margin · ' + Math.round(b.rem * 100) + '% still open</span></div>' : ''; })()
     + (() => { const ad = addsOf(c); if(!ad.length) return ''; const q = ad.reduce((t, a) => t + a.q, 0); return '<div class="rw"><span>➕ Added to position</span><span><b>+' + +q.toFixed(1) + '%</b> of the original margin (' + ad.length + ' add' + (ad.length > 1 ? 's' : '') + ') · average entry now <b>' + px(avgEntry(c)) + '</b></span></div>'; })()
     + (() => { const x = xmOf(c); if(!(x > 0)) return ''; const av = avgEntry(c), l0 = liqOf(c.side, av, c.max_lev), l1 = liqOf(c.side, av, c.max_lev, x); return '<div class="rw"><span>⚖️ Extra margin added</span><span><b class="up">+' + +(x * 100).toFixed(1) + '%</b> of the trade margin' + (c.max_lev > 1 ? ' · liquidation at ' + c.max_lev + '× moves ' + (l0 ? px(l0) : 'n/a') + ' → <b>' + (l1 ? px(l1) : 'none') + '</b>' : '') + '</span></div>'; })()
+    + myMoney(c)
     + copiedHtml(c)
     + (() => { const m = ADMIN && open ? mySl(c) : null; return m ? '<div class="note" style="margin-top:6px">Your tracker trade has its stop at <b>' + px(m) + '</b> but this call shows <b>' + px(c.sl) + '</b>. <button class="btn o s" data-syncsl="' + c.id + ':' + m + '">Update call stop to ' + px(m) + '</button></div>' : ''; })()
     + (c.result_note ? '<div class="note">' + esc(c.result_note) + '</div>' : '')
