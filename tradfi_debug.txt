@@ -1,26 +1,26 @@
-TTM tradfi run 2026-12-08T19:45:11+00:00
+TTM tradfi run 2026-12-09T04:42:22+00:00
 nyfed effr: 735 rows
 nyfed effr: 735 rows
 chicagofed NFCI: 121 rows
-ecb DFR: 1073 rows
-  GET fail (1/2) https://fred.stlouisfed.org/graph/fredgraph.csv?id=IRSTCB01AUM156N&cosd=2024-01-01 -> TimeoutError: The read operation timed out
-  GET fail (1/2) https://fred.stlouisfed.org/graph/fredgraph.csv?id=WALCL&cosd=2024-01-01 -> TimeoutError: The read operation timed out
+ecb DFR: 1074 rows
   GET fail (1/2) https://fred.stlouisfed.org/graph/fredgraph.csv?id=IRSTCB01GBM156N&cosd=2024-01-01 -> TimeoutError: The read operation timed out
+  GET fail (1/2) https://fred.stlouisfed.org/graph/fredgraph.csv?id=WALCL&cosd=2024-01-01 -> TimeoutError: The read operation timed out
+  GET fail (1/2) https://fred.stlouisfed.org/graph/fredgraph.csv?id=WTREGEN&cosd=2024-01-01 -> TimeoutError: The read operation timed out
+  GET fail (1/2) https://fred.stlouisfed.org/graph/fredgraph.csv?id=IRSTCB01AUM156N&cosd=2024-01-01 -> TimeoutError: The read operation timed out
   GET fail (1/2) https://fred.stlouisfed.org/graph/fredgraph.csv?id=RRPONTSYD&cosd=2024-01-01 -> TimeoutError: The read operation timed out
   GET fail (1/2) https://fred.stlouisfed.org/graph/fredgraph.csv?id=IRSTCB01JPM156N&cosd=2024-01-01 -> TimeoutError: The read operation timed out
-  GET fail (1/2) https://fred.stlouisfed.org/graph/fredgraph.csv?id=WTREGEN&cosd=2024-01-01 -> TimeoutError: The read operation timed out
   GET fail (1/2) https://fred.stlouisfed.org/graph/fredgraph.csv?id=STLFSI4&cosd=2024-01-01 -> TimeoutError: The read operation timed out
   GET fail (1/2) https://fred.stlouisfed.org/graph/fredgraph.csv?id=BAMLH0A0HYM2&cosd=2025-01-01 -> TimeoutError: The read operation timed out
-  GET fail (2/2) https://fred.stlouisfed.org/graph/fredgraph.csv?id=IRSTCB01AUM156N&cosd=2024-01-01 -> TimeoutError: The read operation timed out
-  GET fail (2/2) https://fred.stlouisfed.org/graph/fredgraph.csv?id=IRSTCB01GBM156N&cosd=2024-01-01 -> TimeoutError: The read operation timed out
-  GET fail (2/2) https://fred.stlouisfed.org/graph/fredgraph.csv?id=RRPONTSYD&cosd=2024-01-01 -> TimeoutError: The read operation timed out
   GET fail (2/2) https://fred.stlouisfed.org/graph/fredgraph.csv?id=WALCL&cosd=2024-01-01 -> TimeoutError: The read operation timed out
+  GET fail (2/2) https://fred.stlouisfed.org/graph/fredgraph.csv?id=IRSTCB01GBM156N&cosd=2024-01-01 -> TimeoutError: The read operation timed out
   GET fail (2/2) https://fred.stlouisfed.org/graph/fredgraph.csv?id=IRSTCB01JPM156N&cosd=2024-01-01 -> TimeoutError: The read operation timed out
   GET fail (2/2) https://fred.stlouisfed.org/graph/fredgraph.csv?id=WTREGEN&cosd=2024-01-01 -> TimeoutError: The read operation timed out
+  GET fail (2/2) https://fred.stlouisfed.org/graph/fredgraph.csv?id=IRSTCB01AUM156N&cosd=2024-01-01 -> TimeoutError: The read operation timed out
+  GET fail (2/2) https://fred.stlouisfed.org/graph/fredgraph.csv?id=RRPONTSYD&cosd=2024-01-01 -> TimeoutError: The read operation timed out
   GET fail (2/2) https://fred.stlouisfed.org/graph/fredgraph.csv?id=STLFSI4&cosd=2024-01-01 -> TimeoutError: The read operation timed out
-treasury real-yield DFII10: 482 rows
-treasury real-yield T5YIE: 482 rows
-treasury real-yield T10YIE: 482 rows
+treasury real-yield DFII10: 483 rows
+treasury real-yield T5YIE: 483 rows
+treasury real-yield T10YIE: 483 rows
   GET fail (2/2) https://fred.stlouisfed.org/graph/fredgraph.csv?id=BAMLH0A0HYM2&cosd=2025-01-01 -> TimeoutError: The read operation timed out
 series prefetch: 8/16 ok (missing: ['IRSTCB01AUM156N', 'IRSTCB01GBM156N', 'IRSTCB01JPM156N', 'WALCL', 'RRPONTSYD', 'WTREGEN', 'STLFSI4', 'BAMLH0A0HYM2'])
 rss Fed: 6 items
@@ -29,11 +29,11 @@ yahoo: 38/38 symbols
 markets: ok
 treasury: ok
 rss BoE: 6 items
-rba f2-data.csv: 5 series, e.g. ['FCMYGBAG2D', 'FCMYGBAG3D', 'FCMYGBAG5D', 'FCMYGBAG10D', 'FCMYGBAGID']
-au: ok
 rss RBA: 1 items
 rba f1-data.csv: 17 series, e.g. ['FIRMMCRTD', 'FIRMMCCRT', 'FIRMMCRID', 'FIRMMCRIH', 'FIRMMCRIL', 'FIRMMCRIV']
 rss BoJ: 6 items
+rba f2-data.csv: 5 series, e.g. ['FCMYGBAG2D', 'FCMYGBAG3D', 'FCMYGBAG5D', 'FCMYGBAG10D', 'FCMYGBAGID']
+au: ok
 boe IUDBEDR: 744 rows
 policy: ok
 liquidity: EMPTY
@@ -43,8 +43,8 @@ rss google[geopolitics]: 14 items
 rss google[companies]: 14 items
 rss google[liquidity]: 14 items
 news: ok
-wrote tradfi_rotation.json (30 series, 252 days)
+wrote tradfi_rotation.json (30 series, 251 days)
 wrote tradfi_markets.json (updated) keys=['breadth', 'correlations', 'indices', 'macro', 'risk', 'vix']
 wrote tradfi_rates.json (updated) keys=['au', 'conditions', 'expectations', 'policy', 'treasury']
 wrote tradfi_news.json (updated) keys=['central_banks', 'companies', 'geopolitics', 'liquidity', 'policy']
-done in 110s
+done in 106s

@@ -1,16 +1,28 @@
 {
  "central_banks": [
   {
+   "bank": "BoJ",
+   "title": "Trends in the Money Market in Japan",
+   "link": "http://www.boj.or.jp/en/paym/market/market2612.htm",
+   "ts": 1796788800
+  },
+  {
+   "bank": "RBA",
+   "title": "Review of Payments System Regulation \u2013 Issues Prioritisation Paper",
+   "link": "https://www.rba.gov.au/media-releases/2026/mr-26-34.html",
+   "ts": 1796779800
+  },
+  {
+   "bank": "BoJ",
+   "title": "Money Stock (Nov.)",
+   "link": "http://www.boj.or.jp/en/statistics/money/ms/ms2611.pdf",
+   "ts": 1796773800
+  },
+  {
    "bank": "ECB",
    "title": "Philip R. Lane: Interview with Le Monde",
    "link": "https://www.ecb.europa.eu//press/inter/date/2026/html/ecb.in261208~e1478da05e.en.html",
    "ts": 1796715000
-  },
-  {
-   "bank": "RBA",
-   "title": "Statement by the Monetary Policy Board: Monetary Policy Decision",
-   "link": "https://www.rba.gov.au/media-releases/2026/mr-26-33.html",
-   "ts": 1796704200
   },
   {
    "bank": "BoJ",
@@ -41,18 +53,6 @@
    "title": "Consumption Activity Index",
    "link": "http://www.boj.or.jp/en/research/research_data/cai/index.htm",
    "ts": 1796619600
-  },
-  {
-   "bank": "BoJ",
-   "title": "Monetary Base and the Bank of Japan's Transactions (Nov.)",
-   "link": "http://www.boj.or.jp/en/statistics/boj/other/mbt/mbt2611.pdf",
-   "ts": 1796601000
-  },
-  {
-   "bank": "BoJ",
-   "title": "Bank of Japan's Transactions with the Government (Nov.)",
-   "link": "http://www.boj.or.jp/en/statistics/boj/other/tseifu/release/2026/seifu2611.pdf",
-   "ts": 1796601000
   },
   {
    "bank": "ECB",
@@ -153,123 +153,150 @@
  ],
  "policy": [
   {
-   "title": "EU votes Wednesday on sanctions against Iran over French fridge hacks - CyberScoop",
-   "link": "https://news.google.com/rss/articles/CBMilgFBVV95cUxQeUNGcU1QS1oycUZlUC1vSHV5WFZ5d0dKaG9SZDlOdjloMEhPVkdia1BMSl9PdW9UTVZnc1QxLUlBT1dYWVlGRm5TR2ljRHdOTE1UTGp4ME5pNHV5WXFTNVhuYzQ0RVJldFVjQUhPUU1BNjFwTTBRSER6X1VRRXNmQ2Rzb2tiNUkzU0RVVE1namZEbTdQNnc?oc=5",
-   "source": "CyberScoop",
-   "ts": 1796758448,
+   "title": "CSIS expects more export controls as U.S.-China competition intensifies - CNBC",
+   "link": "https://news.google.com/rss/articles/CBMirgFBVV95cUxPRWtaLUxLX0dSSjhHX01NWEVzeU9Db1VKS1psdmdHVklSSUY2UGFUUEpEVDRvUGY0VnZTaXFzbFhiOGRONUNQeWt3UUdpNm03WXdJZ0dVTWZTSEhFQzlxU0k2T29WUjAtOHVDWlNKNWdZRVl6MkRHVGw5aWo1RkllcjBTVG5GaUJ3NWR2NTRRT3VKQlV0WV9sYTY3UGJLUjBWMHR3M1ZZSU1XbzBtTEE?oc=5",
+   "source": "CNBC",
+   "ts": 1796789950,
    "affects": [
-    "Gold",
-    "Oil",
-    "Risk sentiment"
-   ]
-  },
-  {
-   "title": "Here is what could happen if the government shuts down this week - USA Today",
-   "link": "https://news.google.com/rss/articles/CBMirgFBVV95cUxQbHhwN1VDRHVxWDdzQnNPV1BiTEd1RVlHaDdsQUdpS2tHU2tYQTdmWl8yVzJqcmQzMkdZVW5pMGNkMjVqemdhS2haaVNxNm9yWnFBdkZOSFgteF9GQ0JQeWxuczJWdE9RUktjeF9wTkVDQjF2c3dxX3BXVUIxNHN3bUdkYnlKRlJzSGZlTWhyU0FmVzVVRUFnejBzRUp5d2VfWWU5MUdsbTQyZTUyT3c?oc=5",
-   "source": "USA Today",
-   "ts": 1796758140,
-   "affects": []
-  },
-  {
-   "title": "What last year's government shutdown taught us about hunger in Maryland | GUEST COMMENTARY - Baltimore Sun",
-   "link": "https://news.google.com/rss/articles/CBMidEFVX3lxTE90dl9yRF9yallCS0lpTE5FOEczZlVnNzFHa2doOS04U0VUdlJZVFZ3NnE5NVdRT2ljYVBmM0RTNXlDTE9EZDJMU1RkMEg4MlAtNVVVZi1Uc18tN2tjcWVZV1BINEJqejNIcHVlZDVhcm1JY1Nf?oc=5",
-   "source": "Baltimore Sun",
-   "ts": 1796757269,
-   "affects": []
-  },
-  {
-   "title": "What to know about the potential government shutdown - Inquirer.com",
-   "link": "https://news.google.com/rss/articles/CBMingFBVV95cUxQRnVTU0ZIZDhpdTFoRGloWHNoOWpEUFBEeFhTU1JfVnllTUlpOXNPaGZxWEwxdUhBdW1DSkxJZEM5QkZVTnQ5MWpKMDM2LTVDVnlhQlFEaVBSck5vZTcwczAyM3pZSVEyMnRNdzMtXy1LZ2sxS3g1M25tdzVfMm12UTh4SXM0YlBfclhpTzNtQVBodFFjVEk3N2RkdFZJUQ?oc=5",
-   "source": "Inquirer.com",
-   "ts": 1796757218,
-   "affects": []
-  },
-  {
-   "title": "Republicans pursue different paths to avoid a government shutdown, complicating prospects - Bozeman Daily Chronicle",
-   "link": "https://news.google.com/rss/articles/CBMimgJBVV95cUxQTS02Q0t5RC1oNUpXcHpIRXBfbnN0Vks0Yk1oTC1XR1o4eGM1UjcxNjlSbTdQVDZzM1ZoQkFsdDJXMzZKRlhFT29SM011UHduNXkxbU1QSjFRUFFRS0JKVW5XeGlMU3hVX0k0S2dmTjNYVWdXSGxJaGJ3cVRIbHpIeFBBNEhMYU1DNnFNTGgwTGJHcDhxSVFhb3BOck85UEh3TC02UzBiQlpQcVRlX2JYQmMyTkhhR1ZPeWJwTDJwZ1FEN1VncVpOV1hROGtKS0c2YnF3TFpCeUZ0eTZmMlBnTEtfUFVNdE9nQXBjd2ktUExucTFPS1p5dy1kSUhCWWg5bWRnT25sSWU2cENsWnVldkJ6UzR4S0dWcVE?oc=5",
-   "source": "Bozeman Daily Chronicle",
-   "ts": 1796756795,
-   "affects": []
-  },
-  {
-   "title": "Republicans pursue different paths to avoid a government shutdown, complicating prospects - WSVN",
-   "link": "https://news.google.com/rss/articles/CBMivAFBVV95cUxPdDRqUDlaMEJTQWF4NmFRYWJSb2NBMEJPY2xoM04zMEVKSWVIcWxkRDdlS1Fmd19nb3VVSjBfaGJYeDRiRXJBQzM0U1ZiSFQyeE9FNDlmZGV1NTFEc09NeWloaktTdUs2aFVnd3ZWVmt4MUFCZVkweGFKa1ktbDhGY0lRVm4yX2tDamRYQWI1R0dsY2tHWDBlWEhsLVFmOVBRb3VkNlI3NmlQUkdGU0k2WTNCY3FkR2p2VDh4dA?oc=5",
-   "source": "WSVN",
-   "ts": 1796756600,
-   "affects": []
-  },
-  {
-   "title": "US sanctions global network it says helped transport Iranian oil in latest economic pressure tactic - KSL",
-   "link": "https://news.google.com/rss/articles/CBMi0gFBVV95cUxPZ096MVE1ZXZOeGVkQ2NTX0ZHVUhWUHNEZTlxM3BveThLUldtc0xmYkhJRkdfMFZwa29BX19tZjk3Q1NvNkFtcHBFWDExVmVROGhnT242Mmtsb18tSnQ4LXc5VDVNbzVqRWZoUXdFczdIS28zaVVGRk9uNWppcGxXeENkTlhOc19zLXZBLTVPQmNNb3dESW41WWFFYkU5SENaa3o5elZNazFuVndBSzYzLUIzVmhSRkZ0TkZuRDRtVWR6Q1JZYWxRNHdoS3NkblJOVFE?oc=5",
-   "source": "KSL",
-   "ts": 1796756497,
-   "affects": [
-    "Oil",
-    "Energy equities",
-    "Inflation",
+    "Equities",
+    "FX",
+    "Commodities",
     "Gold"
    ]
   },
   {
-   "title": "With a government shutdown looming, Congress remains divided and Trump threatens to end foreign aid - Yahoo",
-   "link": "https://news.google.com/rss/articles/CBMizwFBVV95cUxPTHU5Z2kzbDIxN1FGeFhlOHdLZU9ZQ2NMNW4yRXhlSXVyTVNRNjlRcEMyQzVRS25uRmZ4ZmVUWTBPNEkzTXh0bDEtem1PYThfaU9FM3FtRllMWEVpTlNwLU1aTlhuQlZiV09EWGliNC1pa2RYMnFQbmwweXQ0N2hpTGZEVkNmMzUwSVdubk44R25QMGlrMnZRU3hWQXNQWmFwYVFsZkFuLUlGWGVMVldoVDBjaDhiRmI5N2RJcWYwaWNpU0FpdHkxOEhhSnlycDQ?oc=5",
-   "source": "Yahoo",
-   "ts": 1796756484,
-   "affects": []
+   "title": "Opinion | Trump\u2019s tariffs will leave the solar industry with a nasty burn - The Washington Post",
+   "link": "https://news.google.com/rss/articles/CBMisgFBVV95cUxORWpLYnZZMzFaRTFoaTd5NmJDSnFhd1d5MXhEeEZxejZMRWduZWhFTi1IS2gyRUJrRVIxZTNzc1dqRW9HRk1QWHhMNFVFSl9ZcmRXdEdfSENuQ19SSE4zZlMxaml1Q2p2Q2NwbVV4MFNRUGR6VDl2ZlpwSmZTRW5uTjlYbTZJLTJJVWs0Vmh6VlphZDhXVGg2V05ZN0lObTVMeHNLMUExRW9QM2RwQTVTc3d3?oc=5",
+   "source": "The Washington Post",
+   "ts": 1796788916,
+   "affects": [
+    "Equities",
+    "FX",
+    "Commodities"
+   ]
   },
   {
-   "title": "Inside the Senate deal that might prevent a government shutdown - The Hill",
-   "link": "https://news.google.com/rss/articles/CBMioAFBVV95cUxQOEZUWEdUSFhMSlo2XzZyVWw2c2syb0lRZjFyQVpHZS1pZVlGY2hwQTdISW52U1VpUlU0TGtnSnR4cG8tb09YSFhmdjhOYnpQclR3RDkyMXoyQXpXZmxhcHdrUDlaM2ZtcVVvczlKNTBFWGdXaUw2TnB1STlnVmxuUjdxNUV3WTc1dEt3M25qS1U5ekc1Q01haEE2bTN1SkVQ?oc=5",
-   "source": "The Hill",
-   "ts": 1796756040,
-   "affects": []
+   "title": "Germany Warns of UN Sanctions Monitoring Gap After Russia, China Vetoes - La Voce di New York",
+   "link": "https://news.google.com/rss/articles/CBMiwgFBVV95cUxOaEZ0aGxFbU9mYkg0UGhJZ0F4TzRodUI2QjdiTkZxV3VIdkNwMHZVYlVQVk1hZHZ2Rk13WE85TjlGaV85MFdWM1dvLVhYYWNiOGNnSlBQQk03ZmRuSWdQeS0wZVZIaWJXMURnSkJlbWZ6Z2JNekJUTVZjX0ZuQjUxcTdjenJSNURtenROOFI5ZTd1T1dQOEt5VUt6aDhsQTdaLVhmN0VFLTBUaUtuN0JQN1JEUDFlS0NvOFNjYkJzeUNfdw?oc=5",
+   "source": "La Voce di New York",
+   "ts": 1796788547,
+   "affects": [
+    "Gold",
+    "Oil",
+    "Risk sentiment",
+    "CNH"
+   ]
   },
   {
-   "title": "Expert explains how Congress works to avoid a government shutdown - 5newsonline.com",
-   "link": "https://news.google.com/rss/articles/CBMi6gFBVV95cUxQLVNRYVFhWU9zakd1djloMThGTk90ZUJNZTk2c19JMUVYQ3pialJUdk1sMjNTQTdWd0VydGZVTXNpVDRHQkVacEpYT0xHLTRlNXJuT19tTXZtN2F2ZUgzTE1VQWQtZkUzM3liYnFULWNmRTRodkhUaERNN0V2REJPUlRTMDRnblBsZjROUUUtRFBfZUdvZFRYcGdGbGRKRG5pM3hnbUlDVVZMU3RmREhkdnlqY290VUk3S0ZGTUlzUVBkM3dwZVB3b2hzWkxsYmtibWZOMDFXY2RteHNDZUJLVHpVUkY1bWE1aEE?oc=5",
-   "source": "5newsonline.com",
-   "ts": 1796755891,
-   "affects": []
-  },
-  {
-   "title": "Expert explains how Congress works to avoid a government shutdown - KSDK",
-   "link": "https://news.google.com/rss/articles/CBMi4AFBVV95cUxOeDRxNk4tekdYRUpjZGo1Nk1ETjB6SHZUa2haYjRXc1ZIXzhHYWdpU1ppVmM1cnVuMlV5NFQwbmFLR3kwQWdXYnJQMnZ2N0p4YlNBOFdIVTh3NXV2dzF3anoxTXpHUGNIY3hrWF9GcjNwRG5OSGlfWVV3eUR2akpjQWJBS05XazFYOGhxYjBOd21vbWpYYlRQckp6Yko3V2k3YXdLLTdyNkRPZXpSRDhzRGpYRVVZcHJtd2ZVMzJ2ajRtNmllTDVBY0Y3RHNncDhyNXhvbmQ4MUVSLUFac09xdg?oc=5",
-   "source": "KSDK",
-   "ts": 1796755866,
-   "affects": []
-  },
-  {
-   "title": "Expert explains how Congress works to avoid a government shutdown - THV11",
-   "link": "https://news.google.com/rss/articles/CBMi4gFBVV95cUxPajFfLWdMbFZxUkhQQXI5YldPSWxRSUxXM1Q0TEdzMmJjRks2dzdKVkFOVnpjQ0hvVWs3OTRPanpRY0dyOElaOTh1ZUk2RlhxM3E5eTFwRGpGc3FUSC03UVFjSzN6OVdYSV83N2FoR0RsLXEtVGZKQ2NPVzNmTlVXUUF4dWVzdzNGYnpZMnY0S0syZW9sRkV2LW9sM0JnUE5aTWhWTnFsT0pQcHQ1ZnZJWXpEZkEzM2c1empBXzNubFZ2d0lOZGE1QzRHTzRfWFk5czlMSDgwZVhmTGVhV0tpaWp3?oc=5",
-   "source": "THV11",
-   "ts": 1796755852,
-   "affects": []
-  },
-  {
-   "title": "Expert explains how Congress works to avoid a government shutdown - kiiitv.com",
-   "link": "https://news.google.com/rss/articles/CBMi4wFBVV95cUxPTy16Tndhc2NENC04YjdwYlBBLTVtRjQ3MkQ1YmxWZW5PTHhtaS1BOWtHWTZ1dWc4Wk1RV2hWbzJUTlhsN3VtVlFFRUdqVE5iMmZySHp0VS11VU5lM0c4YVJHUlFmaVQ0bXhhUmhlaUJNa0lCdWtQSnZpblFUM0Nsck9xd3dUS0FYZ1JfVC1ncGtKUURHUmZjdDNYb2RpamtVQkFLeGZmeUNBZzZRQmRGYjU2QVBfN0RNSG8xZU9HXy1OdThXRldscU5FSlAzNnQteXpxdW4zOFJoXzQyNTJUVERZRQ?oc=5",
-   "source": "kiiitv.com",
-   "ts": 1796755747,
-   "affects": []
-  },
-  {
-   "title": "Bessent says additional Iran sanctions \u2018will be a reckoning\u2019 - The Hill",
-   "link": "https://news.google.com/rss/articles/CBMioAFBVV95cUxQSTRkaElGb2JaclRTWDluWE9RTWYzVF9XdkhzMnVRdE50elRRT3FpM3JDd0FqZXRfVzZ5RkZlRHNXM1luS3c4Zm5ta2pQU09tQlNJbWhNSnkzWndhZy1jWVlGMTJlSWxXNFEyVWpPYUsxOUM1d1ZYem94MFVVTEpEVjVIZFJsNTgzYmpUbjYzM2VHcm9JZDNKaW9rLXAxNnhf0gGmAUFVX3lxTE1IanJsLWIyd0thejU0amw2ckZKVURJS0V6YU1IRkw4UFNUMVNralp6QVYtcXlZaEFqa0Z6LVE2ZUF4Tkl2MjlYYUVkSVJzVzdXdjFfVFQwVWNwdjMtUHBzeGtfOVRubzUtaFFDX19YNk95c0k1U2dYclNZR3E4ZlloX1NjUGNxOXBXS3RRcjV4NFR5UjFvemxpQWFhd0VmUDJoOUhLV1E?oc=5",
-   "source": "The Hill",
-   "ts": 1796755740,
+   "title": "As country barrels towards government shutdown, lawmakers work to find common ground - newscentermaine.com",
+   "link": "https://news.google.com/rss/articles/CBMiggJBVV95cUxNNkd3b0I1dkdLT2xFU2pkOFFvZU5PN19sNExLYnRRSEZGajhPSGpRX0NyUXBoSFE4dUF0c0QwdTlyYVNJMXgzbGIzb19SZlVSUkREX3ZyWm90ZmFVek14UUhBREVZMmdSTkFMRFdHdTRocGdqNVc0ZlZzVURlWFNaZGJETmtBRjB3b1lhME55SEFpU2dvZlFZSWxLZmI3WW84aG9sOVFSV3ZveW9YZDRNakpwTjRvdXFMZlhhU01vU1JQMC1vWENUd19PZ3BvUDdaa3NGY09waTVJdk5URDE3R2xfY1hyRjJtSlVjYzRLTjZuVC1LLU9OdTBQcTlQQ2pKWXc?oc=5",
+   "source": "newscentermaine.com",
+   "ts": 1796787780,
    "affects": [
     "Gold",
     "Oil",
     "Risk sentiment"
    ]
+  },
+  {
+   "title": "Senate releases text of temporary spending bill to avert December 12 US government shutdown - Reuters",
+   "link": "https://news.google.com/rss/articles/CBMivgFBVV95cUxNZWJHczN4MnB1NnBQS1ZEM3plT1pPQW1aYmtWYkpwYXhLVGlxMUdldi1TUDQ0VDZCM18zVnVYc0ZQeXdSdHA3Zm9hUFZyOWZ3NkdZREY5bnVubzRTMlpkWGFfRVdKUThHNWFPWXpMMGMtNmZKazhodHNpb01NY1lLVXZtYkk4Q19rWWR6N0VWRkN1V2xaa2hXeXR5OEpxWkZ2Z2QwRnJLb3k0WWpubTVIbDNOUjJZU2Z3YzRGeGRR?oc=5",
+   "source": "Reuters",
+   "ts": 1796784864,
+   "affects": []
+  },
+  {
+   "title": "Lawmakers work to avoid government shutdown - KREM",
+   "link": "https://news.google.com/rss/articles/CBMiwwFBVV95cUxQTlRGaUNobXRjOFgyckRlR0M0WUpJQWs2SjUwazZqbnRSZWFpRG1LelcxUGxVQkxDMzg3MFFIWktNc0NVZlk3LS1BQXZ1aXVLNUI3alNtaTMwT3VJRl9ac00wVmlOWVp6TEwtVF9JQjRVYXFqclVIeFdhZm1aZGVJeW5iWXFxbTVXeEZ5Zlc0b205cG9sNXFKMkFRLTlzYTRIck8wU1RBNld4YzhKdnBuWDBXeWxXaHpvYUY5eEFyQnFHb00?oc=5",
+   "source": "KREM",
+   "ts": 1796784600,
+   "affects": []
+  },
+  {
+   "title": "US Commerce Department eases export controls on Syria - The National",
+   "link": "https://news.google.com/rss/articles/CBMifkFVX3lxTFBBa1dqdVh6LXU2d0tHRFNBSEUxTmgzMXgycGI3WExVZTYzQWVLS3BkRmROLTU2czRmbUhfNGlzdzU4MmpJTjlPaXVKSjcwTlhLam45Q1pqejBjMkI5MUcwaHhXMndBbVhqa29Vb0E2VzhwUUpJOVdfVlMxNTVPdw?oc=5",
+   "source": "The National",
+   "ts": 1796783850,
+   "affects": [
+    "Equities",
+    "FX",
+    "Commodities"
+   ]
+  },
+  {
+   "title": "Vietnam, Seeking a Trade Deal, Unveils Plans for $919 Million Trump Tower - The New York Times",
+   "link": "https://news.google.com/rss/articles/CBMiggFBVV95cUxQYVFadVFJLVhaeDUyaElsU1JpUzkycHA1YUpZMVBNai1TTzdWdVZjaVN0U1FCeVNweTR6UGx4c2lPeHM4cllJZjBxU29lRW9qUlR0c3YxcVlidTNPNmJUWXFIaVRXVlN0THEycTl1OE5ZRzlmNmtRZDBFMUZmMFl1dmdB?oc=5",
+   "source": "The New York Times",
+   "ts": 1796783160,
+   "affects": [
+    "Equities",
+    "FX",
+    "Commodities"
+   ]
+  },
+  {
+   "title": "Government shutdown looms as House pushes funding plans - FOX 35 Orlando",
+   "link": "https://news.google.com/rss/articles/CBMiZkFVX3lxTFBmdm81N1RNMl9uUVdtOW5nUTRQeC1leXd5VUFORWp5R0liSHh1YUlBVDZmUnVrSC03TktLeWo5Nlk5R1JBcHdVMHZMNlFUeVc2b1lBeWZYNlJadGY5U2NhSWZyV1l4UdIBa0FVX3lxTFBlQUVRLU1jVTVXUDdkUFZQMXdyUGVpWVlfYTdDZVZNNy1ULUdZbXBjTm81UDNsVEsycm4yZmpQdmctN292dHZQMmFWQ3R4Z0lUbTluVlp4VWF2V05ud3ZNQUN4LTFKTjhwV2tN?oc=5",
+   "source": "FOX 35 Orlando",
+   "ts": 1796783094,
+   "affects": []
+  },
+  {
+   "title": "An economic \u2018reckoning\u2019? US Treasury\u2019s Bessent announces new Iran sanctions - Al Jazeera",
+   "link": "https://news.google.com/rss/articles/CBMisgFBVV95cUxOZ2Rjel9kT25JUVRpQkwtWDFoYlgxQnNzZk94eU43dk95dFRsbjhLRGlod2NodWxONGpPY1Aza2xpSDc2UUJJTFN5QkRYZEJ1R0tZVDI1Mkg2YWpCLVk2V1IxcGhndml3RzZLVzJfQlJZWXl5RXVWdUFCenBUWFdVbzFIZ3daNFRxSTg1QkxqQm5XR2VwTkNxQXhpRjNRRk9TLVV0NUc5ZWdDOFlDYlg1eUh30gG3AUFVX3lxTE5YWl9YQWo1b3hXUUphTW1oZWNDeXhfT3AyaDliWmcxM0FZUGpzZ0tKSEtxOWwtdWtNWnl1NTVHbTBITU1YNFBGRl92LUlPa1FvUDhPVW9xSVZnT0RhZlNoUFlOVTNVbnpjYkdlbVJoeWRXMHlhR0lHc2twczkyQnQ2M3BQRW1qdjdFcEUwVXpMcTl4dnRCTjB2ZklieFNiUXJYbkhuXzVPRF9TS0R5TjFDQy0xRGtvTQ?oc=5",
+   "source": "Al Jazeera",
+   "ts": 1796782211,
+   "affects": [
+    "Gold",
+    "Oil",
+    "Risk sentiment",
+    "Bonds"
+   ]
+  },
+  {
+   "title": "Can Indonesia, Philippines stomach political price of CPTPP entry? - South China Morning Post",
+   "link": "https://news.google.com/rss/articles/CBMiugFBVV95cUxNNS1VclEwUGNfTm5uZHQ2ZXNHaTN3QzNpbXE1YVdPbE9ZNTk4RFpWUDZ1Vl9hYXkxNklPUTJuT01yT1d1N2tSWlduSG9wWl9SdTlCQnFlNGFGVVlTMFVybV9fTmY5ZXFZbnJGRkJiMFNWNGpGQVhVQVpzWFRubXNjblZsbFFzc3RJakVRcFZqSTNVbzAwT3VxcllvTnBSTGtqb29aVWkzQ3JTTXY1cDNlOUlld1lWUmNBMmfSAboBQVVfeXFMTTZKUGY0b2hLLXV2WUxkQXlIbkliMVltQnpITTdONU16aHlCaWtXR0k2d043eU9wVDFiaHhhdlVxQVhlcGZ3dE80UzFaU2wyWThSRlJWbElXaXBGWFlGYm9vN1BpcFBpTUNDdWNRRmZtNDVvZE9TTk0zSmhtczBockhfMGdFdWs3TEtmZ2JTdUdGVXJWSU1OSzRETm5pX3JDZFJIQ1RhaWk3TnR1UDU0dmF3cms5Q0J4a1NR?oc=5",
+   "source": "South China Morning Post",
+   "ts": 1796781610,
+   "affects": [
+    "Gold",
+    "Oil",
+    "Risk sentiment",
+    "CNH"
+   ]
+  },
+  {
+   "title": "Evening update | Deadly crash near Derby, potential partial government shutdown, Wichita man donates 150 gallons of blood - KWCH",
+   "link": "https://news.google.com/rss/articles/CBMi6AFBVV95cUxQekQxYTlYWlNVaUtIV2NidFdYY21QRkFQN2xuNEtDMnh2dmlTUTBOYWViaFp4SGNoMmpGc0ZTSzFURGtreTNjM090RmRiX1NhRmxmcjZwSEs5Q25zNmlNeUZCSmRUNC16WFpDOWRmZElEbmhxU2xSOXljRGZjVXhnYUhRUzIwSXI4eklZbXVRYlZ2V0NTNzZKdmhUaER1azR0ZmhPSjktd0I3TWtJc0pmTFJIZm9IdC1pRW55NXlFY1dhRzVXemlmelFDNllNMVByQnVnRDdYcDNNVjA2N0t3ald5MnN6UjU2?oc=5",
+   "source": "KWCH",
+   "ts": 1796780700,
+   "affects": []
+  },
+  {
+   "title": "Federal government shutdown looms as Congress faces funding deadline - FOX 10 Phoenix",
+   "link": "https://news.google.com/rss/articles/CBMiZkFVX3lxTFBkUWxieU9TeWdvVHlQaWZCZ19BU1Ayb1VFZ1dWb2k4QUpwV0ZzVFoyY3BoTzdfZXNVLVA4R01XdkdXOUNQSVZObmlGNTV5dGZKYWFCME03Q21LUXRJMUxqTW9BZnlwd9IBa0FVX3lxTE5zWnZSXzJKVEpBRlByTkdVUnBoSUV3VlB6elY4WFNjN2k1bWRjbnB0dzZ5bW1JZHVZcU9XOUVCSkVYUkxaYndZMzZfRE5KQk5HSENVNzQyaWZaVWpHNUVLMUVDWnBOcDFQeHdF?oc=5",
+   "source": "FOX 10 Phoenix",
+   "ts": 1796779617,
+   "affects": [
+    "Bonds",
+    "USD",
+    "Equities"
+   ]
+  },
+  {
+   "title": "Neal responds to Trump\u2019s remarks as government shutdown deadline approaches - WWLP",
+   "link": "https://news.google.com/rss/articles/CBMisgFBVV95cUxPaXNuNk9fT3VybzZFdnpoOTI2Z0Z3dXlGZjdQMURpZmxyTUZXVDdpYmlwRkdYdEpkZ1YwRS1wSFpyU25tdEdCSzZ4VzJfdnVIVXl0dldHWUF1enUwUGNGSnphNHJ5VW1NMTMwcXJoLXRFVzlUMV9RU3ZFTUpNMFZNbnc1OS1mNTJlYmo4Q1RlUXg4Q1NVTDZVLTRxUElZU1pudXJ4RVB0VFBkMU9FdHdSc2Zn0gG3AUFVX3lxTE83RkdndXVaT2laTWFjVkJuYXEwRHRxSFdlOGpYSmZMM3BFVVZXUWktZFA0c3phQ0lqQWd4aHFoSDE2SGJwRzdncXJzS2VVbTBlNkNheVh1dGZOd29BUU5JcFZaM1ZlOGtQVkJiM20wcTdGRVNXTEx0LVl4VmRGLVNPSEpXLVd0S01PUmZnckNKdE83a3RmbmViX1JvT3R0V3ZVUXIwRk9uX3d1dFpCc1hTaFd5VGVlcw?oc=5",
+   "source": "WWLP",
+   "ts": 1796778304,
+   "affects": []
   }
  ],
  "geopolitics": [
   {
-   "title": "Donating a kidney anonymously and visiting Ukraine are among the things that give Jesse Eisenberg mental clarity, he told David Marchese on \u201cThe Interview.\u201d\n\nIn their full conversation, Eisenberg talked about growing up Jewish in New Jersey, managing his anxiety, his new movie, \u201cThe Debut,\u201d and more. - Facebook",
-   "link": "https://news.google.com/rss/articles/CBMi0wFBVV95cUxPZ1pQXzhJUGxJRzB4TkNOYzY5emNQWFVZSjR2U25OWUU0N0xXTnJLUFdKRldBenZzSk5aX2hBenZoLTNpeWFpb1doWUE0Z2xTY3JhbG1ZTHMyYWZHSWh0VnEwNHFVTmFCbktLWlVWLVlROUZOWF93XzVjaGhnVks5Ri1FT3E2UHNya0xkLXJrR1R5VFZPd21vWm9HNGRUeFc1T1FMX0x3dnpkQUpRTjVuRkRRbUgtcmJtZ0FyZjN2Vk1nellrTTVINDRBdmJwbFZlU01F?oc=5",
-   "source": "Facebook",
-   "ts": 1796758848,
+   "title": "Europe Next Door: Ukraine, enlargement and our shared European future - Enlargement and Eastern Neighbourhood",
+   "link": "https://news.google.com/rss/articles/CBMi4gFBVV95cUxNejI4SkxieDc1cjMtV0RuRmdla1hEU3MxSXRpUWg0ZDBTenpOenR2MVlFX0Nxam4wYkt6RHY5UmE3aGFFbjFzMDJ6bnNNQk9nTnBVbl8yVmNPNlJIbEVzaUE5RjRtQy1WQWhMbVRHQVV4YnlSREZCLXB1UmgzN19mQmpOUW5QTy1jelpOblR3UXUtLU96WUtVMHVfNnZzZG9yVmVYd09fVlFtNV9oYVJVZWFXSE9LZVZsS1BkVlFDRWx3dE8tRUZiNmZhODJ3LW5MRzJGbTJCM0NJdEZYSmZPYm9n?oc=5",
+   "source": "Enlargement and Eastern Neighbourhood",
+   "ts": 1796790279,
    "affects": [
     "Gold",
     "Oil",
@@ -277,87 +304,22 @@
    ]
   },
   {
-   "title": "Supreme Court of Ukraine Releases Brother Imprisoned for Conscientious Objection - JW.ORG",
-   "link": "https://news.google.com/rss/articles/CBMiwAFBVV95cUxPVllOamg0d09aTkpTUTRIS1o0b2xrZXZQV3lzeHBpMEl6azVyMHdMSUFBc2JQUmt5OU1LZ09RUXYwR0lsbUhGQWpON3VEczJJYWF1Qk8xQkJmTWZVWmJGbnpSZmlhRzZjWHFYM1JadkNRNllKcVFydkF3N3pQNmk5SkRrQjdxY0ZQb1N0b0NTX3lOLTBnYml1SDJzSTFLdjlhd2pCSVZPRi1RY19HQ3pBcVJyc2FVRVY1Uy0tcVdZNTA?oc=5",
-   "source": "JW.ORG",
-   "ts": 1796758488,
-   "affects": [
-    "Gold",
-    "Oil",
-    "Risk sentiment"
-   ]
-  },
-  {
-   "title": "US Envoy Kushner Expects Massive Ukraine-Russia Prisoner Swap Before Christmas - UNITED24 Media",
-   "link": "https://news.google.com/rss/articles/CBMiwwFBVV95cUxOcU1FVERGdHRMQi1DTy1kLThJZzZLSEpiU3p2SEEzM09CZElObktONVgtVWJiWFpHaVdYYkRubl9qMURhaE5NdjJTWDE5V3daVVY5dVcyNVFHMFR3T01KNl9GUDA2WUV3cDZxRVR0M2tyS0NMS3hQV0UtZ2tNeWp2T1lNWFJYWF9hQkJkYUpEWFkzV3VhS3dlSkZTSXFWUUFWSXZPY2ZfeVlYT1oxdDZ2NWxGU2NvUE1nWTFuZzdDZG50cmc?oc=5",
-   "source": "UNITED24 Media",
-   "ts": 1796757590,
-   "affects": [
-    "Gold",
-    "Oil",
-    "Risk sentiment"
-   ]
-  },
-  {
-   "title": "Instead of reliance on US, EU must learn from Ukraine: Commissioner Kubilius - EU Perspectives",
-   "link": "https://news.google.com/rss/articles/CBMigwFBVV95cUxQTmhSeXRSNThUdU1UVVdHZjBvZDdUMm9RTlVtNkVyOUlOY2Q2Z2dmbDl4clRjUFNJaUpWZHhEdDVjbk5XakVyMlI0cG94TFh2NkhGMGN6LUtkQmhNUkFQV3NVU2xQWnBKSnIwNjhQUHllcFNqXzg1QV9YTWlMYWpJR0t3cw?oc=5",
-   "source": "EU Perspectives",
-   "ts": 1796756907,
-   "affects": [
-    "Gold",
-    "Oil",
-    "Risk sentiment"
-   ]
-  },
-  {
-   "title": "Kremlin calls Germany's plans for providing Ukraine with intelligence for strikes on Russia 'hostile step' - Anadolu Ajans\u0131",
-   "link": "https://news.google.com/rss/articles/CBMi2gFBVV95cUxPWC1RdUdGNEZ0azNaMWNoTWphNEM0TEM4OTZ3NDF3SWl1Z2dITjc0TkRCNGl4cF9mVXMyTTRHSzJLQkpxeGRaSkFuY2M2b1NCZHJJaTlrTmRFOGViRTdzb2paTjEyVVVsNGNQZEZmcFBhS1FmQ2l1X3E0LS1Yc3d6UVhlYnBsRmtHZnZQbVU0S1VBVXkzdWV2Y3BPajZtVFdTN1FiNlAwVFN4UVctbVBDYVlROGNwdjFCV0VRY1k0Q1U1MVd1RndRYk1XU3VLcHFHWjQtbXJBNEVjdw?oc=5",
-   "source": "Anadolu Ajans\u0131",
-   "ts": 1796756397,
-   "affects": [
-    "Gold",
-    "Oil",
-    "Risk sentiment"
-   ]
-  },
-  {
-   "title": "Zelensky responds to Pentagon shutdown threat to cut off support for Ukraine - The Hill",
-   "link": "https://news.google.com/rss/articles/CBMilAFBVV95cUxQU0M2WVZKVm1KVzBSMUoxcHdUT0VuWl9EeWd2Z2FHR295OUJGaE90YlRKLVlSa0xabVBMUzJfYWN4Z29WaE10c0VzZk9MOG8taExIcGxHMEZUdGd6RXBhZXI4aVZHek5TQWtBakNNaTBNaVM5bERuREE3aXliVENZNGYzemtLbG9QQ2R4N2U0YldodkRP0gGaAUFVX3lxTE92VXBOWlNRNHU4QktCUkxHblhxMldoQUl1N2JiTllDb19pQkZKc2d6RWRza2FWbk1heWpmNU9JSnNaMDkwQ1cyQmN1aXE4U21sMkhVbXNRRDB4Vk9LN3VuMnVKZ0hqa1FQcWpKY1hWbFJwRWZMTlp1bC1VLS1vd0ZuTWN2cTI3YVFvX0p1b1VkOUtQRG5zQVlqVUE?oc=5",
-   "source": "The Hill",
-   "ts": 1796756220,
-   "affects": [
-    "Gold",
-    "Oil",
-    "Risk sentiment"
-   ]
-  },
-  {
-   "title": "Ukraine\u2019s new army chief helps stem the tide of Russia\u2019s invasion - Atlantic Council",
-   "link": "https://news.google.com/rss/articles/CBMitgFBVV95cUxQZE1UcTZLSjBBcGRhTFQ1N0VHRmk0SjBiaXlYd3hKYmdJblZCY3A4S0xyOGhnaElWTWNGWjVIU3ZHOWJ4LXU5amZaVFFOU2R2TW1aZ2dYRENDWE14ZWVSLU9YMURkVUVIRnh5MktDTXB3QXAzV3hteWRFdVdjYU1Ecm05SmFmbTkxRlFWQ3Z2T3RjRlVqZjU3OUNBeTR4NFBTRUl1ZGItSUVTRFZacG0tYmgwTEZXZw?oc=5",
-   "source": "Atlantic Council",
-   "ts": 1796756100,
-   "affects": [
-    "Gold",
-    "Oil",
-    "Risk sentiment"
-   ]
-  },
-  {
-   "title": "Ukraine war latest: Ukraine says AI-guided interceptor drone downed Russian jet-powered Geran-5 in head-on strike - The Kyiv Independent",
-   "link": "https://news.google.com/rss/articles/CBMi2AFBVV95cUxPdkVhVlViQXRGUUtvdGdPZ045eERkVjRvdXRDR2RydDF4bXZmbEZTUVFhR2swdlZLdkJ0NUtPSFFpbjNWb0NsRWpOYk5GemJodnBXMlhpMFN0djV6NVdBaEN1U2ZrbGhKU0J5WnQwVmJpWkp1N2RscXIzSHZlVUJzY3NoU0FCbHJIdUt4X1dlcXpFc2FIU3FnS1FwaVB2TnVxalhPMTVzRDA2NHdqOXhjbWxSQmZnVHQwWXl2dGplckZ4V25MekVMUnJMaGRTZU1CeVdpdDh0R04?oc=5",
-   "source": "The Kyiv Independent",
-   "ts": 1796756026,
-   "affects": [
-    "Gold",
-    "Oil",
-    "Risk sentiment"
-   ]
-  },
-  {
-   "title": "Trump threatens to halt Ukraine aid and withdraw troops in event of shutdown - The Washington Post",
-   "link": "https://news.google.com/rss/articles/CBMisAFBVV95cUxNbjNWRzJXQVpFWTNJRkFHMkZnMklIa2Y5MlhKMHlYX2I5TGhPb21aUzVRZHd6dXBxdm9oYkZBRTdlYXRGUnJ6ZVNETW92ZjlEY1I3eUFnUDNvd0dYMDhPSGliNktJQ0NVWFFzUG9YTVBHT3NfTXc2dC1lRzgxTVVWLW5VaVIyX1ZMN2tadExLRHBpMWZxcE9EdElxOXBFV0paTXlmZTdBTGsyV1lydEpMOA?oc=5",
+   "title": "Tracking Trump: Trump threatens Ukraine aid if government shuts down; federal NDA plan dropped; Trump\u2019s Knicks ring; and more - The Washington Post",
+   "link": "https://news.google.com/rss/articles/CBMihgJBVV95cUxQRjVjRy1kYXNxNWUzYk9WTnRvN2pKTW1ELWE3TzB4Vmw2aHZ1SGVfNkFtN1pLbTdmbzFtdzFMblNUNlJON3V5Mno3RTFlMTNKZDFXbFpxcXdnQ0txNEZjYW9pbHE5eTVHT0tBSzFtMmZMN2RycGlMM3pIMHZOSE9zWV9IU2Y3TUVOLTFnVHBxRTQ1NS1sWTdMTDBKc09Qemo4a0l2Q0ZFZEkwcVdCbkNWLVl5dkF2Z0gwMUlsRkxXVEFUakl6THh3QVlBSmRaSHcyZHV3YUZCbk9ILWFKc284YWl0NzR0VVFRZEpxZE9sWkxrWGVYUjljOWViR19kNGF5OUdMLVFn?oc=5",
    "source": "The Washington Post",
-   "ts": 1796755978,
+   "ts": 1796789546,
+   "affects": [
+    "Bonds",
+    "USD",
+    "Equities",
+    "Gold"
+   ]
+  },
+  {
+   "title": "Russian Offensive Campaign Assessment, December 8, 2026 - Institute for the Study of War",
+   "link": "https://news.google.com/rss/articles/CBMiqwFBVV95cUxQR1o1RFVRSXVIUlJaTkdleWhkSHhmWUlIMmRWbVZXUERZV3hmYTI5SXB5MVBjTDR6S1VveG5CaEhOQW5CSnFoX1pJZEx1eDNFMWgzLXdsNVZTZFdJT0EtTEF1eXJ0WFMxQmRWeGNlUl9QZHBqZWl0eGptT0NiTWVXeGZaMEpEQU9mLXRJYWV0NlRoTkVKLU5ZdEYwYS1vY18xYUE5UjFlU2FYenc?oc=5",
+   "source": "Institute for the Study of War",
+   "ts": 1796789250,
    "affects": [
     "Gold",
     "Oil",
@@ -365,10 +327,10 @@
    ]
   },
   {
-   "title": "Tillis: Trump Ukraine post \u2018disgusting, dangerous and deadly\u2019 - The Hill",
-   "link": "https://news.google.com/rss/articles/CBMihAFBVV95cUxNZEdPTmNOcmJUYWczRkFEaWlDTXdTeXJpcnVKb2d1cG9JWUFsRk1Db1FucjdYbjQ1V2hyeW1uWVNvM2owZy0zdmpyU3FHYzdyQXFsdjhqM1ExX2g4WkgxT1VGcFFRUHo3RERnY1dnLU54cXl3MmIybHdPd0ZHZGF0Q1oxSGnSAYoBQVVfeXFMUDlVWEVrOTM3ZGJDa0dLcTdVcFlRaTJ0Z0hJb3VHLVFtVGJnUmk1MVlEdVhuNWI5aS1acWo1UEIwZDhfMW0xLUV0WE9ualE5S3k3RGdHaXBmR18xbDlCTUZpaTZ3YkwwNVE5QnBwWUlOWmN6ajVRQnRpcm5QMmY0SkpUd3F1Z1RlOHNn?oc=5",
-   "source": "The Hill",
-   "ts": 1796755860,
+   "title": "NATO to Host Military Talks on Ukraine\u2019s Future Security - Kyiv Post",
+   "link": "https://news.google.com/rss/articles/CBMiS0FVX3lxTFB0X3FGVE9LdUtHZEdwc0VsTkhPVW1tOWtSbzRzSEw2UTNubDVTZ3BwREFMOEs1eHRfWXU3aGtGS08yWnhSSkFKX1FtQQ?oc=5",
+   "source": "Kyiv Post",
+   "ts": 1796789025,
    "affects": [
     "Gold",
     "Oil",
@@ -376,10 +338,10 @@
    ]
   },
   {
-   "title": "US envoy Kushner announces US-Europe military talks on Ukraine in \u2018coming days\u2019 - Al Arabiya English",
-   "link": "https://news.google.com/rss/articles/CBMiyAFBVV95cUxOc0FXUWR3NFJZN0NMb2lhTkwwdmZaaEIzWGNEODhwaGFIQnVlbm1JNVZZeHQ0Zmd1X0ZDVURjV3A0OHBxUFZ4RU5oWllvS3pscjh3Sk9PWHJ4OXpwM3JmNGJQc1h0VldRVktjUktrT2Myby1oVXp2aHZZcmtWVWxWZUhPR28xUllCcmRGU2RvalNnYnpiekFNUWRJNmd0TVVBY0NqM0w1TnYxcTh2RlktbVpia0VsVURhQUh1WUJaRUJCTmF4dG5VcNIBzgFBVV95cUxOSWVmMkk1V0lncmV4RjFKaUc2bHBPSzFfVXVGbHUxV0tTUy1VcDU5RDhhQkV6QWVGdkZBY29XZmV5X053YldhdUZJNFdqaGRnNk9ETGVlWUJBOTJMS1B6c0FITnFuN3FrS1R2STQ4bTBSUy1XQ1EwVXhPTVVMUllaclZvR1E2UlBINHRlbnZsMl90cmlXMjhpUHM2X3h1aTBoYkZHS3B4OUdjdHFPM081UzhWUHdnVFpjZXJadFhtRlctbG1QcjVYR2pJeklLQQ?oc=5",
-   "source": "Al Arabiya English",
-   "ts": 1796755789,
+   "title": "Bipartisan Senate Support Expands for Repurposing Russian Assets - Kyiv Post",
+   "link": "https://news.google.com/rss/articles/CBMiS0FVX3lxTFB6YXM3T2dXa0prV0l2VFVaVTVRNkF6NFRqY2pxQU5fS193UENVNUR6WEZnb2tPYVVNTG9Uam1uNE1kbHpETktDQUxsVQ?oc=5",
+   "source": "Kyiv Post",
+   "ts": 1796788307,
    "affects": [
     "Gold",
     "Oil",
@@ -387,17 +349,29 @@
    ]
   },
   {
-   "title": "German President Steinmeier's final Middle East tour: Upholding diplomacy and international law - DW.com",
-   "link": "https://news.google.com/rss/articles/CBMiowFBVV95cUxPZkc4aHllMmtQSk8zcHUzUm1makxEMlg1MzlrcWhZNk8zRndMTEdNSFFjUHUtaEstWDRPMEFvalJqaHhtNld3dnZaNEY2Q3RtWC1TazdfQ3hsUFVtNWFEZVVIYVNvVUJTLWNNeFp3SWlIazc4bVJJM1pVX25maldlUnpZTkpFUzJVM2FuWGtRVVdFMk9fTVctNUdCRGpfbEo5Rm5n0gGjAUFVX3lxTE1BdUdHaHZkV3p6LVJ0ZVNGbVRTMk9rRGpvYVZaZXotTGRsQ1NXWElCbjVReWxDV20zZ0lJeFA0MktqZjdMRlZZQ3VzOWZyRDBWTGdpM1E3bFJNeVdMRk5oUGlKRU5YSXJBcFNEN0lkS28xRDJtN04xWFVJVHZXNmRGSGgwbkhGcGVrdHV4QllWSVcyVndnc0d5Y2tZclk3TUNmUjg?oc=5",
-   "source": "DW.com",
-   "ts": 1796755165,
+   "title": "Ukraine Says AI Drone Made First Head-On Kill of Russia\u2019s Jet-Powered Geran-5 - The SOFX Report",
+   "link": "https://news.google.com/rss/articles/CBMinwFBVV95cUxOU0RRZVpDbGY2bGNaSllXdHJyVkpFQnFLUVdnOUdoWWxoUFBlS1NlNlVWc2EzZFZYQUVySnY3dlJQd0lzUUxHbHYzUTliQlFLdE1ROTAzb0wyUDhGYzd1c3BHSzJYbEFsXzJNdW9pT3o4OVY2bXlFZFFEbElOc0lQY09sb3EzeWgzYUlNQ1lkb2dSSnRIX3hGYzlEMzBReDQ?oc=5",
+   "source": "The SOFX Report",
+   "ts": 1796788155,
+   "affects": [
+    "Gold",
+    "Oil",
+    "Risk sentiment",
+    "Bonds"
+   ]
+  },
+  {
+   "title": "US Army tests AI-powered targeting system to counter drones in Middle East - Anadolu Ajans\u0131",
+   "link": "https://news.google.com/rss/articles/CBMitwFBVV95cUxNS05qX051VXhNNExYcVI0cGRqdDZTdmhqLV9yTWdPXy0wLTNBYXRwclBkSzhBejdiM1RlelFJY011WGluZDcxdDRrODJQZHFQUzBsM3J2aTNQMklJbXplc1A1cWtnSW50ZVlRTklPTEV5c0NzS3JnYWxYazFJOVBzQURiclZCdjBiRVlkcmJJaVE1bHl4ZVNIXy1uMkthQzU1LW1Dd3BXb0JuemJ6aTVteks3OGpCc3M?oc=5",
+   "source": "Anadolu Ajans\u0131",
+   "ts": 1796787797,
    "affects": []
   },
   {
-   "title": "Saudi-led coalition says Houthis carried out a missile attack on Jazan - Middle East Eye",
-   "link": "https://news.google.com/rss/articles/CBMivwFBVV95cUxNZll4cEdpRGNKREZxZEpmUEFYU2djc3BrQi1wLWE2NTJJZkRrM3NHSVVVSG85NzRTR1V2S3dYRmw4TndORGYxWlNtR0tEelFTdmZyNmxKMnpQMFZyVVNaMFpTVHpXUGVFTGZyMDNVYU1xVG9GUGV2RFV2Skc1S0tteHFwQlhSZTlNX3VOQnBQSVRQYXVPbkREcU9BTHFwbE5NWjBUdU5odEh5SHJWUWRLSlpxSDhlRVBLQllud29odw?oc=5",
-   "source": "Middle East Eye",
-   "ts": 1796755140,
+   "title": "\u2018Absurd\u2019: Republican Slams Trump\u2019s Threat to Cut Ukraine Aid to Force Funding Deal - CNN",
+   "link": "https://news.google.com/rss/articles/CBMipwFBVV95cUxQaktPaUxqWjRNejU0ZkU5S0dlZUZZTXEzaVdJUGEtVEJuR2gxNnpXc0VTQ1hFaFBaM2VYZkZ2WFdtcjBiUTB3RnN4RjJNYnFWYVU0aGxvSVVZaTRfS1dhdC0xYk9heDI1aHJXaDhoMGNvWWhXUld4dWlRVHJiTTdOTDNtTVBjTk9HWU5vejlyNm1BVzhMdzdmV252d1pXeC1xTjQtVmI1dw?oc=5",
+   "source": "CNN",
+   "ts": 1796787186,
    "affects": [
     "Gold",
     "Oil",
@@ -405,160 +379,249 @@
    ]
   },
   {
-   "title": "Zelensky Calls for Europe-U.S. Unity as Trump Threatens to Pull Troops and Cut Ukraine Aid - Time Magazine",
-   "link": "https://news.google.com/rss/articles/CBMiowFBVV95cUxPaDh5OElSb0R6RVN5QkxWUXNnZGpJZnNhaU0tZS1mVzhRQUZKaV81TTRXSjJYTTdERFc0Y3M5UkhkYTBYdXFzdHNDLS10ZFU5cjBha3A3WEVYYVd6UWFDMlpZdS1XOVBIankyN2dWbTZ6eTE5X2xiWUxicUNvdWhpWHFJUllreTY1eXhLLVc3T09QSTFPNi1hbGstOWtEU083YURn?oc=5",
-   "source": "Time Magazine",
-   "ts": 1796754718,
+   "title": "'Christmas gift' for Putin \u2014 Republican senator slams Trump's threat to cut Ukraine aid, withdraw US troops - The Kyiv Independent",
+   "link": "https://news.google.com/rss/articles/CBMiygFBVV95cUxNSFhxakNCZjdWVU9MM3ZfREhwemtrdU45cUpCSng0dEkxSHljeWpiUXdIN00wYnZrd2w4R3FNcE40Q2QtT2xiMXk1RGczNzlmbjBTUEM4a0dmVS0yRDJBbHNGV1RzaS1DbGFVWHBiR3NOM0F5eFZtTVRabWstZUctdi00cjRUazVHanZkakptTUJXaTN2MHBKTWpLZENEQVFNNG5XWjBEdEROQVhyaWI5Q2pvTVIteUx6M0UzQWR6SG90UWdFTUo4cTBB?oc=5",
+   "source": "The Kyiv Independent",
+   "ts": 1796786435,
    "affects": [
     "Gold",
     "Oil",
     "Risk sentiment"
+   ]
+  },
+  {
+   "title": "Saudi Kingdom Tower damaged, 13 injured in latest Houthi attack on a Riyadh landmark - Reuters",
+   "link": "https://news.google.com/rss/articles/CBMizgFBVV95cUxQWEV1aXA3TU5DQUFzbmVsbXQtejd2ejZESEwzalVwN24ycWR2Qmx5YldPQ0hPYzJHbm01MkdsWFhKcHBPVllqUEhVT1VNcFpnQW9ZNmFoX3RwT0J1VllhVl9MdWMyTTU4cjhWbHpJZnBKQ1AxV0t5NFNhQlNUanV1M2hHOVEwTnFBYnp5eXpEc0ZCdmYwY3RhOWJYU1NCZkZSU2ZkWEhCSzZsV3ZzckJKdjN5cFB6SFgzNVVLbmZDbkxZb3NfSW5SU0h2VnB6UQ?oc=5",
+   "source": "Reuters",
+   "ts": 1796786333,
+   "affects": [
+    "Gold",
+    "Oil",
+    "Risk sentiment"
+   ]
+  },
+  {
+   "title": "Taiwan clears deputy Shanghai mayor to visit for annual city forum - Reuters",
+   "link": "https://news.google.com/rss/articles/CBMiqwFBVV95cUxQRUotOWUzWG9UOWJwekc3NjV1Tkh6S2xBNTUzbTF1MDgxMWpRWHJEd2o0am52YWxIMlk0S0hRaldVdkZ2MmNfVC1PdmViSFpod1FyQUNBWWN0dmRzMVR3VTZlZjBZQXltRU1iazdkSmNIX20wYy03Q2k5S0RrcTNsNlU3N0FRYklIOFBUbTdRRUthNlpENW4xWGV5MEhtSkFiLWFONlg0MV8wejQ?oc=5",
+   "source": "Reuters",
+   "ts": 1796785944,
+   "affects": [
+    "Gold",
+    "Oil",
+    "Risk sentiment"
+   ]
+  },
+  {
+   "title": "Putin Parks Ukraine Peace Talks Until 2027 as His Winter Bet Begins - Latin Times",
+   "link": "https://news.google.com/rss/articles/CBMif0FVX3lxTFBHMXFuRFk2ZUJMOURpZG1VSjI5ZmtVQUc1VmdYUU84M3lJeGVnQVd0TEdoejNZYndfSldNU0t1NldwWW9UUHVBak5xTzl6amlCWnRSU1lzMVRtbXc2RG0zd3pCMVNMOWdQdXllYzFjUjF4aHpoeXI1dmo4UHk2VzQ?oc=5",
+   "source": "Latin Times",
+   "ts": 1796785142,
+   "affects": [
+    "Gold",
+    "Oil",
+    "Risk sentiment"
+   ]
+  },
+  {
+   "title": "Ukraine signs uranium extraction agreement with Germany's Hades - World Nuclear News",
+   "link": "https://news.google.com/rss/articles/CBMiqgFBVV95cUxNOGVsYnRuMklVd3l3Vml3cmg1bVF1aUJGNmRhWHo5VjdaSVA1bzQ0dXB5a1pPQzRfQ3dkVWJoSmZQMDRad25UZlJBZ1BNSU1yZ2NoV2JPcjhON2VYRk1KNkI4cl9GUzNlRU81cW9lMUhIQzltZHZtZkM5VnpRaHlnQmFJZUwxS2s5UURxaHNieDR0VWNoN2Y4d3JUYXl5OEc5eTBiaFhXcTR1Zw?oc=5",
+   "source": "World Nuclear News",
+   "ts": 1796783221,
+   "affects": [
+    "Gold",
+    "Oil",
+    "Risk sentiment"
+   ]
+  },
+  {
+   "title": "Oil Flat; Middle East Flows Seem Resilient - WSJ",
+   "link": "https://news.google.com/rss/articles/CBMilAFBVV95cUxQY1gwdGkxekdxcmNidC05VmtuWHFkTWVidTF2SGI2Tk1SQXh0cEJuOWExeFlPS2ZwU2QxSmI5MFA2X2FvQzRERGp3YkpVYUFlN1lXUGlvSi1hVGRmcHhtclZ0cHg5SkUtX3pEVnpPNFZvQWYtdFlYZGNtVDNrYXVTYURhV3RxWWgwcE53dHRTUkZxbXRT?oc=5",
+   "source": "WSJ",
+   "ts": 1796782860,
+   "affects": [
+    "Oil",
+    "Energy equities",
+    "Inflation"
    ]
   }
  ],
  "companies": [
   {
-   "title": "Tesla & SpaceX Merger Collapses: Both Stocks Fall - What's Next? - Zacks Investment Research",
-   "link": "https://news.google.com/rss/articles/CBMiogFBVV95cUxNdGRLVGwtTGRobFNPbmk5WVZWa0g2Um9DMG1lcjd3RGFxNUhEZEV5NWxTdmRmWjI5cmJ6anBzdXUwY042Q0JjUllQbHVCd2Q3bUctTXFwa08wenZMck5rOGplZG9vZkFmcXEwbG80czYyUWtUbFU4M2w2clk1dk51Z2JBLXNFM1E4Y19MckFMS3ZWdG96LXBjaUpHc3VIVnNxNGc?oc=5",
-   "source": "Zacks Investment Research",
-   "ts": 1796758328,
-   "affects": [
-    "Single stocks",
-    "M&A"
-   ]
-  },
-  {
-   "title": "The SpaceX-Tesla Merger Is Off for Now, but Here's Why I Still Think It'll Happen - The Globe and Mail",
-   "link": "https://news.google.com/rss/articles/CBMi9gFBVV95cUxNNGxQNHhEdWVNUU03ZGQzM2ZzUnBENkRjdVJ6dUdvc2RxYXV4QWZTdF83Sm0zTWUyUGJHSjI5RE55OFpDakNuVzhSVVI4TC00bGJRNDluNUZYRFdDcUVhR041eHhlMi1weVZuZllidzZzcTZ1TG1EOHUybXZ1T0I5Vy1LVDBucWpnS0ltME9Nb01IcGVXR3hvd1hwaGFuMU5SQm9HaW1DczBGQlItam95bVZKYmE5UGtJaXdmWkdteVdVd0FuV1A5Y0lRMFpSdUhhUnBJeHBCYVdiQnFydUxtS0s0U2dFTDJSME1WXzBzbzE5SVJubXc?oc=5",
-   "source": "The Globe and Mail",
-   "ts": 1796757931,
-   "affects": [
-    "Single stocks",
-    "M&A"
-   ]
-  },
-  {
-   "title": "UBER Stock Hits Fresh 20-Month Low: Analyst Calls Shares Cheap But Unlikely To Beat Earnings Estimates - TradingView",
-   "link": "https://news.google.com/rss/articles/CBMi9AFBVV95cUxQaGVCcC1jbXZoejRNVFg2V0NXcEJtMHZrUVpkVmVfQ3ZHR3hsUG8xZ09IbmtHY2tqSXJQcGdDaFBBRG12cDdZUHJOQXdFemZWZm9XeFp6cENZdWhuY1FQNjdvbzRGZVlvcENSSzl4cGFndlVZcktyYmpYNlZUYmRUTnRIazJDbFBLMlA0M1hqcWx4Mjg4QkF5R3l6YTRxclNiRnZYdWNTSXhLMVVKSGdqLWk1WC1ZTEhKby15Y1Y4bFpGcVFwMGQzNW45WFk2Zzd2MWd1U2hMaVNkczVGT1hESHVqVjVTS1pzQmE5ZS1OV0g5dXYx?oc=5",
-   "source": "TradingView",
-   "ts": 1796755923,
-   "affects": [
-    "Single stocks",
-    "Sector ETFs"
-   ]
-  },
-  {
-   "title": "AutoZone Stock Drops Over 5% Despite Strong Q1 Earnings, Commercial Sales Beat - Benzinga",
-   "link": "https://news.google.com/rss/articles/CBMizgFBVV95cUxQTlhvcHFMLWp5c2Fpb0hVaEd1SzNyQXN3QWpBN19LM3RuSjVPNmVaNmp0NzlfM0pmSVpkZi05SHJqNkc5dkxfOWtIblhwX3VpRU9MMHVQc3JPZTBVYUNkOHk1VWtJMG5HRHVqSFZsRklFSlFwVjZsLXk4OV9adTJqOVp3bXdQZUU4RENMRDFobjRZRzg5cjZLSnVhZ0ZJcVg2dENSRUw0ZE03S0ZudFZCaFZ3b0VVM1pGUnhvQkV5VkpHcjZCaUk2SGZCbzdZZw?oc=5",
-   "source": "Benzinga",
-   "ts": 1796753901,
-   "affects": [
-    "Single stocks",
-    "Sector ETFs"
-   ]
-  },
-  {
-   "title": "Tesla Stock Extends Brutal Selloff as SpaceX Merger Collapse Triggers Fresh Downgrades - TradingView",
-   "link": "https://news.google.com/rss/articles/CBMi3wFBVV95cUxQb0duaV9rTWlwV2x4NVl6c2VuVkU1ckFpRlRWSm0xNGw0Rk0tQ3UyUGo0QjNISVIyRDgzdk1RakJqaEhtaE5zMUN0LUQ3MEJuMk9rdkIyUVpOOURGUlozaGxfRl85cVBXNmQ2WXZPZUZjUE5zY0R1N3B2UndidmU2NGNTZFVWR1F0YUwxN092ci0xVVhjd05MS01WNmJsSXN5Rnd2WThCSU9iT2FTWFR5OTBmVWF3SHJVa3ZrTWNLck8wRjRSRE1QWXZaQmROdDNLeUxhajZxSnBlVWFlMm5j?oc=5",
-   "source": "TradingView",
-   "ts": 1796753754,
-   "affects": [
-    "Single stocks",
-    "M&A"
-   ]
-  },
-  {
-   "title": "DHT Holdings (DHT) Stock Looks Expensive Even With Strong Earnings - Yahoo Finance",
-   "link": "https://news.google.com/rss/articles/CBMimAFBVV95cUxQSFg5UGtMS0hMc29OOXVlUGtsRktQNmNVNmF4TFZmME15UmR3bDd3SnJ4ZTVlUy1TLTZDTkl3OUFIV1NpeFhHOXpSWjVQX3JieTRoWmtoTU1QUmJCQlZRaGZoMWN6MGVkYVVwd1h1YlZ5UG1zaDFzRWZwTmNNTUxhYU9CanNuMWs5b3Y0dHhReHFIMmZYSGtlUw?oc=5",
-   "source": "Yahoo Finance",
-   "ts": 1796753708,
-   "affects": [
-    "Single stocks",
-    "Sector ETFs"
-   ]
-  },
-  {
-   "title": "3 Top Insider Backed Growth Stocks With Up To 53% Earnings Growth - Yahoo Finance",
-   "link": "https://news.google.com/rss/articles/CBMilwFBVV95cUxNWVh0TG1idjBiZHpnNlkzb2pZTk1JeWZEbDZRUXlvZlFlLWw2MjVueWZ0NEVCRm5wVkkzcFBaOXE4QzVVLUVTRFZoMEpJNjRFNnYtWk9LZ042UzZocXhhVU1GNGI3cjVCMXBQQlRFdlFIbXRGUDdUWlVoWHhLVEVCUEp2THlqLVpyZkFtMkdhdFNiUi02TFBV?oc=5",
-   "source": "Yahoo Finance",
-   "ts": 1796753617,
-   "affects": [
-    "Single stocks",
-    "Sector ETFs"
-   ]
-  },
-  {
-   "title": "Charles Schwab Sees Revenue Growth Below Prior Outlook, but Earnings Up Over 30% - Yahoo Finance",
-   "link": "https://news.google.com/rss/articles/CBMioAFBVV95cUxOMnpMeFF4cy1iemdkTXdaMHNiRF9HdVVTVnd6S21qT3hBTDgzSURIMTBFOGlnam1EbFlXXzJfemtOR09abllEeDMtT1E0dHppZDh2ODh2TWhzTXdaLXJWNFJzalI2N3ZWcWNOZWFxUVZIX1c2S1RhYWtQV3lsc1FlRUlrT2stRlpwQjZtTmpGb0d5c0dEMUk1X3hBeng4dkZm?oc=5",
-   "source": "Yahoo Finance",
-   "ts": 1796753591,
-   "affects": [
-    "Single stocks",
-    "Sector ETFs"
-   ]
-  },
-  {
-   "title": "Tesla Stocks Tumble 10.36% as SpaceX Merger Talks Collapse Over Valuation - TradingView",
-   "link": "https://news.google.com/rss/articles/CBMizAFBVV95cUxQc3g2VWVhVmdmRk1lQUJXbDFkOVpiWkxLdm96UDZ1RmlCbE5kYzBJRF9uNDVDMEFfcTNxTUZRR0M2dnRLbFdaaFVEcDltZHEzWEV6c3ZQRGNjcDNRYjVMbGZLRlc1aExZd2RXUHdtNkJRaDdLUHZnUHQ0RDdtWkhEVnJfRk52U1ZVZGFwR3JrbWhFenYyUEc0VXVrM3plMlRIUFNrbHZ1TWtvMExETjcxbG1tN3dIWXRucEtqbEduNHBRS1RjV1dZR0FhQzM?oc=5",
-   "source": "TradingView",
-   "ts": 1796752515,
-   "affects": [
-    "Single stocks",
-    "M&A"
-   ]
-  },
-  {
-   "title": "SpaceX Faces Final Standard Lockup Expiry A Day After TSLA-SPCX Merger Talks Collapse \u2013 Here\u2019s What Investors Are Watching - Yahoo Finance",
-   "link": "https://news.google.com/rss/articles/CBMioAFBVV95cUxPWDJMTXBua3p0NDlGZVhjYUpVYkpkaWZOTUVXMGtNWWNMNXR1cjFZUm5Hc21CNzA2T0VTd1BhTG9YOHJ1X0NSRzRDaUZFZnhjeHZsVFR2X2R2OVgxSk0zQzk3VmpmTEVCNElFYXBhMlJHSlFRZkEyZ2ZtUkRteklqMjhwTDFpcGt1OFo5UHhaSERXM2IwRV9xbHgzUUIzb1dR?oc=5",
-   "source": "Yahoo Finance",
-   "ts": 1796752179,
-   "affects": [
-    "Single stocks",
-    "M&A"
-   ]
-  },
-  {
-   "title": "TSLA Stock Loses $168B After SpaceX Merger Talks Collapse, But Fund Manager Still Won\u2019t Buy: \u2018I Can\u2019t Make the Math Work\u2019 - Yahoo Finance",
-   "link": "https://news.google.com/rss/articles/CBMimAFBVV95cUxQRVo4OXFIa2xmQ1Z2cFc5MFFDLTJKOHR3VGFfcVhTbFZVTFo2YUxHMXJPc09RZTdVU3JTTnJ4UVRhWDJQV2xQdTYzd1pYaWJxM3ByczhMTkw3eVVVMVlrYVE3eUYtajlzeXZoR3Jmc2NoVGFkOVdVY2pIOHhfLWtGb3o4aUtwMk40cjlVamp1VGhvV2RhYWR6dw?oc=5",
-   "source": "Yahoo Finance",
-   "ts": 1796751304,
-   "affects": [
-    "Single stocks",
-    "M&A"
-   ]
-  },
-  {
-   "title": "GameStop Stock Ticks Higher Ahead of Q3 Earnings: What's Going On? - Benzinga",
-   "link": "https://news.google.com/rss/articles/CBMiwgFBVV95cUxPNTJtZkVmcUFGTy02MmxrRjc3aHhmQ0dfZDUySk9XMnZydl8ySkRIR29tNTVFWG4zcjU5bnhLRmNJOTItODJMTjFjR21jRkJQNE5HU3N1Q25nYUFWUnpmZWRDLWlIQ0JHbUIzZXVJMnpwM0lUOE1XckJzUlU5cnNfLW1IRjQ0bEt2WlppcUZ1OENmUURhVUk2OXFvUnJxUVhaa25aQWM5WmlodkVNM3hxanJhY19GNnJqRlo4RHd0QUxPUQ?oc=5",
-   "source": "Benzinga",
-   "ts": 1796751284,
-   "affects": [
-    "Single stocks",
-    "Sector ETFs"
-   ]
-  },
-  {
-   "title": "Buy the Dip in Toll Brothers Stock After Earnings, or Is It Too Soon? - Yahoo Finance",
-   "link": "https://news.google.com/rss/articles/CBMilwFBVV95cUxQeGJuVjhjQTBNRmpic0FJMHlBNElpVHFNZEtHb0Nja3FvNk5fN2l1eTlESGVHR2Q5aldCSkFsVW1ZZFJFMHhFd0VuRmc1RlNLVVdTQ1RZc3dkaVh0RjZHRFpRRUp3R05RN3VPd3E2OS1sTXBCZWkyTklVQlBjUXRsT0xjZkFUOEZXcUtueElJamxsWU8tM3Zr?oc=5",
-   "source": "Yahoo Finance",
-   "ts": 1796750940,
-   "affects": [
-    "Single stocks",
-    "Sector ETFs"
-   ]
-  },
-  {
-   "title": "MIND CTI Announces Extraordinary General Meeting of Shareholders to Vote on Merger with Enghouse Systems - Nasdaq",
-   "link": "https://news.google.com/rss/articles/CBMivwFBVV95cUxNQTdBdmk4X3pJUmVaT0FacTMwTzJLbFpMT29NNVdzREZuazYtWXpHWC12VGU5eFdYRFhDZmpPRWNVYkxCb1ZYcGVnTGVvMFNnbkUxcDZYUDlIdExXSlVVLWFpRlNqb2Z6YnVCRGQ4aU5faUlOQXFoeTc5RHFSWGtvcXhwWUJOQ2ZXLWJ2dEViVTdjejhSTHVRMWxpblM0Zmd5cThFM2FEVGFpa2NrdmQ1N3prZzBFSXhzNHBtTld2RQ?oc=5",
+   "title": "Global Medical REIT Inc. Closes $365 million Acquisition of Harmony Portfolio and Amends Credit Facilities - Nasdaq",
+   "link": "https://news.google.com/rss/articles/CBMivwFBVV95cUxQeURUbUxYeWo2cVd6Rms2ZXNPMTBzaG02Tl83d29oVHZfa3BNVmFkeWFUczJ0cjBwMkZiWU9EMzdQbmszT2R1b2FJX0xXZmhYQ3cyYlFUcl9EMmJWZW5xaFVrYjJqb3FTaFNoeGQzX1NLQTI2QUtCamJtSkVGM3p4c0NXWXp1M0o2Z0xEeDJ3bUlfWGsyb3d1V2FUaG9ibVk5N19LWHgtWE9aTEYzTEV3MVlmM2VHWVdjV2ttblYzVQ?oc=5",
    "source": "Nasdaq",
-   "ts": 1796750880,
+   "ts": 1796787480,
    "affects": [
     "Single stocks",
     "M&A"
+   ]
+  },
+  {
+   "title": "SUNation Energy, Inc. Provides Update on Pending Merger SUNation Board of Directors Sets Record Date for Special Meeting of Stockholders - Nasdaq",
+   "link": "https://news.google.com/rss/articles/CBMiuwFBVV95cUxPSjdoeDJCdzk4N1M2VlpNT3NTYndqTnhVLWhfUXpvQWJuUFNHNmxPTDVEcklxNFRzOXN2eUhsVnRJRmhpMVlacmZBYmtHV2tpSmlIeExDcVlfTHp1N3JmOERTd3pTMkxuZzVQekl1ek1JWE5EWURlMS1kWVBWd0h1Wkg1NlRvTGY2Y2RXY212SkFsOUdIVUpEWGtTZXI0cGdJeFJPbE5URmhPbTZkWFIwVzhtTGFnTnVhRWpn?oc=5",
+   "source": "Nasdaq",
+   "ts": 1796786880,
+   "affects": [
+    "Oil",
+    "Energy equities",
+    "Inflation",
+    "Single stocks"
+   ]
+  },
+  {
+   "title": "How Investors Are Reacting To Synopsys (SNPS) Earnings And 2027 Guidance - Yahoo Finance",
+   "link": "https://news.google.com/rss/articles/CBMiqgFBVV95cUxNWC1DUEFhTTk0UmxpQTdIeGdKbEI0SWRGMWhUVmxvZmZ3MTVwMFBnMnpuWjlRemtUUkFyMDhaeFkyMjFZanpUVHlEVk16SW9XLXhtZWF4Q290SkJTd01xMHlPR2xEN1dNQkZjeXJWMmFVdFpxWE1IRmY3TGFJaWF6M040YzVKV1hfc1NtazFFWS1xa0ZuZ2FLbUVhTmYtUWRhMUFucVJDZGxEUQ?oc=5",
+   "source": "Yahoo Finance",
+   "ts": 1796785920,
+   "affects": [
+    "Single stocks",
+    "Sector ETFs"
+   ]
+  },
+  {
+   "title": "Tenaris S.A. Completes Acquisition of Artrom Steel Tubes in Romania - Nasdaq",
+   "link": "https://news.google.com/rss/articles/CBMilgFBVV95cUxNQ2pLdXB5Ri1BUzdnSXJCOURzWFdJRmlaV0U4V3lEMXpXTWlUX1FZbTVULVdWNk1STFZjSVBLMWJ6SnBLcHQ4NGJQMkVoTUR5SGtKalhMbnpPUkZpZlhMSHdGaWJ4UE1xdDJ5bUNBdDVaeWdvMFRTV3p3XzFXdEIwM2NHdDNscFAxN2RkN0dqeGowTWN4OGc?oc=5",
+   "source": "Nasdaq",
+   "ts": 1796785680,
+   "affects": [
+    "Single stocks",
+    "M&A"
+   ]
+  },
+  {
+   "title": "Cathie Wood Buys Tesla Stock After SpaceX Merger Talks Collapse \u2014 Ark Sells Nvidia, Adds AMD Shares - Benzinga",
+   "link": "https://news.google.com/rss/articles/CBMi9gFBVV95cUxOVjFnSmlpaTJISk4wUDZVNXhIRm9mcnJpSzB0T2ZHUU0tbFhRVEVWZ3ZsVTZTMHB6dzh1YnF4UW1uN2pyZ3Z2U0hDZUxhQUo3U29IVEtoNjBlS1NBTTk4RkpkdDhTQml3cTQxcXNudmRnSWxWNmtOUkdjcXo2UTQ1VVZfdmI2anVNaHpCVVc3U3JWMExrTDVaSUlPcDdBaXlydGJKcVM1R0VLSTNLZ2ltNzRHbHBsSTBuS2VfdklNVGNibDExT2I2MHNrNXVZUUVuaElMWEtkbTN5dkpGR2hNa0ZkSFZNM1A5eU9qNFBZcGpOQUk5TWc?oc=5",
+   "source": "Benzinga",
+   "ts": 1796783625,
+   "affects": [
+    "Single stocks",
+    "M&A"
+   ]
+  },
+  {
+   "title": "Why United Natural Foods Stock Is Up 13.9% After An Earnings Beat - Yahoo Finance",
+   "link": "https://news.google.com/rss/articles/CBMimwFBVV95cUxPcm9feDd6NFNxTnJVN2hTMmZUWEktd0NPSnlQWmhDZ3I0NHRHM0huSHU3S3V3YkhqbnNvZzJvUnQ0VkIyZXdqVUJjZEJ3d2pMQkxjWDhqM3BmZ3pWWEZfZ0VZSDdpVXBnNEhWVkotZE1oanpDSWstZzRfcklfc3g5aXE4WFJQYV8xZlpjRDhyR0IyNTVyR01Gd2V1SQ?oc=5",
+   "source": "Yahoo Finance",
+   "ts": 1796780040,
+   "affects": [
+    "Single stocks",
+    "Sector ETFs"
+   ]
+  },
+  {
+   "title": "What AeroVironment (AVAV) Said on Its Q2 Earnings Call - Yahoo Finance",
+   "link": "https://news.google.com/rss/articles/CBMiogFBVV95cUxPbERQc0lqWXhybW9yanB4YW1xdGp6OXdydTRDcTZJeFFaR091a1oyRF91dHRMek9yZFlIdlZkem1iWmJiZV9LR1A2c2FQSnhVZ1JJUUdZbEhGaTd3UDZXUjN5R3B6XzhZVE1sbFNwNm9XdVhjTFVCR0Y1dmVuSzBxa1VqMEl5WUl3SzcyQjhOSm5FMjN4X1J0dzhJY1IwOEptY3c?oc=5",
+   "source": "Yahoo Finance",
+   "ts": 1796778780,
+   "affects": [
+    "Single stocks",
+    "Sector ETFs"
+   ]
+  },
+  {
+   "title": "What lululemon athletica (LULU) Said on Its Q3 Earnings Call - Yahoo Finance",
+   "link": "https://news.google.com/rss/articles/CBMingFBVV95cUxQUmVtRUtsNEhJcDRlN1ozLTB3VWF4elVNN1NLTHBUX2hicTVRa0NhMUVpOHRIWkJ5eUJwdll6Z00xdkdDdzF3VTZRODJhaGVYVGxUdDB6ajhQRS1fUWNIUG8yc0d3RGJaR3ZoWVE0M2JOS2Rsc1RIeExucjNqV1dvNW5SeGc4MkZ4UFB4OW9Ja3dNTGFDaVhVbUNsX1MtZw?oc=5",
+   "source": "Yahoo Finance",
+   "ts": 1796778780,
+   "affects": [
+    "Single stocks",
+    "Sector ETFs"
+   ]
+  },
+  {
+   "title": "Seoul shares open lower ahead of Nvidia's earnings, Fed rate decision - The Korea Herald",
+   "link": "https://news.google.com/rss/articles/CBMiV0FVX3lxTE9pM05wSHNFaExFTDlqNmZUWnpWZVVvSWg4UTduQkVmejBjTjczb1N2bTg0b2VndDBtMVlyRVRoNWVRaEV2dnNUYmhyNkFXQklZc20tSUVFaw?oc=5",
+   "source": "The Korea Herald",
+   "ts": 1796776457,
+   "affects": [
+    "Bonds",
+    "USD",
+    "Equities",
+    "Single stocks"
+   ]
+  },
+  {
+   "title": "Tesla's Stock Could Fall Another 26% Now That a SpaceX Merger Is off the Table, Analyst Says - Moomoo",
+   "link": "https://news.google.com/rss/articles/CBMilAFBVV95cUxOdGNIeE5qTnNHWE90MFhfVDBjb3FrczBtN0JoeE1MWkZSRXJET1l0eS1XQ1E3V0hnS3p2bkVWQzR3WEFBLVVkdHRUTTlOamNzWTBnZzhfUHZLTDVLLUVDVUIzSU14V1hJdDFXVXBuaDhmbUpHMy1sZ2l6LW1scEVtRWUzZWlZRGY4RHZaaVg5T203UjhL?oc=5",
+   "source": "Moomoo",
+   "ts": 1796776442,
+   "affects": [
+    "Single stocks",
+    "M&A"
+   ]
+  },
+  {
+   "title": "Option Care Health (OPCH) Stock May Be Below Fair Value On Earnings - Yahoo Finance",
+   "link": "https://news.google.com/rss/articles/CBMimgFBVV95cUxNV2x2VHlabUpQZ294WkdnenZuUUdrZTMwODRFdEppSjNHZlNZeGFBVW42MFRvbkVPa0pETGlJcERGY3otbXoyZjk2b1RfaXNTTkkybllJd0p5bTZFWXMzR0pPUHhTc2VSYXFuNldOSHhJUFh2RGFzREI5T1BLZnJMd2VzNXF1WU43QTltS194cVdUclFKVHN2MlRn?oc=5",
+   "source": "Yahoo Finance",
+   "ts": 1796775840,
+   "affects": [
+    "Single stocks",
+    "Sector ETFs"
+   ]
+  },
+  {
+   "title": "Antero Resources (AR) Stock May Be Undervalued After Strong Earnings Growth - Yahoo Finance",
+   "link": "https://news.google.com/rss/articles/CBMimgFBVV95cUxNYTg3YXFiOWdJWURzWFNEOHNVc1ZmNFZkZVF5MnhYMTR2MlczbThKNlA1YTBsOXBjS29pcDVoUzFpNURneTV4RE53R2wwRkJfMkhYZHI4VVpWclFSSzJwN3VDLVlZOHgwS3RpclpJVFRVd3NZX2pTLTQtQ2VkTFFlVGNaRTU1SG1IN0FDRGhKaUMtVXZhSlFjWDNB?oc=5",
+   "source": "Yahoo Finance",
+   "ts": 1796775840,
+   "affects": [
+    "Single stocks",
+    "Sector ETFs"
+   ]
+  },
+  {
+   "title": "Elon Musk\u2019s Tesla-SpaceX mega-merger was never going to add up - Yahoo Finance",
+   "link": "https://news.google.com/rss/articles/CBMilwFBVV95cUxNSjZUOWNtN1NEZkg0andDeGlZMmwzVDdYQ3ItcHNIcjV5Nk90QlNDY1g0b1F3Qk4wNklUb3lNV3p4dFlRRkE4aV81YWFSUVF0bGM4SDBGVVlTYno2TEM1dkxWeDIxaHI4V1FqNV9neGdQcTNYMnp4TmdtdjhydE5LZ2NoVTlkZzM2NXFoZGk1eTNiaFBlMnFz?oc=5",
+   "source": "Yahoo Finance",
+   "ts": 1796774084,
+   "affects": [
+    "Single stocks",
+    "M&A"
+   ]
+  },
+  {
+   "title": "Synopsys Inc. Q4 2026 Earnings: Live Updates of $SNPS Earnings Call, Stock Forecast - Yahoo Finance",
+   "link": "https://news.google.com/rss/articles/CBMimgFBVV95cUxQdEFGaXMteGxmeWNJZmdINnFqNWFueVpzOFVHLUg3eWoxbnBJMTlGSzhlUnZEWDdVbkNhbGpGdU9kUkdWczh2TFZ3WjY0WExmaGNIeS1PeFZNRlJ1TzBYamlNSW5RcTNiUmRwR2lkdG52UkJIaDFla1ZfUWpsNTVLTGNNUUxRNDVjc2UzYjV2TjlCZXdxMG9uanhB?oc=5",
+   "source": "Yahoo Finance",
+   "ts": 1796772679,
+   "affects": [
+    "Single stocks",
+    "Sector ETFs"
    ]
   }
  ],
  "liquidity": [
+  {
+   "title": "RBI's money market operations report shows net liquidity absorption on December 8 - Traders Union",
+   "link": "https://news.google.com/rss/articles/CBMimwFBVV95cUxQTHBEMHRENjVhN25EbXU0NWdHVHdIYVFHZnhudzNUa0xaWUEwekZXZ19wTzZKSE1OOW81aDdhZUduUk1lU3U3c2k2OFRmYXprUTVJZ2pDdmo1Rk1BMGFEZVZtX0xzQ0ozc3lzQWFLY1VOQ05xSnhUT2JlT1RuZGpWWU1Ka1F2dUhwMm5NUGtjMENCZXFuVlFSbW9kbw?oc=5",
+   "source": "Traders Union",
+   "ts": 1796790093,
+   "affects": [
+    "Bonds",
+    "Funding markets"
+   ]
+  },
+  {
+   "title": "RBI may turn to OMO purchases to ease liquidity pressure in Q4 - The Economic Times",
+   "link": "https://news.google.com/rss/articles/CBMi0gFBVV95cUxONmZuQ21JNDFwQlpvdkk5YWxpOW9fTkxwUm93VEhHcnhPR1V1cV95WDdDLTdXNDhLdF9ORWtrUGhlSTlXTy02UGdYTTdJd0M5T3Rud01CZ0U3OUtjNFM2M3pmZGVYWWRPN3pGX0xQS3g4MkF0MlRQY1lyMGt4WDAxWUtOUGJyNUhrVWN6YVRPbEIyU1dnNktGSHNNLTNFR0JjMTVBREtYOFlKOWxWRkxCZVlobHh6ckhCc3VpcUZvdDVzcFZsQnZ1TkZOVnRZMEFFSlHSAdcBQVVfeXFMTnF0N2tXVTQtV0FzVjk2RlliN2NJMk1JY2M0Zm5vbkxDM1JqSWxnVGxoTUZ0LWlBVVBpYVh1S1M3b0pOUGN4N0dNYVQzcFh1c1FHZjFZOXVlRTYtam9hN2dNMGVYMlg1UndCZkEwbE9oenEtbUEyeXNrVDVodmpLVHFoVER2R3RHQUZEWGsybUJXZnNDcUM2V2FRSTd1ZWdTU01UXzJ6TWUxOG9RVE5yRmZlS1F4a1RpdS1sRTREbWlSckE5SXJTNTlYOXh3eER3VUxIc0Jrc0E?oc=5",
+   "source": "The Economic Times",
+   "ts": 1796776536,
+   "affects": [
+    "Bonds",
+    "Funding markets"
+   ]
+  },
+  {
+   "title": "Beyond Balance Sheet: How Nneka Onyeali-Ikpe built bank for real economy - Premium Times Nigeria",
+   "link": "https://news.google.com/rss/articles/CBMi0wFBVV95cUxNd283aTA0Y3FIZVh6WFpXQmh0Unp0aHZrTE5fUXZEcnNUaUl3RW9pd3dZTGwxbWlXMUZQTjdlQWplTXF5MDFVRTl1Q1hmc3FkNmxSTGo5Mjl3Q1NWdEdWMHhqWFdESzZoNmc2YUV4WC1yUmhfUUdJYldTQXdJR3g1UWVtQmQybmhIak5NXzhhbTV6ZW1PMzF5dTQ1Y3FRVXItbFVwd0I0YzlvU1lqbVpSWDlRZ2M0UE5xa2U3b0JKdkpXdFJISDE5ekRxLTRQR2pkdFNV?oc=5",
+   "source": "Premium Times Nigeria",
+   "ts": 1796773061,
+   "affects": [
+    "Bonds",
+    "Funding markets"
+   ]
+  },
   {
    "title": "Basel Committee targeted review of the Principles for Sound Liquidity Risk Management and Supervision - Global Regulation Tomorrow",
    "link": "https://news.google.com/rss/articles/CBMi3gFBVV95cUxPZ3RiODFIZzZ0ZHlpMG82azZaR1NSSTVDZUp0YllGNXJWNnFNZmMwRy1YN3hrM3p2c0FlRHpKSnpvcUREeWNzdExjTW84Nk5NQW5RQWgxN1p5M1B6RzFKb2JYNEpJUVJ5ZjBPNXRYaDVINGhlekdDVXEyZmtpLUdNOVkxXzNFQjl3S01MX2tUN3ZkVVRYTlJ5Y29HV3VmYUpVRWd3Y3JkODB6akV1ZnN3N2lOWkF4N2NLSTJlWGxaVklINkdvbE9jMUtlZjBDSFdRMzJoYWdjVzRkdEFOeVE?oc=5",
@@ -570,10 +633,34 @@
    ]
   },
   {
-   "title": "Beyond The Balance Sheet: How Nneka Onyeali-Ikpe Built A Bank For The Real Economy - The Source",
-   "link": "https://news.google.com/rss/articles/CBMiqgFBVV95cUxONUo3aVN6dVRTSmJaLVJoNXI1eGI1QS0zM3czUHZuaWZMZXJPR2VUZk5RX2E0YkhoUllVSk9VRmdTTEpWU25adUlLdTNMa3dDb21FeHZZTUNUWGRNMXlVWTJoYUI3TmJ1a3d0NjJCVDlkYVl0dkRsb3A5akdsUzlJd2g1Zmh6ZzBhNF9jaHR5ckUzT1lxNjJNcl9vNEprNzY0SUtHNDNPRXlqZw?oc=5",
-   "source": "The Source",
-   "ts": 1796735868,
+   "title": "Year-end forex demand sends naira tumbling against British pound - PM News Nigeria",
+   "link": "https://news.google.com/rss/articles/CBMipAFBVV95cUxQbWhrMTZKdHVqcWZjT0taM0NYaTF0azBzRVp1TjgtMEo1aEd0aFRjR2plUGFxRllBQlJ3REszMnU4ck5pc1RkMmVkbXB4cFZubUpCaUd2Sk45bnNQNFJ0dU9Fc3RXUnM0blZURTBaUy1VSHByWDFWMVl1MDRqcl9xVzFLY2tCUVVnM0oxSnFhbUE4SWJyQ09MbmRmUzBBZk1ueXdaMw?oc=5",
+   "source": "PM News Nigeria",
+   "ts": 1796741365,
+   "affects": []
+  },
+  {
+   "title": "As CBN Intensifies OMO Mop-up, System Liquidity Declines 37.23% to N4.63trn - THISDAYLIVE",
+   "link": "https://news.google.com/rss/articles/CBMiswFBVV95cUxOX0R6Y0ZtVjZpeDZrOExaNFZlcHB4M1g5dS1yWmRoZS1melZxejAxQU9QTm55aVZEOFVvMlVLY2RDT0VWWUstU1p5MXdVZmw4VTY5VDNXN09zbnZQZjF6SmNja3NKQTA0SEJaazJmTzViVFZWd3VJcEN5dGgzb1hvUENnUnI3eWY1Z3FyN2FaMmQ2NTh6OTZoam95bHJGcmE2OU9JZmR0UFNJRkZkSXlVVnZwcw?oc=5",
+   "source": "THISDAYLIVE",
+   "ts": 1796741226,
+   "affects": [
+    "Bonds",
+    "Funding markets"
+   ]
+  },
+  {
+   "title": "RBI Injects \u20b91 Lakh Crore Ahead of \u20b934,000 Crore Bond Auction - Howl.Link",
+   "link": "https://news.google.com/rss/articles/CBMiO0FVX3lxTFBYMVItbGd5bFVrM3VRdVlPNXNnWWR3WjVjdGl6RE5jXzRoWlMxQ0YtRlNGSlRrQy1xTXhV?oc=5",
+   "source": "Howl.Link",
+   "ts": 1796739000,
+   "affects": []
+  },
+  {
+   "title": "Basel Committee Consult on Targeted Changes to Liquidity Risk Principles - News and Statistics - IndexBox",
+   "link": "https://news.google.com/rss/articles/CBMilAFBVV95cUxNSUlSNkE5Znd0ejdDdUNCN2dpX2NVUVEyZDY3ZFMwNGU5aEh5cXhXM3Zza0tSYXdBYks4TjY0WVFPNlNWbnFpd3JfU0p1eFMtUWNfTXB4eDAxeWlXZUZwclg5X2RsUFVuM0xTdWRGSjJGYXdwd3JXMU9lRnVfWmdFUzZUYnlFNEVRZmNZRUVoY2xoelNX?oc=5",
+   "source": "IndexBox",
+   "ts": 1796734256,
    "affects": [
     "Bonds",
     "Funding markets"
@@ -595,6 +682,18 @@
    "source": "Daily Sabah",
    "ts": 1796729997,
    "affects": []
+  },
+  {
+   "title": "QCB launches Interbank Repo Trading on Bloomberg E-Bond platform | Gulf Times - Gulf Times",
+   "link": "https://news.google.com/rss/articles/CBMitgFBVV95cUxQdF84RU1QZS01OWFTbFJuczhZZklyNzFZOU1VU3cyQlBLSVYxV3d0aE5ZSDgxWGZtenE0b0FnMzFwbFhFd1VyM0hDQWxRZkk3WDNaSWxIT3BTMTd3NVNDV2xFSGFsWHFqRVdBLUpSM1NlU05QWUV0bGFrRVUzSVZNYk5pdG1td0NVLVdxMElTZU9iWXZGQVpkQXB6VHJDWjRuQk1XTDZUVGMzdV9ibEowUEtWV25HQdIBuwFBVV95cUxPWmR6R1Rrd2FTaFEwOXFZVTc1MWM5emtlRkd1SDYtcklnUExIMnZXa044OHNXd2hxZ2JpeU5lcy05b2RFRUlSdktJeGJOZExST1VBdF9pOFJEaGhJX3lnZi10WVRhcUNXMlYxUWZtRlhCSUMzMDNSQjVqODZ4bHg4X3dOY1BQbTlkeGxPeVlxNXRvQ1NiOWRJUXBvdUZkYWlYS3U0LVQwMWJBTW9DczZvZzN3LVpXdmhvckU0?oc=5",
+   "source": "Gulf Times",
+   "ts": 1796729460,
+   "affects": [
+    "Bonds",
+    "USD",
+    "Equities",
+    "Funding markets"
+   ]
   },
   {
    "title": "US liquidity risks could reshape lending and financial services - IBS Intelligence",
@@ -624,75 +723,7 @@
    "source": "Global Finance Magazine",
    "ts": 1796728719,
    "affects": []
-  },
-  {
-   "title": "CBN Faces \u20a612.26trn OMO Maturities as Liquidity Pressures Mount - DAILY TIMES Nigeria",
-   "link": "https://news.google.com/rss/articles/CBMingFBVV95cUxOX0x2LVVFODhNZVdOdzR2UUprWHRPbkFkMWx2bFpFQV9KLWlGNEhHWHFHRHVqSzVvVTAxRm4yMW8zdUhxTXJGNXA2Q2FiNVZ6Q1dkQ1hpaWZXa1NQRFdfaFMxcU1jcVFBNXFwejNWZlphZF9YYkFHZ0VnTEI5ZkZPV0dsUXFzdEtVZ25ReWFIcUI3U3BITFhoTmh2RUd4UQ?oc=5",
-   "source": "DAILY TIMES Nigeria",
-   "ts": 1796718680,
-   "affects": [
-    "Bonds",
-    "Funding markets"
-   ]
-  },
-  {
-   "title": "Bank Avrasiya: a conduit for state funds with an 18-year secret and massive guarantee exposure - 1News.az",
-   "link": "https://news.google.com/rss/articles/CBMi0gFBVV95cUxOcXI1TlJMTUZ2NWZucm84SVpvVXRJdnAtd3dzVUxwZzE3aEJMaUdIcTVicEFvQzB1YXdydUYxeHVBT1NRY0VsdkRiUHIyQ05LbC00eURHMnNOX3pyRldkQWRBMDNjc2RLaWRnQ3FPanY5OHNxTVB3Q3RJMWpoOFZZX21KWVlwSDdyN0UySlY0elU1R2swdlZycmRhak4teHhxTHZGVm04cjhfSzBHYk5BOEZjUDJESjZsNzBRMExQVTQ2ZW1YUFp6dnRwMkZnV3dqRFE?oc=5",
-   "source": "1News.az",
-   "ts": 1796713376,
-   "affects": []
-  },
-  {
-   "title": "The People's Bank of China sets the dollar price against the yuan at 6.7062 - \u0627\u0644\u0645\u062a\u062f\u0627\u0648\u0644 \u0627\u0644\u0639\u0631\u0628\u064a",
-   "link": "https://news.google.com/rss/articles/CBMiywFBVV95cUxQTHBuZUoxbVk2bzluVG5HTHQ0V3JhZnB6alNIRWcwUnM3STM1THZydFNzeUROb0psLWpmTFpETnhlUlFWZk1SQzl1SkR2T1V4M3l2dDJuT2l1M1c3SzFpRGVZZlEtVTA2RnBpeFR4ZXdzSnNRdTRZU0RtUTdFUUJMOW5ZU2xmV0hZLVpYaUNuMWJvVUM3VFFpWmlWNmVXUFNPZDFxai12QjFPUUZoWWZsWTJMNU5mdnF0cVJfeUtCSHZJeFA0clB0SG5RWQ?oc=5",
-   "source": "\u0627\u0644\u0645\u062a\u062f\u0627\u0648\u0644 \u0627\u0644\u0639\u0631\u0628\u064a",
-   "ts": 1796710844,
-   "affects": [
-    "Gold",
-    "Oil",
-    "Risk sentiment",
-    "CNH"
-   ]
-  },
-  {
-   "title": "Hong Kong adds new liquidity tool to aid yuan\u2019s offshore appeal - The Edge Singapore",
-   "link": "https://news.google.com/rss/articles/CBMirAFBVV95cUxNSTFoSlpGRVJLaHcyUlEtdzJ3UUVDZ1prbkwwTVZ2LUhreDRmOG1SdFpvd1kteTJVMUZyYUxOVFJFZHhWMUw1Vi1JWUtqQnhOZVJmb1RkeFV0VWhIYm40OTdqVjdEOWU4bkZCbnh6VjBqUW1WYlVnNmV3cGkxOElJY0tJYTkyb2xWQWZDa0h6R3JDMS1fMnE1VVE2RXE1ZmNqdWQxX01XaDU1UURH?oc=5",
-   "source": "The Edge Singapore",
-   "ts": 1796706344,
-   "affects": [
-    "Bonds",
-    "Funding markets",
-    "CNH",
-    "Commodities"
-   ]
-  },
-  {
-   "title": "Overnight rates in India's money market stood at 5.99%, with RBI maintaining a net liquidity absorption position - Traders Union",
-   "link": "https://news.google.com/rss/articles/CBMiqAFBVV95cUxOQ0hjTEs2XzYxQTBtdW5vOWZpeVV4djF6OEg1MnBFUjFlRlJVRUdqUXpvRU5CRzg0LVBNaW9GRlBQbWhMb1UyZjZVUDNtWGI5UTMtQlNVejZ6RnI1cW54WEFsQ1BIOEhjQmNucXpTS1hmM3FrVHBCNWVkYXYzR0tNSm8xVlRBSWFMaWlyakpQbG5tUVA5M2pqMjdxZWZSR1NfZ0tBS2VRaUg?oc=5",
-   "source": "Traders Union",
-   "ts": 1796703641,
-   "affects": [
-    "Bonds",
-    "Funding markets"
-   ]
-  },
-  {
-   "title": "RBI Lines Up 1 L-crore Liquidity Infusion Kolkata The Reserve Bank of - TradingView",
-   "link": "https://news.google.com/rss/articles/CBMixAFBVV95cUxNVWZOZzk1cGQ2anFQenJEVFdsaU51eFlweUVFVnNHYUFlY2hnVGRwLUk4NFgwd09RdUhSXzJVbUtnMUFybW5rVzRFS29TdEVzYnBBQWRBbWdadVh0c2xSeV96Y0pYaTJTMUtUdG9BWmJSZ2g1RW1HN1RNRHJyS040WWJkdFlzTklHY0dPUWxYa3VxY2NzQ3ZaNTBqSTQ4Z3VmUk9TTVlYb0JYbDlaTnlMTi0xUDA2cmVFNVBkODhCdURPS01T?oc=5",
-   "source": "TradingView",
-   "ts": 1796703120,
-   "affects": [
-    "Bonds",
-    "Funding markets"
-   ]
-  },
-  {
-   "title": "CBN faces record December OMO maturities of N12.26trn - Business News Nigeria",
-   "link": "https://news.google.com/rss/articles/CBMiqgFBVV95cUxNT0pkcHhTRENIZS0xZVV1Ti1CeHV1SmhxcEpBZDlVVE01QnRnQldTNm9sUXN1bldrYzZjeGxJWUNKb2dHNFV0a0ZpeWFVNXhuU04zTWlCbHVTQzFKM05YLXhnSXU2TXFkVm9WX3NCck5KeTRTMEtTOS13U1dmaFlwNUpXTkVKdDZ6MGhuNE5pSTZLRDAzUFpMOVRFNzNlMWJlNHJJVTZEZVp6QQ?oc=5",
-   "source": "Business News Nigeria",
-   "ts": 1796702509,
-   "affects": []
   }
  ],
- "generated_at": "2026-12-08T19:47:00+00:00"
+ "generated_at": "2026-12-09T04:44:07+00:00"
 }
