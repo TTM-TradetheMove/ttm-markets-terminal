@@ -315,6 +315,8 @@ document.addEventListener('click', async ev => {
   else if(t.id === 'rmPollBtn'){ pollForm(); }
   else if(t.id === 'rmPoAdd'){ const c = $('rmPopts'); if(c && c.children.length < 10){ const i = document.createElement('input'); i.placeholder = 'Option ' + (c.children.length + 1); i.maxLength = 100; i.autocomplete = 'off'; i.style.cssText = 'width:100%;box-sizing:border-box;margin-bottom:6px'; c.appendChild(i); } }
   else if(t.id === 'rmPoGo'){ await pollCreate(); }
+  else if(t.dataset && t.dataset.schc){ await api('/rest/v1/ttm_room_sched?id=eq.' + t.dataset.schc, {method: 'PATCH', headers: {Prefer: 'return=minimal'}, body: JSON.stringify({status: 'cancelled'})}); schedLoad(); }
+  else if(t.dataset && t.dataset.schn){ await api('/rest/v1/ttm_room_sched?id=eq.' + t.dataset.schn, {method: 'PATCH', headers: {Prefer: 'return=minimal'}, body: JSON.stringify({send_at: new Date().toISOString()})}); const nn = $('rmNote'); if(nn) nn.textContent = 'It goes out within a minute.'; setTimeout(schedLoad, 1000); }
   else if(t.dataset && t.dataset.pwho){ await pollWho(t.dataset.pwho); RM.sig = ''; rmLoad(true); }
   else if(t.dataset && t.dataset.vote){ const t2 = t.closest('[data-vote]') || t, [mid, op] = t2.dataset.vote.split('|'), mine = (RM.votes[mid] || []).some(v => v.user_id === USER.id && v.opt === +op);
     if(mine) await api('/rest/v1/ttm_room_votes?msg_id=eq.' + mid + '&user_id=eq.' + USER.id + '&opt=eq.' + op, {method: 'DELETE'});
@@ -1540,9 +1542,12 @@ async function pollCreate(){
   const n = $('rmNote'), q = ($('rmPq').value || '').trim(), opts = [...document.querySelectorAll('#rmPopts input')].map(x => x.value.trim()).filter(Boolean);
   if(!q || opts.length < 2){ n.textContent = 'Enter a question and at least two options.'; return; }
   let rooms = [RM.room]; { const ck = Array.from(document.querySelectorAll('.rmToBox:checked')).map(c => c.value).filter(rmCan); if(ck.length) rooms = ck; }
-  const r = await api('/rest/v1/ttm_room_msgs', {method: 'POST', headers: {Prefer: 'return=minimal'}, body: JSON.stringify(rooms.map(rm => ({room: rm, body: '📊 ' + q, poll: Object.assign({q, opts: opts.slice(0, 10), multi: !!$('rmPMulti').checked}, +($('rmPDur') || {}).value > 0 ? {ends: Date.now() + (+$('rmPDur').value) * 864e5, days: +$('rmPDur').value} : {})})))});
-  if(!r.ok){ n.textContent = 'Could not post the poll. Run the polls step (supabase/polls.sql) in Supabase.'; return; }
-  const b = $('rmPollBox'); b.style.display = 'none'; b.dataset.open = ''; n.textContent = (rooms.length > 1 ? 'Poll posted to ' + rooms.length + ' rooms (' + rooms.map(x => (ROOMS.find(z => z[0] === x) || [0, x])[1]).join(', ') + ').' : 'Poll posted.') + (+($('rmPDur') || {}).value > 0 ? ' It closes in ' + pollLeft(Date.now() + (+$('rmPDur').value) * 864e5) + ' and you get the results as an alert.' : ''); await rmLoad(true); const l = $('rmList'); if(l) l.scrollTop = l.scrollHeight;
+  const dur = +($('rmPDur') || {}).value > 0 ? +$('rmPDur').value : 0, multi = !!$('rmPMulti').checked; n.textContent = 'Posting…';
+  const res = await rmPostMulti(rooms, (rm, delayed) => ({body: '📊 ' + q, poll: Object.assign({q, opts: opts.slice(0, 10), multi}, dur ? (delayed ? {days: dur} : {ends: Date.now() + dur * 864e5, days: dur}) : {})}), m => { n.textContent = m; });
+  if(!res.sent.length && !res.later.length){ n.textContent = 'Could not post the poll. ' + rmPostSummary(res) + (res.bad.some(x => /server refused/.test(x.why)) ? 'Run the polls step (supabase/polls.sql) in Supabase if this keeps happening.' : ''); return; }
+  const b = $('rmPollBox'); b.style.display = 'none'; b.dataset.open = ''; n.textContent = 'Poll: ' + rmPostSummary(res) + (dur ? 'It runs for ' + (dur === 7 ? '1 week' : dur === 14 ? '2 weeks' : dur + ' day' + (dur > 1 ? 's' : '')) + ' from when it is posted, and you get the results as an alert.' : '') + (res.bad.length ? ' The poll form is still open, tick the missing room and post it again.' : '');
+  if(res.bad.length){ b.style.display = ''; b.dataset.open = '1'; document.querySelectorAll('.rmToBox').forEach(c => { c.checked = res.bad.some(x => x.room === c.value); }); }
+  await rmLoad(true); schedLoad();
 }
 function rxHtml(m){
   const l = RM.rx[m.id] || [], by = {}; l.forEach(x => { (by[x.emoji] = by[x.emoji] || []).push(x.user_id); });
@@ -1567,7 +1572,7 @@ function rmBuild(){
       <div id="rmPrev" style="display:none;padding:8px 12px;border-top:1px solid var(--line)"></div>
       <div id="rmGifBox" style="display:none;padding:8px 10px;border-top:1px solid var(--line)"></div>
       <div id="rmPollBox" style="display:none;padding:10px;border-top:1px solid var(--line)"></div>
-      ${ROOMS.filter(r => rmCan(r[0]) && rmVis(r[0])).length > 1 ? `<div id="rmTo" style="display:flex;gap:12px;flex-wrap:wrap;align-items:center;padding:8px 12px;border-top:1px solid var(--line);font-size:13px"><b>Send to:</b>${ROOMS.filter(r => rmCan(r[0]) && rmVis(r[0])).map(r => `<label style="display:flex;gap:5px;align-items:center;cursor:pointer"><input type="checkbox" class="rmToBox" value="${r[0]}"> ${r[1]}</label>`).join('')}<button class="rr-btn ghost sm" id="rmToAll" type="button">All my rooms</button></div>` : ''}
+      ${ROOMS.filter(r => rmCan(r[0]) && rmVis(r[0])).length > 1 ? `<div id="rmTo" style="display:flex;gap:12px;flex-wrap:wrap;align-items:center;padding:8px 12px;border-top:1px solid var(--line);font-size:13px"><b>Send to:</b>${ROOMS.filter(r => rmCan(r[0]) && rmVis(r[0])).map(r => `<label style="display:flex;gap:5px;align-items:center;cursor:pointer"><input type="checkbox" class="rmToBox" value="${r[0]}"> ${r[1]}</label>`).join('')}<button class="rr-btn ghost sm" id="rmToAll" type="button">All my rooms</button>${PROF && PROF.is_admin ? `<label style="display:flex;gap:5px;align-items:center" title="Pro goes first. Each later room waits this long after the one before it.">⏱ Gap <select id="rmGap" style="width:auto"><option value="0">none</option><option value="15">15 min</option><option value="30">30 min</option><option value="60">1 hour</option><option value="120">2 hours</option><option value="240">4 hours</option></select></label>` : ''}</div>${PROF && PROF.is_admin ? '<div id="rmSched"></div>' : ''}` : ''}
       <div id="rmEmoBox" style="display:none;padding:8px 10px;border-top:1px solid var(--line);flex-wrap:wrap;gap:4px">${EMO.map(k => `<button class="rm-rx" data-emo="${k}" style="font-size:18px">${k}</button>`).join('')}</div>
       <div id="rmInRow" style="display:flex;flex-wrap:wrap;gap:8px;padding:10px;border-top:1px solid var(--line);align-items:flex-end"><button class="rr-btn ghost sm" id="rmEmoBtn" title="Emoji">😊</button><button class="rr-btn ghost sm" id="rmGifBtn" title="GIF">GIF</button>${PROF && PROF.is_admin ? '<button class="rr-btn ghost sm" id="rmPollBtn" title="Create a poll">Poll</button>' : ''}<button class="rr-btn ghost sm" id="rmMicBtn" title="Record a voice note">🎤 Voice</button><button class="rr-btn ghost sm" id="rmImgBtn" title="Add a screenshot">Image</button><input type="file" id="rmFile" accept="image/*" style="display:none"><textarea id="rmIn" data-at="1" rows="2" spellcheck="true" autocorrect="on" autocapitalize="sentences" autocomplete="on" maxlength="1000" placeholder="Write a message. Paste a TradingView snapshot link or an image." style="flex:1;resize:none;background:rgba(255,255,255,.05);border:1px solid var(--line);color:var(--text);border-radius:10px;padding:9px 10px;font:inherit;font-size:14px;max-height:120px"></textarea><button class="rr-btn sm" id="rmSend">Send</button></div></div>
     <p class="calendar-note" id="rmNote" style="margin:8px 0 0">Be respectful. TTM can remove messages and mute members, and can see who has read its messages (switch off \u201cShow me as online\u201d in your settings to stay private). You can edit your own messages. Nothing here is financial advice.</p>`;
@@ -1669,6 +1674,36 @@ async function rmPick1(file){
     if(!blob || blob.size > 2e6){ if(n) n.textContent = 'That image is too large. Try a smaller screenshot.'; return; }
     RM.pend = {blob, url: URL.createObjectURL(blob)}; rmPrev(); }catch(err){ if(n) n.textContent = 'Could not read that image.'; }
 }
+// Post one message to several rooms. Pro goes first, then Premium, then Free. Admin can set a gap (15 min to 2 h): the later rooms are queued
+// in ttm_room_sched and a Supabase job posts them when due. Without a gap they go 3.5 s apart (the chat allows one message every few seconds).
+// Each room is retried, and a failure never stops the other rooms: the result says exactly which rooms went out and which did not.
+const RM_ORD = {pro: 0, premium: 1, free: 2}, rmRoomName = x => (ROOMS.find(z => z[0] === x) || [0, x])[1], rmWait = ms => new Promise(z => setTimeout(z, ms));
+async function rmPostMulti(rooms, mk, say){
+  rooms = rooms.slice().sort((x, y) => (RM_ORD[x] == null ? 9 : RM_ORD[x]) - (RM_ORD[y] == null ? 9 : RM_ORD[y]));
+  const gap = PROF && PROF.is_admin && $('rmGap') ? +$('rmGap').value || 0 : 0, res = {sent: [], later: [], bad: []}; let first = true;
+  for(let k = 0; k < rooms.length; k++){
+    const rm = rooms[k], row = Object.assign({room: rm}, mk(rm, k > 0 && gap > 0));
+    if(k > 0 && gap > 0){
+      let r = null; try{ r = await api('/rest/v1/ttm_room_sched', {method: 'POST', headers: {Prefer: 'return=minimal'}, body: JSON.stringify([{user_id: USER.id, room: rm, body: row.body || '', img: row.img || null, audio: row.audio || null, audio_secs: row.audio_secs || null, poll: row.poll || null, send_at: new Date(Date.now() + k * gap * 60000).toISOString()}])}); }catch(e){}
+      if(r && r.ok) res.later.push({room: rm, mins: k * gap}); else res.bad.push({room: rm, why: 'could not schedule it. Run supabase/room_sched.sql in Supabase'}); continue; }
+    if(!first){ say && say('Sent to ' + rmRoomName(res.sent[res.sent.length - 1] || rooms[k - 1]) + '. Next: ' + rmRoomName(rm) + '…'); await rmWait(3500); } first = false;
+    let r = null, why = '';
+    for(let t = 0; t < 4; t++){
+      try{ r = await api('/rest/v1/ttm_room_msgs', {method: 'POST', headers: {Prefer: 'return=minimal'}, body: JSON.stringify([row])}); }catch(e){ r = null; why = 'the connection dropped'; }
+      if(r && r.ok) break;
+      const m = JSON.stringify((r && r.json) || ''); if(r){ if(/Slow down/i.test(m)) why = 'the chat limit (one message every few seconds)'; else { why = /row-level|permission|mute/i.test(m) ? 'you cannot post in this room (muted, or not in the plan)' : 'the server refused it (' + ((r.json && r.json.message) || r.status) + ')'; break; } }
+      if(t < 3){ say && say('Retrying ' + rmRoomName(rm) + '…'); await rmWait(4000); } }
+    if(r && r.ok) res.sent.push(rm); else res.bad.push({room: rm, why});
+  }
+  return res;
+}
+const rmPostSummary = res => (res.sent.length ? 'Sent to ' + res.sent.map(rmRoomName).join(', ') + '. ' : '') + (res.later.length ? 'Queued: ' + res.later.map(x => rmRoomName(x.room) + ' in ' + (x.mins >= 60 ? +(x.mins / 60).toFixed(1) + ' h' : x.mins + ' min')).join(', ') + '. ' : '') + (res.bad.length ? 'NOT sent to ' + res.bad.map(x => rmRoomName(x.room) + ' (' + x.why + ')').join('; ') + '. ' : '');
+async function schedLoad(){
+  const box = $('rmSched'); if(!box || !USER || !PROF || !PROF.is_admin) return;
+  const r = await api('/rest/v1/ttm_room_sched?select=id,room,body,send_at,status,err&status=in.(pending,failed)&order=send_at.asc&limit=30').catch(() => null);
+  if(!r || !r.ok || !Array.isArray(r.json) || !r.json.length){ box.innerHTML = ''; return; }
+  box.innerHTML = '<div style="margin:6px 0;padding:8px 12px;border-radius:10px;background:rgba(232,176,56,.1);border:1px solid rgba(232,176,56,.4);font-size:13px"><b>⏱ Queued posts</b>' + r.json.map(x => { const m = Math.round((new Date(x.send_at) - Date.now()) / 60000); return '<div style="display:flex;gap:8px;align-items:center;margin-top:4px;flex-wrap:wrap"><span><b>' + rmRoomName(x.room) + '</b> · ' + (x.status === 'failed' ? '<span style="color:#ef5350">failed: ' + e(x.err || '') + '</span>' : m <= 0 ? 'sending now' : 'in ' + (m >= 60 ? Math.floor(m / 60) + ' h ' + (m % 60) + ' min' : m + ' min')) + ' · ' + e(String(x.body || '').slice(0, 40) || 'voice / image') + '</span><button class="rr-btn ghost sm" data-schc="' + x.id + '" type="button">' + (x.status === 'failed' ? 'Dismiss' : 'Cancel') + '</button>' + (x.status === 'pending' ? '<button class="rr-btn ghost sm" data-schn="' + x.id + '" type="button">Send now</button>' : '') + '</div>'; }).join('') + '</div>';
+}
 async function rmSend(){
   if(RM.sending || RM.muted) return; const i = $('rmIn'), n = $('rmNote'), body = (i.value || '').trim(); if(!body && !RM.pend && !RM.voice) return; if(!RM.room || RM.rec) return;
   RM.sending = true; n.textContent = RM.pend || RM.voice ? 'Uploading…' : 'Sending…';
@@ -1686,16 +1721,14 @@ async function rmSend(){
       if(!sc || !sc.ok){ n.textContent = sc && sc.reason ? 'Image blocked: ' + sc.reason + '.' : 'Could not scan the image, so it was not sent. Try again.'; RM.pend = null; rmPrev(); return; }
       img = sc.url; }
     let rooms = [RM.room]; { const ck = Array.from(document.querySelectorAll('.rmToBox:checked')).map(c => c.value).filter(rmCan); if(ck.length) rooms = ck; }
-    const ORD = {pro: 0, premium: 1, free: 2}; rooms = rooms.slice().sort((x, y) => (ORD[x] == null ? 9 : ORD[x]) - (ORD[y] == null ? 9 : ORD[y]));
-    let r = null, done = 0;
-    for(let k = 0; k < rooms.length; k++){
-      if(k > 0){ n.textContent = 'Sent to ' + rooms[k - 1] + '. Next: ' + rooms[k] + '…'; await new Promise(z => setTimeout(z, 3500)); }
-      r = await api('/rest/v1/ttm_room_msgs', {method: 'POST', headers: {Prefer: 'return=minimal'}, body: JSON.stringify([{room: rooms[k], body: RM.reply ? ('>> ' + (RM.reply.id ? '#' + RM.reply.id + ' ' : '') + RM.reply.name.replace(/[|\n]/g, ' ').slice(0, 40) + ' | ' + RM.reply.snip.replace(/[\n]/g, ' ').slice(0, 140) + '\n' + body).slice(0, 1000) : body, img, audio, audio_secs}])});
-      if(!r.ok) break; done++;
-    }
-    if(!r.ok){ const m = JSON.stringify(r.json || ''); n.textContent = (done ? 'Sent to ' + done + ' of ' + rooms.length + ' rooms. ' : '') + (/Slow down/i.test(m) ? 'Slow down a little, one message every few seconds.' : 'You cannot post in one of these rooms (muted, or not included in your plan).'); if(done){ i.value = ''; RM.pend = null; RM.voice = null; rmPrev(); await rmLoad(true); } return; }
-    i.value = ''; RM.reply = null; rmReplyBar(); RM.pend = null; RM.voice = null; rmPrev(); n.textContent = rooms.length > 1 ? 'Sent to ' + rooms.length + ' rooms.' : ''; await rmLoad(true); const l = $('rmList'); if(l) l.scrollTop = l.scrollHeight;
-  } finally { RM.sending = false; }
+    const txt = RM.reply ? ('>> ' + (RM.reply.id ? '#' + RM.reply.id + ' ' : '') + RM.reply.name.replace(/[|\n]/g, ' ').slice(0, 40) + ' | ' + RM.reply.snip.replace(/[\n]/g, ' ').slice(0, 140) + '\n' + body).slice(0, 1000) : body;
+    const res = await rmPostMulti(rooms, () => ({body: txt, img, audio, audio_secs}), m => { n.textContent = m; });
+    if(res.sent.length || res.later.length){ i.value = ''; RM.reply = null; rmReplyBar(); RM.pend = null; RM.voice = null; rmPrev(); }
+    n.textContent = res.bad.length ? rmPostSummary(res) + 'Tick the missing room and press Send again to retry it.' : (rooms.length > 1 || res.later.length ? rmPostSummary(res) : '');
+    if(res.bad.length && (res.sent.length || res.later.length)){ document.querySelectorAll('.rmToBox').forEach(c => { c.checked = res.bad.some(x => x.room === c.value); }); }
+    await rmLoad(true); schedLoad(); const l = $('rmList'); if(l) l.scrollTop = l.scrollHeight;
+  }catch(e){ n.textContent = 'Something went wrong sending (' + String((e && e.message) || e).slice(0, 80) + '). Check which rooms got it, then try again.'; }
+  finally { RM.sending = false; }
 }
 window.ttmPostRoom = async function(room, blob, text){
   if(!chatOK || !rmCan(room)) return {ok: false, error: 'You cannot post in the ' + room + ' room.'};
@@ -1720,6 +1753,10 @@ setInterval(() => { let v = null; try{ v = JSON.parse(sessionStorage.getItem('tt
   if(!show){ if(b) b.remove(); return; } if(b) return; b = document.createElement('button'); b.id = 'ttmBackLens'; b.type = 'button'; b.textContent = '← Back to TTM LENS'; b.style.cssText = 'position:fixed;left:12px;bottom:calc(14px + env(safe-area-inset-bottom));z-index:5000;padding:11px 16px;border-radius:24px;background:#e8b038;color:#111;font:700 14px system-ui,sans-serif;border:0;box-shadow:0 4px 18px rgba(0,0,0,.5);cursor:pointer';
   b.onclick = () => { try{ sessionStorage.removeItem('ttm_back_lens'); }catch(x){} b.remove(); const q = new URLSearchParams({sym: v.sym || '', tf: v.tf || '', ex: v.ex || ''}); if(!v.page && window.ttmChartsOpen) window.ttmChartsOpen({sym: v.sym, tf: v.tf, ex: v.ex}); else location.href = BASE + 'charts/index.html?' + q.toString(); }; document.body.appendChild(b); }, 800);
 setTimeout(async () => { let v = null; try{ v = JSON.parse(sessionStorage.getItem('ttm_pend_chart') || 'null'); }catch(x){} if(!v || !document.getElementById('community')) return; try{ sessionStorage.removeItem('ttm_pend_chart'); }catch(x){} for(let k = 0; k < 40 && !(USER && chatOK()); k++) await new Promise(z => setTimeout(z, 400)); const b = await (await fetch(v.d)).blob(); window.ttmPostImage(b, v.t); }, 1500);
+document.addEventListener('change', ev => { if(ev.target && ev.target.id === 'rmGap'){ try{ localStorage.setItem('ttm_rm_gap', ev.target.value); }catch(x){} } });
+setInterval(() => { const g = $('rmGap'); if(g && !g.dataset.init){ g.dataset.init = '1'; try{ g.value = localStorage.getItem('ttm_rm_gap') || '0'; }catch(x){} } }, 1500);
+setInterval(() => { if($('rmSched') && !document.hidden) schedLoad(); }, 20000);
+setTimeout(() => { const g = $('rmGap'); if(g){ try{ g.value = localStorage.getItem('ttm_rm_gap') || '0'; }catch(x){} g.dataset.init = '1'; } schedLoad(); }, 2500);
 function rmStart(){ if(!$('rmApp')) return; clearInterval(RM.timer); RM.timer = setInterval(() => { if(!document.hidden && location.hash === '#community') rmLoad(false); }, 4000); }
 function rmAdminHtml(){ return `<div class="rr-card"><h3>Chat room mutes</h3><p class="calendar-note" style="margin:0 0 10px">Who can read and write each room is set in the access table above (rows "Chat room"). Muted members can still read but cannot post. Mute someone below, or press <b>mute</b> on any of their messages in the room. Delete any message with <b>delete</b> (tap twice).</p>
 <div style="display:flex;gap:8px;flex-wrap:wrap;margin:0 0 10px"><input id="rmMuteWho" placeholder="@X name or email" autocomplete="off" style="flex:1;min-width:180px"><select id="rmMuteRoom"><option value="all">All rooms</option><option value="free">Free room</option><option value="premium">Premium room</option><option value="pro">Pro room</option></select><button class="rr-btn sm" id="rmMuteBtn">Mute</button></div><p class="calendar-note" id="rmMuteNote" style="margin:0 0 8px"></p><div id="rmMutes"></div></div>`; }
