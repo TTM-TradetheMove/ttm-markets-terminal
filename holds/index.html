@@ -122,7 +122,7 @@ const avgOf = list => { const w = list.reduce((a, r) => a + (+r.pct || 0), 0); r
 // Average entry = weighted average of the filled buys. A call with no ladder at all uses the call price.
 const entryPx = h => { const f = buysOf(h).filter(o => o.st === 'filled'); if(f.length) return avgOf(f); return ordersOf(h).length ? null : (+h.called_px > 0 ? +h.called_px : null); };
 // My own position on a call (private, kept on this device, never posted): you enter the budget for the whole ladder once and the dollars are worked out from the call's filled buys and sells.
-const MYK = id => 'ttm_holds_my_' + id, myBud = h => { try{ const v = parseFloat(localStorage.getItem(MYK(h.id))); return v > 0 ? v : 0; }catch(e){ return 0; } };
+const MYK = id => 'ttm_holds_my_' + id, myBud = h => { try{ const v = parseFloat(localStorage.getItem(MYK(h.id))); if(v > 0) return v; }catch(e){} return +h.position_usd > 0 ? +h.position_usd : 0; };
 const mny = (h, v, plus) => window.ttmHid && window.ttmHid() ? '\u2022\u2022\u2022\u2022\u2022' : (v < 0 ? '-' : plus ? '+' : '') + sy(curOf(h)) + Math.abs(v).toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2});
 function myPos(h){
   const B = myBud(h); if(!B) return null; const by = buysOf(h), tot = by.reduce((a, o) => a + (+o.pct || 0), 0); if(!(tot > 0)) return null;
