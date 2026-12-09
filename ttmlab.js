@@ -126,6 +126,96 @@ const fmtD = x => dstr(x);
 /* =====================================================================
    1. CYCLE OVERLAY
    ===================================================================== */
+/* ---------- Peak ROI: each cycle from its peak, as a share of the peak price ---------- */
+const PKC = [
+  {k: 1, n: 'Peak 1 - Bottom 2', c: '#8b8b94', a: '2011-05-01', b: '2011-08-01'},
+  {k: 2, n: 'Peak 2 - Bottom 3', c: '#e5534b', a: '2013-09-01', b: '2014-03-01'},
+  {k: 3, n: 'Peak 3 - Bottom 4', c: '#e8873a', a: '2017-06-01', b: '2018-03-01'},
+  {k: 4, n: 'Peak 4 - Bottom 5', c: '#3fb97a', a: '2021-09-01', b: '2022-03-01', a2: '2021-03-01', b2: '2021-07-01'},
+  {k: 5, n: 'Peak 5 - Bottom 6', c: '#e040c8', a: '2024-06-01', b: null}
+];
+async function ccAll(sym){
+  let out = [], to = Math.floor(Date.now() / 1000);
+  for(let g = 0; g < 6; g++){
+    const r = await fetch('https://min-api.cryptocompare.com/data/v2/histoday?fsym=' + sym + '&tsym=USD&limit=2000&toTs=' + to); if(!r.ok) throw new Error('cc');
+    const j = await r.json(), a = ((j.Data && j.Data.Data) || []).filter(x => x.close > 0); if(!a.length) break;
+    out = a.map(x => ({t: x.time * 1000, p: x.close})).concat(out); to = a[0].time - 86400; if(a.length < 1500) break;
+  }
+  if(out.length < 200) throw new Error('cc short'); out.sort((x, y) => x.t - y.t); return out;
+}
+async function assetLong(sym){
+  if(sym === 'BTC') return btcLong();
+  const key = 'al_' + sym; if(KC[key]) return KC[key];
+  let S; try{ S = await ccAll(sym); }catch(e){ S = await klines(sym + 'USDT', true); }
+  return KC[key] = S;
+}
+function peakCycles(S, apr){
+  const ts = S.map(r => r.t), ps = S.map(r => r.p), last = ps.length - 1, out = [];
+  const idx = d => { const t = Date.parse(d); let i = 0; while(i < last && ts[i] < t) i++; return i; };
+  PKC.forEach(c => {
+    const a = c.k === 4 && apr ? c.a2 : c.a, b = c.k === 4 && apr ? c.b2 : c.b;
+    if(b && ts[0] > Date.parse(b)) return;
+    const ia = idx(a), ib = b ? Math.min(last, idx(b)) : last; let pk = ia; for(let i = ia; i <= ib; i++) if(ps[i] > ps[pk]) pk = i;
+    if(pk === 0 && ts[0] > Date.parse(a)) return;
+    if(pk >= last - 1 && c.k !== 5) return;
+    out.push({k: c.k, n: c.n + (c.k === 4 ? (apr ? ' (Apr)' : ' (Nov)') : ''), c: c.c, pk, cur: !b});
+  });
+  out.forEach((c, i) => { const nx = out[i + 1], lim = Math.min(last, nx ? nx.pk : last, c.pk + 600); let bt = c.pk; for(let k = c.pk; k <= lim; k++) if(ps[k] < ps[bt]) bt = k; c.bt = c.cur ? (() => { let m = c.pk; for(let k = c.pk; k <= last; k++) if(ps[k] < ps[m]) m = k; return m; })() : bt; c.nx = nx ? nx.pk : last; });
+  return {ts, ps, last, cyc: out};
+}
+const PKS = {asset: 'BTC', len: 'bottom', apr: false, ma: 0, log: true, avg: '', sd: 1, hide: {}};
+async function peakRoi(box){
+  const wrap = document.createElement('div'); box.appendChild(wrap);
+  const ch = card(wrap, 'Peak ROI: each cycle from its peak', '', 'pr1', {h: 380, logY: true, fmtY: v => v.toFixed(2), fmtX: v => Math.round(v) + 'd', fmtX2: v => 'Day ' + Math.round(v), xMin: 0, series: [], hl: [{y: 1, c: '#555'}]});
+  const cardEl = ch.o.tipEl.parentNode, h3 = cardEl.querySelector('h3'), sub = cardEl.querySelector('p'), tip = ch.o.tipEl;
+  const bt = (grp, v, l) => '<button class="lb-btn' + (PKS[grp] === v ? ' on' : '') + '" data-g="' + grp + '" data-v="' + v + '">' + l + '</button>';
+  const ctl = document.createElement('div'); ctl.style.cssText = 'display:flex;flex-wrap:wrap;gap:10px 18px;align-items:flex-end;margin:0 0 12px';
+  const lab = t => '<div style="font-size:10.5px;letter-spacing:.09em;text-transform:uppercase;color:#8a8a92;margin:0 0 4px">' + t + '</div>';
+  const grp = (t, inner) => '<div>' + lab(t) + '<div class="lb-tabs" style="margin:0">' + inner + '</div></div>';
+  ctl.innerHTML = '<div id="prA"></div><div id="prL"></div><div id="prP"></div>'
+    + '<div>' + lab('Smoothing') + '<select class="lb-sel" id="prM"><option value="0">None</option><option value="7">7-day average</option><option value="14">14-day average</option><option value="30">30-day average</option></select></div>'
+    + '<div id="prS"></div>'
+    + '<div>' + lab('Average line') + '<select class="lb-sel" id="prV"><option value="">None</option><option value="mean">Average of finished cycles</option><option value="median">Median of finished cycles</option></select></div>'
+    + '<div>' + lab('Band width (SD)') + '<input class="lb-sel" id="prD" type="number" min="0" max="4" step="0.25" style="width:70px"></div>';
+  cardEl.insertBefore(ctl, cardEl.querySelector('canvas'));
+  const leg = document.createElement('div'); leg.className = 'lb-tabs'; leg.style.margin = '10px 0 0'; cardEl.appendChild(leg);
+  const note = document.createElement('p'); note.className = 'lb-n'; cardEl.appendChild(note);
+  const $c = id => cardEl.querySelector('#' + id);
+  const draw = async () => {
+    $c('prA').innerHTML = grp('Asset', ['BTC', 'ETH', 'XRP', 'LTC', 'ADA'].map(a => bt('asset', a, a)).join(''));
+    $c('prL').innerHTML = grp('Data length', bt('len', 'bottom', 'To bottom') + bt('len', 'm3', '3 months out') + bt('len', 'peak', 'To next peak'));
+    $c('prP').innerHTML = grp('2021 peak', bt('apr', false, 'November') + bt('apr', true, 'April'));
+    $c('prS').innerHTML = grp('ROI scale', bt('log', false, 'Linear') + bt('log', true, 'Logarithmic'));
+    $c('prM').value = PKS.ma; $c('prV').value = PKS.avg; $c('prD').value = PKS.sd;
+    let S; tip.textContent = 'Loading ' + PKS.asset + ' history…';
+    try{ S = await assetLong(PKS.asset); }catch(e){ ch.o.series = []; ch.draw(); tip.textContent = 'The ' + PKS.asset + ' price history could not be loaded right now. Try again in a minute.'; return; }
+    const R = peakCycles(S, PKS.apr), ts = R.ts, ps = R.ps, last = R.last, hid = PKS.hide;
+    const sma = (y, n) => n < 2 ? y : y.map((_, i) => { let t = 0, c = 0; for(let k = Math.max(0, i - n + 1); k <= i; k++){ t += y[k]; c++; } return t / c; });
+    const lines = R.cyc.map(c => { const end = c.cur ? last : PKS.len === 'bottom' ? c.bt : PKS.len === 'm3' ? Math.min(c.nx, last, c.bt + 90) : c.nx, y = [], x = []; for(let i = c.pk; i <= end; i++){ x.push((ts[i] - ts[c.pk]) / DAY); y.push(ps[i] / ps[c.pk]); } return {c, x, y: sma(y, +PKS.ma), end}; });
+    const series = lines.map(l => ({x: l.x, y: l.y, c: l.c.c, w: l.c.cur ? 2.8 : 1.5, name: l.c.n, off: !!hid[l.c.k]}));
+    const fin = lines.filter(l => !l.c.cur && !hid[l.c.k]);
+    if(PKS.avg && fin.length >= 2){
+      const L = Math.max(...fin.map(l => l.x.length)), ax = [], am = [], up = [], dn = [];
+      for(let d = 0; d < L; d++){ const v = fin.map(l => l.y[d]).filter(z => z != null); if(v.length < 2) break;
+        const mean = v.reduce((a, b) => a + b, 0) / v.length, srt = v.slice().sort((a, b) => a - b), mid = PKS.avg === 'median' ? (srt.length % 2 ? srt[srt.length >> 1] : (srt[srt.length / 2 - 1] + srt[srt.length / 2]) / 2) : mean, sd = Math.sqrt(v.reduce((a, b) => a + (b - mean) * (b - mean), 0) / (v.length - 1));
+        ax.push(d); am.push(mid); up.push(mid + PKS.sd * sd); dn.push(Math.max(.001, mid - PKS.sd * sd)); }
+      const nm = PKS.avg === 'median' ? 'Median' : 'Average';
+      series.push({x: ax, y: am, c: '#ffffff', w: 2.4, name: nm + ' (finished cycles)'});
+      if(+PKS.sd > 0){ series.push({x: ax, y: up, c: '#ffffffaa', w: 1.2, dash: [5, 4], name: '+' + PKS.sd + ' SD'}); series.push({x: ax, y: dn, c: '#ffffffaa', w: 1.2, dash: [5, 4], name: '-' + PKS.sd + ' SD'}); }
+    }
+    const cur = lines.find(l => l.c.cur), maxX = Math.max(1, ...series.filter(z => !z.off).map(z => z.x[z.x.length - 1] || 0));
+    ch.o.series = series; ch.o.logY = !!PKS.log; ch.o.xMax = maxX; ch.o.yMin = PKS.log ? null : 0; ch.o.yMax = null; ch.o.fmtY = v => v.toFixed(2);
+    h3.textContent = PKS.asset + ' market cycle peak ROI';
+    sub.innerHTML = cur ? 'ROI from last market cycle peak: <b style="color:#e040c8">' + (ps[last] / ps[cur.c.pk]).toFixed(3) + '</b> (' + Math.round((ts[last] - ts[cur.c.pk]) / DAY) + ' days since the ' + dstr(ts[cur.c.pk]) + ' peak). Every line starts at 1.00 on its own peak day and shows what fraction of the peak price was left.' : 'Every line starts at 1.00 on its own peak day and shows what fraction of the peak price was left.';
+    leg.innerHTML = '<span style="align-self:center;font-size:12px;color:#8a8a92">Show or hide:</span>' + R.cyc.map(c => '<button class="' + (hid[c.k] ? '' : 'on') + '" data-k="' + c.k + '" style="' + (hid[c.k] ? '' : 'background:' + c.c + ';border-color:' + c.c + ';color:#0b0b0d') + '">' + c.n + '</button>').join('');
+    note.innerHTML = 'ROI = price divided by the cycle-peak price. Peaks are the highest close in each cycle\'s peak window, bottoms the lowest close before the next peak (or so far, for the current cycle). 2021 peak: April covers Mar to Jun 2021, November covers Sep 2021 to Feb 2022. To next peak runs each cycle all the way to the following peak. ' + (PKS.asset === 'BTC' ? 'Bitcoin before the newest years is worked out from market cap and supply, so very early years are approximate. ' : 'Not every coin existed in every cycle, so only the cycles it has data for are shown. ') + 'Educational only, not financial advice.';
+    tip.textContent = 'Hover or tap the chart to read values.'; ch.draw();
+  };
+  cardEl.addEventListener('click', e => { const b = e.target.closest('button'); if(!b) return; if(b.dataset.g){ const g = b.dataset.g, v = b.dataset.v; PKS[g] = g === 'apr' || g === 'log' ? v === 'true' : v; draw(); } else if(b.dataset.k){ PKS.hide[b.dataset.k] = !PKS.hide[b.dataset.k]; draw(); } });
+  cardEl.addEventListener('change', e => { const t = e.target; if(t.id === 'prM') PKS.ma = +t.value; else if(t.id === 'prV') PKS.avg = t.value; else if(t.id === 'prD') PKS.sd = Math.max(0, Math.min(4, +t.value || 0)); else return; draw(); });
+  await draw();
+}
+
 async function renderCycle(box){
   box.innerHTML = '<p class="lb-n">Loading price history…</p>';
   let S; try{ S = await btcLong(); }catch(e){ box.innerHTML = '<p class="lb-n">The price history could not be loaded right now. Try again in a minute.</p>'; return; }
@@ -143,16 +233,14 @@ async function renderCycle(box){
     + '<div class="lb-st"><small>Past cycles bottomed</small><b>' + dmin + ' to ' + dmax + ' days</b><em>after the top (average ' + davg + ')</em></div>'
     + '<div class="lb-st"><small>Past drawdowns</small><b>' + past.map(p => pct(p.dd)).join(', ') + '</b><em>top to bottom, 2013, 2017, 2021</em></div>';
   box.appendChild(g);
-  const bar = document.createElement('div'); bar.className = 'lb-tabs'; box.appendChild(bar);
-  const trace = (c, from, maxD, base) => { const x = [], y = []; for(let i = from; i <= last && (ts[i] - ts[from]) / DAY <= maxD; i++){ x.push((ts[i] - ts[from]) / DAY); y.push(ps[i] / (base || ps[from])); } return {x, y}; };
-  const ch1 = card(box, 'This cycle against the last three, from each top', 'Each line starts at its own cycle top (100%) and shows how far price fell and how long it took. The gold line is the current cycle.', 'co1', {h: 340, logY: true, fmtY: v => Math.round(v * 100) + '%', fmtX: v => Math.round(v) + 'd', fmtX2: v => 'Day ' + Math.round(v), xMin: 0, xMax: 1100,
-    series: cy.map(c => { const t = trace(c, c.pk, 1100); return {x: t.x, y: t.y, c: c.c, w: c.n === 'Current cycle' ? 2.6 : 1.4, name: c.n}; }), hl: [{y: 1, c: '#555'}, {y: .5, c: '#444', t: '-50%'}, {y: .2, c: '#444', t: '-80%'}]});
+    await peakRoi(box);
   const hv = [['2012 halving', '2012-11-28', '#8b8b94'], ['2016 halving', '2016-07-09', '#5aa9e6'], ['2020 halving', '2020-05-11', '#b07cf7'], ['2024 halving', '2024-04-20', GOLD]];
   const hd = hv.map(([n, d, c]) => { const i = at(d); const x = [], y = []; for(let k = i; k <= last && (ts[k] - ts[i]) / DAY <= 1500; k++){ x.push((ts[k] - ts[i]) / DAY); y.push(ps[k] / ps[i]); } return {n, c, i, x, y}; });
   const ch2 = card(box, 'Return since each halving', 'Price as a multiple of the price on halving day. 1x means back to the halving price.', 'co2', {h: 320, logY: true, fmtY: v => (v >= 10 ? Math.round(v) : v.toFixed(1)) + 'x', fmtX: v => Math.round(v) + 'd', fmtX2: v => 'Day ' + Math.round(v), xMin: 0, xMax: 1500,
     series: hd.map(h => ({x: h.x, y: h.y, c: h.c, w: h.n === '2024 halving' ? 2.6 : 1.4, name: h.n})), hl: [{y: 1, c: '#555', t: '1x'}]});
-  bar.innerHTML = '<span style="align-self:center;font-size:12px;color:#8a8a92">Show cycles:</span>';
-  cy.forEach((c, k) => { const b = document.createElement('button'); b.className = 'on'; b.innerHTML = '<span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:' + c.c + ';margin-right:6px"></span>' + c.n; b.onclick = () => { const off = b.classList.toggle('on') === false; ch1.o.series[k].off = off; ch2.o.series[k].off = off; ch1.draw(); ch2.draw(); }; bar.appendChild(b); });
+  const bar = document.createElement('div'); bar.className = 'lb-tabs'; box.insertBefore(bar, ch2.o.tipEl.parentNode);
+  bar.innerHTML = '<span style="align-self:center;font-size:12px;color:#8a8a92">Show halving lines:</span>';
+  cy.forEach((c, k) => { const b = document.createElement('button'); b.className = 'on'; b.innerHTML = '<span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:' + c.c + ';margin-right:6px"></span>' + c.n; b.onclick = () => { const off = b.classList.toggle('on') === false; ch2.o.series[k].off = off; ch2.draw(); }; bar.appendChild(b); });
   const t = document.createElement('div'); t.className = 'lb-card';
   t.innerHTML = '<h3>Cycle tops and bottoms</h3><p>Found from daily closes. The current bottom is the lowest close so far, not a final one.</p><table class="lb-t"><thead><tr><th>Cycle</th><th>Top</th><th>Bottom</th><th>Days top to bottom</th><th>Drop</th></tr></thead><tbody>'
     + cy.map(c => '<tr><td style="color:' + c.c + ';font-weight:700">' + c.n + '</td><td>' + dstr(ts[c.pk]) + '<br><small style="color:#8a8a92">' + usd(ps[c.pk]) + '</small></td><td>' + dstr(ts[c.bt]) + (c.done ? '' : ' (so far)') + '<br><small style="color:#8a8a92">' + usd(ps[c.bt]) + '</small></td><td>' + c.days + '</td><td style="color:#e5534b">' + pct(c.dd) + '</td></tr>').join('')
