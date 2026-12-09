@@ -5972,15 +5972,23 @@ function tcLevels(x){
   return L;
 }
 function tcSvg(x, rows){
-  const W = 620, H = 400, Lm = 6, Rm = 112, T = 14, B = 28, n = rows.length, lv = tcLevels(x);
-  let lo = Math.min(...rows.map(r => r.l)), hi = Math.max(...rows.map(r => r.h)); lv.forEach(l => { lo = Math.min(lo, l.p); hi = Math.max(hi, l.p); }); const pad = (hi - lo) * .05 || hi * .01; lo -= pad; hi += pad;
+  const W = 620, H = 440, Lm = 6, Rm = 124, T = 14, B = 28, n = rows.length, lv = tcLevels(x);
+  // Default view fits the candles, your orders, average entry and live price. The stop and targets are included when they are near; far ones are pinned at the side with an arrow so the candles stay readable. "Show all levels" fits everything.
+  const optl = l => l.k === 'Stop' || /^TP\d/.test(l.k);
+  let lo = Math.min(...rows.map(r => r.l)), hi = Math.max(...rows.map(r => r.h)); lv.forEach(l => { if(tc.all || !optl(l)){ lo = Math.min(lo, l.p); hi = Math.max(hi, l.p); } });
+  if(!tc.all){ const span0 = (hi - lo) || hi * .01, b0 = lo, b1 = hi; lv.forEach(l => { if(optl(l) && (l.p > b1 ? l.p - b1 <= span0 : l.p < b0 ? b0 - l.p <= span0 : true)){ lo = Math.min(lo, l.p); hi = Math.max(hi, l.p); } }); }
+  const pad = (hi - lo) * .06 || hi * .01; lo -= pad; hi += pad; lv.forEach(l => { l.far = l.p > hi ? 1 : l.p < lo ? -1 : 0; });
   const Y = v => T + (H - T - B) * (1 - (v - lo) / (hi - lo)), xw = (W - Lm - Rm) / n, X = i => Lm + xw * (i + .5), bw = Math.max(2, xw * .62), ms = TFMS[tc.tf] || 36e5; let g = '';
-  [0, .25, .5, .75, 1].forEach(f => { const v = lo + (hi - lo) * f; g += `<line x1="${Lm}" x2="${W - Rm}" y1="${Y(v)}" y2="${Y(v)}" stroke="rgba(255,255,255,.06)"/><text x="${W - Rm + 4}" y="${Y(v) + 3}" font-size="10" fill="#6c707b">${pr(v)}</text>`; });
+  [0, .125, .25, .375, .5, .625, .75, .875, 1].forEach(f => { const v = lo + (hi - lo) * f; g += `<line x1="${Lm}" x2="${W - Rm}" y1="${Y(v)}" y2="${Y(v)}" stroke="rgba(255,255,255,.06)"/><text x="${W - Rm + 4}" y="${Y(v) + 3}" font-size="10" fill="#6c707b">${pr(v)}</text>`; });
   rows.forEach((r, i) => { const up = r.c >= r.o, col = up ? '#3fb47a' : '#e0554d'; g += `<line x1="${X(i)}" x2="${X(i)}" y1="${Y(r.h)}" y2="${Y(r.l)}" stroke="${col}" stroke-width="1"/><rect x="${X(i) - bw / 2}" y="${Y(Math.max(r.o, r.c))}" width="${bw}" height="${Math.max(1, Math.abs(Y(r.o) - Y(r.c)))}" fill="${col}"/>`; });
   for(let k = 0; k < 4; k++){ const i = Math.round((n - 1) * k / 3), d = new Date(rows[i].t); g += `<text x="${X(i)}" y="${H - 8}" font-size="10" fill="#6c707b" text-anchor="middle">${ms >= 864e5 ? d.toLocaleDateString(undefined, {day: 'numeric', month: 'short'}) : d.toLocaleString(undefined, {day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'})}</text>`; }
-  lv.forEach(l => { g += `<line x1="${Lm}" x2="${W - Rm}" y1="${Y(l.p)}" y2="${Y(l.p)}" stroke="${l.col}" stroke-width="${l.w}" ${l.dash ? 'stroke-dasharray="6 4"' : ''}/>`; });
+  lv.forEach(l => { if(l.far) return; g += `<line x1="${Lm}" x2="${W - Rm}" y1="${Y(l.p)}" y2="${Y(l.p)}" stroke="${l.col}" stroke-width="${l.w}" ${l.dash ? 'stroke-dasharray="6 4"' : ''}/>`; });
   lv.forEach(l => { if(l.ord && l.ord.filled && l.ord.ft){ const i = rows.findIndex(r => r.t <= l.ord.ft && l.ord.ft < r.t + ms); if(i >= 0) g += `<path d="M${X(i)} ${Y(l.p) - 7} l6 11 h-12 z" fill="#e8b038" stroke="#000" stroke-width=".8"><title>${l.k} filled ${new Date(l.ord.ft).toLocaleString()}</title></path>`; } });
-  let last = -99; lv.slice().sort((a, b) => Y(a.p) - Y(b.p)).forEach(l => { let ty = Y(l.p); if(ty - last < 16) ty = last + 16; last = ty; g += `<rect x="${W - Rm + 40}" y="${ty - 9}" width="${Rm - 42}" height="16" rx="3" fill="${l.col}" opacity=".95"/><text x="${W - Rm + 44}" y="${ty + 3}" font-size="10.5" font-weight="700" fill="#111">${esc(l.k)}</text>`; });
+  const usedY = []; let last = -99; lv.filter(l => !l.far).sort((a, b) => Y(a.p) - Y(b.p)).forEach(l => { let ty = Y(l.p); if(ty - last < 16) ty = last + 16; last = ty; usedY.push(ty); g += `<rect x="${W - Rm + 40}" y="${ty - 9}" width="${Rm - 42}" height="16" rx="3" fill="${l.col}" opacity=".95"/><text x="${W - Rm + 44}" y="${ty + 3}" font-size="10.5" font-weight="700" fill="#111">${esc(l.k)}</text>`; });
+  let ft = T + 22, fb = H - B - 22; const fl = (l, up, y) => `<rect x="${W - Rm + 4}" y="${y - 9}" width="${Rm - 6}" height="16" rx="3" fill="${l.col}" opacity=".92"/><text x="${W - Rm + 8}" y="${y + 3}" font-size="10" font-weight="700" fill="#111">${up ? '▲' : '▼'} ${esc(l.k)} ${pr(l.p)} ${(l.p / x.snap.E - 1 >= 0 ? '+' : '') + ((l.p / x.snap.E - 1) * 100).toFixed(0)}%</text>`;
+  const free = (y, dir) => { for(let k = 0; k < 40 && usedY.some(u => Math.abs(u - y) < 17); k++) y += dir * 18; return y; };
+  lv.filter(l => l.far > 0).sort((a, b) => a.p - b.p).forEach(l => { ft = free(ft, 1); g += fl(l, 1, ft); usedY.push(ft); ft += 18; });
+  lv.filter(l => l.far < 0).sort((a, b) => b.p - a.p).forEach(l => { fb = free(fb, -1); g += fl(l, 0, fb); usedY.push(fb); fb -= 18; });
   return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block;background:#0e0e11;border-radius:10px">${g}</svg>`;
 }
 function tcOrdersHtml(x){
@@ -5991,7 +5999,7 @@ function tcOrdersHtml(x){
 }
 function paintTC(){
   if(!tc || !$('tcChart')) return; const x = loadSaved()[tc.i]; if(!x || !x.snap) return;
-  $('tcChart').innerHTML = tc.busy ? '<p class="calendar-note">Loading candles…</p>' : tc.rows ? tcSvg(x, tc.rows.slice(-90)) + `<p class="calendar-note" style="margin:6px 0 0">${esc(x.snap.asset)}/USDT · ${esc(tfName(tc.tf))} · ${esc(SRCS[tc.src] || tc.src)}. Gold = limit orders (dashed while waiting, triangle where one filled), white = average entry, red = stop, green = targets, blue = live price.</p>` : `<div class="rr-warn y">${esc(tc.err || 'No candles.')}</div>`;
+  $('tcChart').innerHTML = tc.busy ? '<p class="calendar-note">Loading candles…</p>' : tc.rows ? tcSvg(x, tc.rows.slice(-90)) + `<div style="margin:6px 0 0"><button class="rr-btn ghost sm" data-tcall="1">${tc.all ? 'Zoom in on the candles' : 'Show all levels (stop and targets)'}</button></div><p class="calendar-note" style="margin:6px 0 0">${esc(x.snap.asset)}/USDT · ${esc(tfName(tc.tf))} · ${esc(SRCS[tc.src] || tc.src)}. Gold = limit orders (dashed while waiting, triangle where one filled), white = average entry, red = stop, green = targets, blue = live price.</p>` : `<div class="rr-warn y">${esc(tc.err || 'No candles.')}</div>`;
   $('tcOrders').innerHTML = tcOrdersHtml(x);
   const full = (x.orders || []).length >= MAXLO; $('tcAdd').disabled = full; $('tcAddNote').textContent = full ? 'This trade already has the maximum of 12 orders.' : '';
 }
@@ -6024,6 +6032,7 @@ function tcAddOrder(){
 $('rrModalBody').addEventListener('click', e => {
   if(!tc || !$('rrModal').classList.contains('open') || !$('tcChart')) return; const t = e.target;
   if(t.id === 'tcClose'){ $('rrModal').classList.remove('open'); tc = null; }
+  else if(t.dataset && t.dataset.tcall != null){ tc.all = !tc.all; paintTC(); }
   else if(t.dataset && t.dataset.tf){ tc.tf = t.dataset.tf; document.querySelectorAll('#tcTf .filter-chip').forEach(b => b.classList.toggle('active', b.dataset.tf === tc.tf)); loadTC(); }
   else if(t.id === 'tcLive'){ const pp = priceOf(loadSaved()[tc.i].snap.asset); if(pp) $('tcAddP').value = String(pp.p); }
   else if(t.id === 'tcAdd') tcAddOrder();
