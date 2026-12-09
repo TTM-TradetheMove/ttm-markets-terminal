@@ -260,7 +260,7 @@ async function load(){
   U = {}; (u.json || []).forEach(x => { (U[x.hold_id] = U[x.hold_id] || []).push(x); });
   if(sel == null && R.length) sel = R[0].id;
   try{ push = window.ttmPushState ? await window.ttmPushState() : 'off'; }catch(e){ push = 'off'; }
-  if(PRE && ADMIN && !edit){ edit = PRE; msg = 'Filled in from LENS. Add the levels and a short thesis, then save to post the call and alert the team.'; } PRE = null;
+  if(PRE && ADMIN && !edit){ edit = PRE; msg = 'Filled in from LENS. Add the levels and a short thesis, then save to post the call. Pro and Team members get the alert with the plan, and anyone else with phone alerts on gets a teaser with no levels.'; } PRE = null;
   paint(); liveRefresh();
 }
 const fnCall = async body => { try{ const cfg = window.ttmCfg(), tk = await window.ttmWho().token(); const r = await fetch(cfg.url + '/functions/v1/holds-watch', {method: 'POST', headers: {apikey: cfg.key, Authorization: 'Bearer ' + tk, 'Content-Type': 'application/json'}, body: JSON.stringify(body || {})}); return await r.json(); }catch(e){ return {ok: false, error: String(e)}; } };
