@@ -1359,7 +1359,45 @@ EX.ttm_tradfi = {n: 'TTM Indices & Macro (indices, yields, FX, commodities)', dl
 const ETFW = [{sec: 'Bitcoin & Ethereum ETFs (US)'}, ...['IBIT', 'FBTC', 'ARKB', 'BITB', 'GBTC', 'HODL', 'ETHA', 'FETH', 'ETHE', 'BITO'].map(x => ({s: x, ex: 'stocks_us'})), {sec: 'US index ETFs'}, ...['SPY', 'VOO', 'VTI', 'QQQ', 'IWM', 'DIA', 'SMH'].map(x => ({s: x, ex: 'stocks_us'})), {sec: 'Gold, silver, bonds, miners'}, ...['GLD', 'IAU', 'SLV', 'GDX', 'COPX', 'URA', 'TLT'].map(x => ({s: x, ex: 'stocks_us'})), {sec: 'Bitcoin & Ethereum ETFs (ASX)'}, ...['IBIT', 'VBTC', 'QBTC', 'BTXX', 'EBTC', 'IBTC', 'EETH'].map(x => ({s: x, ex: 'stocks_au'})), {sec: 'ASX ETFs'}, ...['VAS', 'VGS', 'VTS', 'NDQ', 'IVV', 'A200', 'IOZ', 'STW', 'ETHI', 'QAU', 'GOLD', 'MVW'].map(x => ({s: x, ex: 'stocks_au'}))];
 const TFW = [{sec: 'Sector ETFs'}, 'XLK', 'XLC', 'XLY', 'XLP', 'XLF', 'XLV', 'XLI', 'XLE', 'XLB', 'XLU', 'XLRE', {sec: 'Indices'}, '^GSPC', '^NDX', '^DJI', '^RUT', '^VIX', '^AXJO', '^FTSE', '^N225', {sec: 'Dollar, rates & commodities'}, 'DX-Y.NYB', '^TNX', 'GC=F', 'SI=F', 'CL=F', 'HG=F', 'AUDUSD=X', 'EURUSD=X', 'USDJPY=X'].map(x => typeof x === 'string' ? {s: x, ex: 'ttm_tradfi'} : x);
 const wlSave = W => lsSet('wl', W);
-function wlShow(on){ lsSet('wlopen', !!on); const p = $('tcWl'); if(!p) return; p.classList.toggle('on', !!on); const b = $('tcWlBtn'); if(b) b.classList.toggle('on', !!on); wlRender(); setTimeout(() => window.dispatchEvent(new Event('resize')), 30); if(on) wlRefresh(); }
+/* Tokenised stocks, ETFs and commodities on Bybit and Bitget. The lists are built from each exchange's own instrument list (the exchange says which symbols are stocks, ETFs,
+   commodities or xStocks), so new listings turn up on their own. Refreshed about once a week; anything you added yourself to these lists is kept. WTI crude is CLUSDT on both exchanges. */
+const TOK_FALL = {
+  bybit_perp: [['Stock perpetuals', ['TSLA', 'NVDA', 'AAPL', 'MSFT', 'GOOGL', 'META', 'AMZN', 'MSTR', 'COIN', 'HOOD', 'CRCL', 'ORCL', 'MU', 'TSM']], ['ETF perpetuals', ['QQQ', 'SPY', 'EWJ', 'EWY']], ['Commodities and metals (CL = WTI crude, BZ = Brent)', ['CL', 'BZ', 'XAU', 'XAG']]],
+  bybit_spot: [['xStocks (tokenised stocks, spot)', ['NVDAX', 'AAPLX', 'TSLAX', 'GOOGLX', 'METAX', 'AMZNX', 'HOODX', 'CRCLX']]],
+  bitget_perp: [['Stock perpetuals', ['TSLA', 'NVDA', 'AAPL', 'META', 'MSFT', 'AMZN', 'GOOGL', 'MSTR', 'CRCL', 'MCD', 'NFLX', 'QQQ']], ['Commodities and metals (CL = WTI crude, BZ = Brent)', ['CL', 'BZ', 'NATGAS', 'XAU', 'XAG']]],
+  bitget_spot: []
+};
+let TOKBUSY = false;
+async function tokBuild(){
+  const vol = {}, live = {}, EXS = ['bybit_perp', 'bybit_spot', 'bitget_perp', 'bitget_spot'];
+  await Promise.all(EXS.map(async x => { try{ const L = await EX[x].list(); live[x] = new Set(L.map(t => t.s)); vol[x] = {}; L.forEach(t => { vol[x][t.s] = +t.vol || 0; }); }catch(e){ live[x] = null; vol[x] = {}; } }));
+  const ok = (x, sy) => /USDT$/.test(sy) && (!live[x] || live[x].has(sy.slice(0, -4))), by = (x, arr) => arr.map(sy => sy.slice(0, -4)).sort((a, b) => (vol[x][b] || 0) - (vol[x][a] || 0));
+  const bbInst = async cat => { let cur = '', out = []; for(let g = 0; g < 6; g++){ const j = await gj('https://api.bybit.com/v5/market/instruments-info?category=' + cat + '&limit=1000' + (cur ? '&cursor=' + encodeURIComponent(cur) : '')), r = j && j.result; if(!r) break; out = out.concat(r.list || []); cur = r.nextPageCursor; if(!cur) break; } return out; };
+  const res = {bybit: [], bitget: []}, sec = (arr, title, x, syms) => { const l = by(x, syms.filter(sy => ok(x, sy))); if(l.length) arr.push({sec: title}, ...l.map(s => ({s, ex: x}))); };
+  try{ const P = await bbInst('linear'), Sp = await bbInst('spot'), T = i => i.status === 'Trading', ty = (i, re) => re.test(String(i.symbolType || ''));
+    sec(res.bybit, 'Stock perpetuals', 'bybit_perp', P.filter(i => T(i) && ty(i, /^stock$/i)).map(i => i.symbol));
+    sec(res.bybit, 'ETF perpetuals', 'bybit_perp', P.filter(i => T(i) && ty(i, /^etf$/i)).map(i => i.symbol));
+    sec(res.bybit, 'Commodities and metals (CL = WTI crude, BZ = Brent)', 'bybit_perp', P.filter(i => T(i) && ty(i, /^commodity$/i)).map(i => i.symbol));
+    sec(res.bybit, 'xStocks (tokenised stocks, spot)', 'bybit_spot', Sp.filter(i => T(i) && ty(i, /xstock/i)).map(i => i.symbol)); }catch(e){}
+  try{ const c = ((await gj('https://api.bitget.com/api/v2/mix/market/contracts?productType=USDT-FUTURES')).data || []).filter(i => !i.symbolStatus || i.symbolStatus === 'normal'), sp = ((await gj('https://api.bitget.com/api/v2/spot/public/symbols')).data || []).filter(i => String(i.isRwa).toUpperCase() === 'YES' && (!i.status || i.status === 'online'));
+    sec(res.bitget, 'Stock perpetuals', 'bitget_perp', c.filter(i => /^stock$/i.test(i.symbolType || '')).map(i => i.symbol));
+    sec(res.bitget, 'Commodities and metals (CL = WTI crude, BZ = Brent)', 'bitget_perp', c.filter(i => /^(commodity|metal)$/i.test(i.symbolType || '')).map(i => i.symbol));
+    sec(res.bitget, 'Tokenised stocks, spot', 'bitget_spot', sp.map(i => i.symbol)); }catch(e){}
+  // if an exchange did not say (or could not be reached) fall back to the known names, keeping only those that exist
+  [['bybit', ['bybit_perp', 'bybit_spot']], ['bitget', ['bitget_perp', 'bitget_spot']]].forEach(([k, xs]) => { if(res[k].some(i => i.s)) return; xs.forEach(x => (TOK_FALL[x] || []).forEach(([t, l]) => sec(res[k], t, x, l.map(z => z + 'USDT')))); });
+  return res;
+}
+async function tokSeed(force){
+  if(TOKBUSY) return; const W = wlGet(); if(!force && W.tokAt && Date.now() - W.tokAt < 7 * 864e5) return; TOKBUSY = true;
+  try{ const R = await tokBuild(); let did = false;
+    [['bybit', 'Bybit tokenised stocks'], ['bitget', 'Bitget tokenised stocks']].forEach(([k, name]) => { const items = R[k]; if(!items.some(i => i.s)) return; let L = W.lists.find(l => l.auto === 'tok_' + k);
+      if(!L){ L = {name, auto: 'tok_' + k, items: []}; W.lists.push(L); }
+      const key = i => i.s + '|' + (i.ex || ''), old = new Map(L.items.filter(i => i.s).map(i => [key(i), i])), fresh = new Set(items.filter(i => i.s).map(key));
+      const mine = L.items.filter(i => i.s && !fresh.has(key(i)));   // things you added yourself stay
+      L.items = items.map(i => i.s ? Object.assign({}, old.get(key(i)) || {}, i) : i).concat(mine.length ? [{sec: 'Added by you'}, ...mine] : []); did = true; });
+    if(did){ W.tokAt = Date.now(); wlSave(W); wlRender(); } }catch(e){} finally { TOKBUSY = false; }
+}
+function wlShow(on){ lsSet('wlopen', !!on); const p = $('tcWl'); if(!p) return; p.classList.toggle('on', !!on); const b = $('tcWlBtn'); if(b) b.classList.toggle('on', !!on); wlRender(); setTimeout(() => window.dispatchEvent(new Event('resize')), 30); if(on){ wlRefresh(); tokSeed(); } }
 async function wlRefresh(){ const p = $('tcWl'); if(!S || !p || !p.classList.contains('on')) return; const W = wlGet(), xs = new Set([S.ex]); W.lists[W.cur].items.forEach(i => { if(i.s) xs.add(wlEx(i, W.lists[W.cur])); }); for(const x of xs){ try{ if(EX[x]) S.list[x] = (await EX[x].list()).sort((a, b) => b.vol - a.vol); }catch(e){} } wlRender(); }
 const clHas = (sym, ex) => { try{ if(clGet().some(w => w.sym === sym && (!ex || !w.ex || w.ex === ex) && w.on && Object.keys(w.on).length)) return true; const M = ls('dal', {}) || {}; return !!((M['draw_' + sym] && M['draw_' + sym].length) || (M['draw_' + sym + '_sp'] && M['draw_' + sym + '_sp'].length)); }catch(e){ return false; } };
 function wlRender(){ const p = $('tcWl'); if(!p || !S || !p.classList.contains('on')) return; const W = wlGet(), L = W.lists[W.cur], px = {}; (S.list[S.ex] || []).forEach(x => { px[x.s] = x; });
