@@ -163,11 +163,20 @@ function roiOf(c){
   const b = book(c); if(!b) return null;
   return (b.ret + b.rem * mv(last)) * lev;
 }
+// My dollars across every call I copied (from my own tracker on this device; nobody else sees it): open trades at the live price plus closed results.
+function myPnl(){
+  try{ const L = lsGet(SK, []) || []; let op = 0, cl = 0, n = 0, nc = 0;
+    L.forEach(x => { if(!x || x.lcId == null || (((x.snap && x.snap.acc) || (x.s && x.s.acc) || 'lev') !== PROD)) return;
+      if(x.status === 'closed' && x.res){ cl += +x.res.pnl || 0; if(!x.parent) nc++; }
+      else if(x.status === 'open' && x.snap && x.fill !== 'pending' && !x.parent){ const c = R.find(y => y.id === x.lcId), last = c ? LIVE[c.feed_sym] : 0, sn = x.snap; if(last > 0 && sn.E > 0){ op += (+sn.margin || 0) * (+sn.lev || 1) * (sn.long ? 1 : -1) * (last / sn.E - 1); n++; } } });
+    return (n || nc) ? {op, cl, n, nc} : null; }catch(e){ return null; }
+}
 function statsHtml(){
   const O = R.map(outcome).filter(Boolean), w = O.filter(o => o.win).length, rate = O.length ? w / O.length * 100 : null;
   const op = R.filter(c => c.status === 'open'), rois = R.map(roiOf).filter(x => x != null), avgR = rois.length ? rois.reduce((a, b) => a + b, 0) / rois.length : null;
   const f = v => (+v.toFixed(1) > 0 ? '+' : '') + v.toFixed(1) + '%', cl = v => v == null ? '' : +v.toFixed(1) === 0 ? 'fl' : v > 0 ? 'up' : 'dn';
-  return '<div class="kp" style="margin:6px 0 2px"><div><small>Open calls</small><b>' + op.length + '</b></div><div title="Open calls whose entry has been reached."><small>Live</small><b class="up">' + op.filter(c => entState(c) === 'live').length + '</b></div><div title="Open limit calls that price has not reached yet."><small>Awaiting entry</small><b style="color:#e8b038">' + op.filter(c => entState(c) === 'wait').length + '</b></div>'
+  const mp = myPnl(), mt = mp ? mp.op + mp.cl : 0, sg = v => (v >= 0 ? '+' : '-') + usd(Math.abs(v));
+  return '<div class="kp" style="margin:6px 0 2px">' + (mp ? '<div title="Your own dollars across every call you copied: open trades at the live price, plus closed results. It comes from your Trade Tracker on this device and only you can see it."><small>My profit / loss</small><b class="' + (mt >= 0 ? 'up' : 'dn') + '">' + sg(mt) + '</b><small>open ' + sg(mp.op) + ' · closed ' + sg(mp.cl) + '</small></div>' : '') + '<div><small>Open calls</small><b>' + op.length + '</b></div><div title="Open calls whose entry has been reached."><small>Live</small><b class="up">' + op.filter(c => entState(c) === 'live').length + '</b></div><div title="Open limit calls that price has not reached yet."><small>Awaiting entry</small><b style="color:#e8b038">' + op.filter(c => entState(c) === 'wait').length + '</b></div>'
     + '<div><small>You copied</small><b>' + Object.keys(MINE).length + '</b></div>'
     + '<div title="Average return on margin of the trades that were entered, open and closed, at each call\'s leverage. Calls still waiting for their entry are not counted. Targets already hit count at their price."><small>Avg ROI</small><b class="' + cl(avgR) + '">' + (avgR == null ? '—' : f(avgR)) + '</b><small>' + (rois.length ? rois.length + ' trades' : 'none entered yet') + '</small></div>'
     + '<div title="Calls that hit target 1 or better, out of all calls that have a result. Open calls with no result yet, cancelled and never-filled calls are not counted."><small>Win rate</small><b class="' + (rate == null ? '' : rate >= 50 ? 'up' : 'dn') + '">' + (rate == null ? '—' : rate.toFixed(0) + '%') + '</b><small>' + (O.length ? w + ' of ' + O.length + ' decided' : 'no results yet') + '</small></div></div>';
