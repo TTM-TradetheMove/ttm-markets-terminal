@@ -145,7 +145,7 @@ async function boot(){
 // access: does the current visitor get this section or feature?
 let LENSS = null, LENSLOADED = false;
 const freeHide = () => !!(USER && PROF && !PROF.is_admin && !PROF.beta && !PROF.team && (PROF.plan || 'free') === 'free');
-const rmRO = freeHide;
+const rmRO = () => false;   // Free members can post and reply in the Free room (Admin > Chat room ticks decide who gets which room)
 const lensOK = () => !!(PROF && (PROF.is_admin || (PROF.team && PROF.plan === 'pro'))) || !!(LENSS && LENSS.active);
 function can(key){
   if(key === 'c:ttmcharts' && on()) return lensOK();
