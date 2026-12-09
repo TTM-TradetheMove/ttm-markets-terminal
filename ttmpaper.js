@@ -204,6 +204,7 @@ function onTk(e){ const t = e.target; if(!host.querySelector('.pp') || !ST.cur |
   if(key === 'lev'){ const lv = $('tkLv'); if(lv) lv.textContent = v + '×'; }
   if(e.type === 'change' && (['tpOn', 'slOn', 'tpM', 'slM', 'unit', 'mkt', 'sym'].includes(key))){ if(key === 'unit'){ ST.tk.size = ST.tk.unit === 'pct' ? 10 : ST.tk.size; } prices(true).then(paint); return; }
   const sm = $('tkSum'); if(sm) sm.innerHTML = tkSum(); }
+window.addEventListener('ttm-hide', () => { try{ paint(); }catch(e){} });
 async function paint(){ if(!host) return; ensureCss(); let h = ''; if(ST.view === 'home') h = homeHtml(); else if(ST.view === 'acc' && ST.cur) h = accHtml(); else if(ST.view === 'board' && ST.cur) h = boardHtml(); host.innerHTML = '<div class="pp">' + h + '</div>'; }
 async function open(accId){ const a = ST.accs.find(x => x.id === accId); if(!a) return; ST.cur = a; lss('papacc', a.id); ST.view = 'acc'; ST.sym = ctx().S.sym; await loadTrades(a.id); await prices(true); if(await settle(a)) await loadTrades(a.id); await pushEquity(a); paint(); }
 async function board(id){ const c = comp(id); if(!c) return; ST.cur = c; ST.view = 'board'; await boardLoad(); await paint(); drawBoardCharts(); boardLive(); }
@@ -220,7 +221,7 @@ async function act(b){ const a = b.dataset.a, w = who(), v = id => { const e = $
   else if(a === 'delacc'){ if(!confirm('Delete this paper account and all its trades?')) return; await api('/rest/v1/ttm_paper_accounts?id=eq.' + ST.cur.id, {method: 'DELETE'}); ST.view = 'home'; await loadAll(); paint(); }
   else if(a === 'reset'){ if(!confirm('Reset this account to its starting balance and clear all trades?')) return; const acc = ST.cur; await api('/rest/v1/ttm_paper_trades?account_id=eq.' + acc.id, {method: 'DELETE'}); acc.balance = acc.equity = acc.start_balance; acc.trades = acc.wins = 0; await api('/rest/v1/ttm_paper_accounts?id=eq.' + acc.id, {method: 'PATCH', body: JSON.stringify({balance: acc.balance, equity: acc.equity, trades: 0, wins: 0})}); await loadTrades(acc.id); paint(); }
   else if(a === 'close'){ const t = ST.trades.find(x => x.id === b.dataset.id), px = await prices(true); if(t && px[t.sym] > 0){ await closeTrade(ST.cur, t, px[t.sym], 'manual'); await loadTrades(ST.cur.id); paint(); } }
-  else if(a === 'eye'){ try{ localStorage.setItem('ttm_charts_hidemoney', JSON.stringify(!hid())); }catch(e){} paint(); }
+  else if(a === 'eye'){ const nv = !hid(); try{ localStorage.setItem('ttm_charts_hidemoney', JSON.stringify(nv)); }catch(e){} if(window.ttmHidSet) window.ttmHidSet(nv); paint(); }
   else if(a === 'tab'){ ST.tab = b.dataset.t; paint(); }
   else if(a === 'side'){ ST.tk.side = b.dataset.s; paint(); }
   else if(a === 'otype'){ ST.tk.type = b.dataset.t; if(ST.tk.type !== 'market' && !ST.tk.price && ST.px[ST.tk.sym]) ST.tk.price = ST.px[ST.tk.sym]; paint(); }

@@ -45,8 +45,11 @@ h1{font-size:26px;margin:0;letter-spacing:-.01em}.tag{font-size:11.5px;font-weig
 (function(){
 const $ = id => document.getElementById(id), esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
 const A = (p, o) => window.ttmApi(p, o), app = $('app');
+// Eye: hides every dollar figure on this page (and across the terminal) for screen sharing. Same switch as the other pages.
+{ const hd = document.querySelector('header'); if(hd && !hd.querySelector('.eye-btn')){ const b = document.createElement('button'); b.type = 'button'; b.className = 'eye-btn'; b.style.marginLeft = 'auto'; b.setAttribute('aria-label', 'Hide or show dollar values'); b.onclick = () => window.ttmHidSet && window.ttmHidSet(!(window.ttmHid && window.ttmHid())); hd.appendChild(b); setTimeout(() => window.ttmHidSync && window.ttmHidSync(), 0); }
+  window.addEventListener('ttm-hide', () => { try{ paint(); }catch(e){} }); }
 const px = v => v == null || v === '' ? '' : (v = +v) >= 1000 ? v.toLocaleString(undefined, {maximumFractionDigits: 1}) : v >= 100 ? String(+v.toFixed(2)) : v >= 1 ? String(+v.toFixed(3)) : String(+v.toPrecision(4));
-const n2 = v => (+v).toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2}), usd = v => (v < 0 ? '-' : '') + '$' + n2(Math.abs(v));
+const n2 = v => (+v).toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2}), hid = () => !!(window.ttmHid && window.ttmHid()), usd = v => hid() ? '\u2022\u2022\u2022\u2022\u2022' : (v < 0 ? '-' : '') + '$' + n2(Math.abs(v));
 let SEL = null, UPD = {}, SHOWC = false, SHOWP = false, OK = null, TEAM = true, ADMIN = false, ME = null, R = [], MINE = {}, ACC = [], LIVE = {}, CP = null, msg = '';
 const PROD = new URLSearchParams(location.search).get('p') === 'coinm' ? 'coinm' : 'lev', CM = PROD === 'coinm', NAME = CM ? 'Coin-M Calls' : 'Lev Calls', ONE = CM ? 'Coin-M Call' : 'Lev Call', ACCL = CM ? 'Coin-M futures' : 'Leverage / futures';
 const liqOf = (side, E, lv, x) => { x = +x > 0 ? +x : 0; const r = CM ? (side === 'long' ? E / (1 + (1 + x) / lv - 0.005) : E / Math.max(0.0001, 1 - (1 + x) / lv + 0.005)) : E * (1 - (side === 'long' ? 1 : -1) * (0.9 + x) / lv); return r > 0 && isFinite(r) ? r : 0; };   // Lev: the paper-account model. Coin-M: the inverse-contract formula the trade tracker uses

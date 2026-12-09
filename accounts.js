@@ -1915,6 +1915,9 @@ document.addEventListener('click', ev => { const a = ev.target.closest && ev.tar
 const HKEY = 'ttm_hide_usd';
 const hidOn = () => { try{ return localStorage.getItem(HKEY) === '1'; }catch(e){ return false; } };
 window.ttmHid = hidOn;
+// One switch for every dollar figure: sets this device's flag and mirrors it into LENS's own hide-money flag, then tells every open page part to redraw.
+window.ttmHidSync = () => hidApply(false);
+window.ttmHidSet = v => { try{ localStorage.setItem(HKEY, v ? '1' : '0'); localStorage.setItem('ttm_charts_hidemoney', JSON.stringify(!!v)); }catch(e){} hidApply(true); };
 window.ttmMask = str => hidOn() ? '•••••' : str;
 function hidApply(fire){
   const on = hidOn(); document.documentElement.classList.toggle('hide-usd', on);
@@ -1926,13 +1929,13 @@ const EYE_OFF = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" str
 function hidInit(){
   if(!document.getElementById('hideUsdCss')){ const st = document.createElement('style'); st.id = 'hideUsdCss';
     st.textContent = '.eye-btn{background:transparent;border:1px solid var(--line,#444);color:var(--mute,#999);width:34px;height:34px;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;padding:0;margin-left:8px;flex:none}.eye-btn.on{color:var(--gold2,#e6b84a);border-color:var(--gold,#c9a227)}'
-      + '.hide-usd #rrBal,.hide-usd #rrRusd,.hide-usd #rrInv,.hide-usd #rrDaily,.hide-usd #rrMin,.hide-usd #ehAmt,.hide-usd #txBal,.hide-usd #txRiskUsd,.hide-usd [data-money]{filter:blur(7px)}';
+      + '.hide-usd #mg,.hide-usd #am_m,.hide-usd #am_p,.hide-usd #ad_d,.hide-usd #ad_m0,.hide-usd #xm_d,.hide-usd #rrBal,.hide-usd #rrRusd,.hide-usd #rrInv,.hide-usd #rrDaily,.hide-usd #rrMin,.hide-usd #ehAmt,.hide-usd #txBal,.hide-usd #txRiskUsd,.hide-usd [data-money]{filter:blur(7px)}';
     document.head.appendChild(st); }
   const ab = document.getElementById('acctBtn'); if(ab && !document.querySelector('.eye-btn')){ const b = document.createElement('button'); b.type = 'button'; b.className = 'eye-btn'; b.setAttribute('aria-label', 'Hide or show dollar values');
-    b.addEventListener('click', () => { try{ localStorage.setItem(HKEY, hidOn() ? '0' : '1'); }catch(e){} hidApply(true); }); ab.parentNode.insertBefore(b, ab); }
+    b.addEventListener('click', () => window.ttmHidSet(!hidOn())); ab.parentNode.insertBefore(b, ab); }
   hidApply(false);
 }
-window.addEventListener('storage', e => { if(e.key === HKEY){ hidApply(true); } });
+window.addEventListener('storage', e => { if(e.key === HKEY){ try{ localStorage.setItem('ttm_charts_hidemoney', JSON.stringify(hidOn())); }catch(x){} hidApply(true); } });
 hidInit();
 fxLoad().then(() => { if(FX) ui(); });
 boot();
