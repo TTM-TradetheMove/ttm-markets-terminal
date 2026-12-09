@@ -1929,7 +1929,7 @@ const EYE_OFF = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" str
 function hidInit(){
   if(!document.getElementById('hideUsdCss')){ const st = document.createElement('style'); st.id = 'hideUsdCss';
     st.textContent = '.eye-btn{background:transparent;border:1px solid var(--line,#444);color:var(--mute,#999);width:34px;height:34px;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;padding:0;margin-left:8px;flex:none}.eye-btn.on{color:var(--gold2,#e6b84a);border-color:var(--gold,#c9a227)}'
-      + '.hide-usd #mg,.hide-usd #am_m,.hide-usd #am_p,.hide-usd #ad_d,.hide-usd #ad_m0,.hide-usd #xm_d,.hide-usd #rrBal,.hide-usd #rrRusd,.hide-usd #rrInv,.hide-usd #rrDaily,.hide-usd #rrMin,.hide-usd #ehAmt,.hide-usd #txBal,.hide-usd #txRiskUsd,.hide-usd [data-money]{filter:blur(7px)}';
+      + '.hide-usd #hmBud,.hide-usd #mg,.hide-usd #am_m,.hide-usd #am_p,.hide-usd #ad_d,.hide-usd #ad_m0,.hide-usd #xm_d,.hide-usd #rrBal,.hide-usd #rrRusd,.hide-usd #rrInv,.hide-usd #rrDaily,.hide-usd #rrMin,.hide-usd #ehAmt,.hide-usd #txBal,.hide-usd #txRiskUsd,.hide-usd [data-money]{filter:blur(7px)}';
     document.head.appendChild(st); }
   const ab = document.getElementById('acctBtn'); if(ab && !document.querySelector('.eye-btn')){ const b = document.createElement('button'); b.type = 'button'; b.className = 'eye-btn'; b.setAttribute('aria-label', 'Hide or show dollar values');
     b.addEventListener('click', () => window.ttmHidSet(!hidOn())); ab.parentNode.insertBefore(b, ab); }
