@@ -438,6 +438,38 @@ IND.push(withP({id: 'obp', pane: 'overlay', calc: r => obpCalc(r, ip('obp')), al
   {nums: [NUM('L', 'Swing length (bars each side)', 2, 50), NUM('keep', 'Zones to show per side (nearest to price)', 1, 30), NUM('maxAtr', 'Biggest zone (x ATR)', .5, 10, .1), NUM('minStr', 'Smallest strength (%)', 0, 200), NUM('comb', 'Combine overlapping zones (1 = yes)', 0, 1), NUM('brk', 'Show breaker blocks (1 = yes)', 0, 1), NUM('hist', 'Show broken zones faintly (1 = yes)', 0, 1), NUM('mid', 'Show 50% line (1 = yes)', 0, 1), NUM('vol', 'Show volume and strength (1 = yes)', 0, 1), NUM('near', 'Only zones within this % of price (0 = all)', 0, 100, .5), NUM('fade', 'Fade older zones (1 = yes)', 0, 1)],
    sels: [['inv', 'Zone broken by', [['close', 'A candle close'], ['wick', 'Any wick'], ['mid', 'Close past the 50% line']]], ['basis', 'Zone drawn from', [['full', 'Whole candle'], ['body', 'Candle body only']]]], cols: [['col', 'Bullish colour'], ['col2', 'Bearish colour']]}));
 window.TTM_INDICATORS = window.TTM_INDICATORS || [];   // push {id, name, pane: 'price'|'sub', color, calc(rows) -> array, range?: [lo, hi], lines?: [..]} here for TTM's own indicators
+// ---- more oscillators + bullish / bearish divergences (editable settings and colours) ----
+const divFind = (rows, sr, q) => { const L = q.dl, Rr = q.dr, out = []; let pl = null, ph = null, mn = 1e30, mx = -1e30; sr.forEach(v => { if(v != null){ mn = Math.min(mn, v); mx = Math.max(mx, v); } }); const thr = (mx - mn) * .01;
+  for(let c = L; c < rows.length - Rr; c++){ const v = sr[c]; if(v == null) continue; let isL = true, isH = true; for(let k = c - L; k <= c + Rr; k++){ if(k === c) continue; const w = sr[k]; if(w == null){ isL = isH = false; break; } if(k < c ? w <= v : w < v) isL = false; if(k < c ? w >= v : w > v) isH = false; if(!isL && !isH) break; }
+    const at = c + Rr;
+    if(isL){ const pr = rows[c].l; if(pl && c - pl.c >= 3 && c - pl.c <= 80){ if(pr < pl.pr && v > pl.v + thr) out.push({k: 'bull', a: pl.c, b: c, at}); else if(q.hid === 'on' && pr > pl.pr && v < pl.v - thr) out.push({k: 'hbull', a: pl.c, b: c, at}); } pl = {c, v, pr}; }
+    if(isH){ const pr = rows[c].h; if(ph && c - ph.c >= 3 && c - ph.c <= 80){ if(pr > ph.pr && v < ph.v - thr) out.push({k: 'bear', a: ph.c, b: c, at}); else if(q.hid === 'on' && pr < ph.pr && v > ph.v + thr) out.push({k: 'hbear', a: ph.c, b: c, at}); } ph = {c, v, pr}; } }
+  return out; };
+const DVN = {bull: 'Bull', bear: 'Bear', hbull: 'H.Bull', hbear: 'H.Bear'};
+const addDiv = (o, ser) => { DEFP[o.id] = Object.assign({dv: 'on', dl: 5, dr: 5, hid: 'off', cb: '#26c281', cr: '#ff5a52'}, DEFP[o.id]); const M = o._pm;
+  M.nums = M.nums.concat([NUM('dl', 'Divergence: bars to the left', 2, 30), NUM('dr', 'Divergence: bars to the right', 1, 30)]); M.sels = (M.sels || []).concat([['dv', 'Divergences', [['on', 'Show'], ['off', 'Hide']]], ['hid', 'Hidden divergences', [['off', 'Off'], ['on', 'Show too']]]]); M.cols = M.cols.concat([['cb', 'Bullish divergence colour'], ['cr', 'Bearish divergence colour']]);
+  const c0 = o.calc, p0 = o.subPaint, h0 = o.alertHits;
+  o.calc = r => { const res = c0(r), q = ip(o.id); try{ res.dv = q.dv === 'on' ? divFind(r, ser(res), q) : []; }catch(e){ res.dv = []; } return res; };
+  o.subPaint = a => { p0(a); const {c, X, yy, i0, i1, res} = a, q = ip(o.id), sr = ser(res); if(!res || !res.dv) return; c.save(); c.font = '10px system-ui,sans-serif'; c.textAlign = 'center';
+    res.dv.forEach(z => { if(z.b < i0 - 80 || z.a > i1 || sr[z.a] == null || sr[z.b] == null) return; const bu = z.k === 'bull' || z.k === 'hbull', col = bu ? q.cb : q.cr, x1 = X(z.a), y1 = yy(sr[z.a]), x2 = X(z.b), y2 = yy(sr[z.b]); c.strokeStyle = col; c.fillStyle = col; c.lineWidth = 2; c.setLineDash(z.k[0] === 'h' ? [4, 3] : []); c.beginPath(); c.moveTo(x1, y1); c.lineTo(x2, y2); c.stroke(); c.setLineDash([]); c.beginPath(); c.arc(x1, y1, 3, 0, 6.3); c.arc(x2, y2, 3, 0, 6.3); c.fill(); c.fillText(DVN[z.k], x2, bu ? y2 + 14 : y2 - 8); });
+    c.restore(); };
+  o.alerts = (o.alerts || []).concat([{k: 'dB', name: 'Bullish divergence'}, {k: 'dS', name: 'Bearish divergence'}]);
+  o.alertHits = (r, res) => (h0 ? h0(r, res) : []).concat((res.dv || []).filter(z => z.k[z.k.length - 1] !== 'x').map(z => ({i: z.at, k: z.k === 'bull' || z.k === 'hbull' ? 'dB' : 'dS'})));
+  return o; };
+const rngZero = (res, a, b) => { let lo = 0, hi = 0; for(let i = a; i <= b; i++){ const v = res[i]; if(v != null){ lo = Math.min(lo, v); hi = Math.max(hi, v); } } const pad = (hi - lo) * .1 || 1e-9; return [lo - pad, hi + pad]; };
+const smaA = (a, n) => a.map((v, i) => { if(i < n - 1) return null; let t = 0; for(let j = i - n + 1; j <= i; j++){ if(a[j] == null) return null; t += a[j]; } return t / n; });
+const OSCB = (id, defs, nameF, pm, o) => { const h = defs.hi !== undefined; const w = withP(Object.assign({id, pane: 'sub'}, o), defs, nameF, pm); if(id === 'willr'){ Object.defineProperty(w, 'lines', {get: () => [ip(id).lo, -50, ip(id).hi], enumerable: true, configurable: true}); return w; } return h ? lvlProp(w, 'hi', 'lo') : w; };
+const oscLine = (id, hiLo) => a => { const {c, g, X, yy, i0, i1, res} = a, q = ip(id); if(hiLo) subBand(c, g, yy, q.lo, q.hi, 'rgba(126,87,194,.10)'); subLine(c, g, X, yy, res, i0, i1, q.col); };
+const OSC = [
+  OSCB('mom', {len: 10, col: '#2196f3'}, v => 'Momentum ' + v.len, {nums: [NUM('len', 'Length', 1, 200)], cols: [['col', 'Line colour']]},
+    {lines: [0], rangeOf: rngZero, calc: r => r.map((x, i) => i >= ip('mom').len ? x.c - r[i - ip('mom').len].c : null), label: (res, i) => res[i] == null ? '' : '  ' + fnum(res[i]),
+     alerts: [{k: 'zu', name: 'Momentum crossed above zero'}, {k: 'zd', name: 'Momentum crossed below zero'}], alertHits: (r, res) => { const h = []; for(let i = 1; i < res.length; i++){ if(crossN(res, 0, i, true)) h.push({i, k: 'zu'}); if(crossN(res, 0, i, false)) h.push({i, k: 'zd'}); } return h; }, subPaint: oscLine('mom')}),
+  OSCB('roc', {len: 9, col: '#26a69a'}, v => 'ROC ' + v.len, {nums: [NUM('len', 'Length', 1, 200)], cols: [['col', 'Line colour']]},
+    {lines: [0], rangeOf: rngZero, calc: r => r.map((x, i) => i >= ip('roc').len && r[i - ip('roc').len].c ? (x.c / r[i - ip('roc').len].c - 1) * 100 : null), label: (res, i) => res[i] == null ? '' : '  ' + res[i].toFixed(2) + '%',
+     alerts: [{k: 'zu', name: 'ROC crossed above zero'}, {k: 'zd', name: 'ROC crossed below zero'}], alertHits: (r, res) => { const h = []; for(let i = 1; i < res.length; i++){ if(crossN(res, 0, i, true)) h.push({i, k: 'zu'}); if(crossN(res, 0, i, false)) h.push({i, k: 'zd'}); } return h; }, subPaint: oscLine('roc')})];
+// divergences on the new ones and on the existing RSI, Stoch RSI and MACD
+const IBY = id => IND.find(z => z.id === id), SRC = {rsi: r => r, stochrsi: r => r.k, macd: r => r.macd, mom: r => r, roc: r => r, stoch: r => r.k, cci: r => r, wr: r => r, mfi: r => r};
+IND.push.apply(IND, OSC); Object.keys(SRC).forEach(id => { const o = IBY(id); if(o && o._pm) addDiv(o, SRC[id]); });
 const allInd = () => IND.concat(window.TTM_INDICATORS).filter(i => !i.gate || i.gate());
 // coin categories for the symbol search (Layer 1, DeFi, Gaming ...). Simple lists kept by TTM; coins not listed just have no category.
 const TAGS = {
@@ -1154,7 +1186,7 @@ function fibPop(){ popClose(); const q = sel => document.querySelector('#ttc ' +
 }
 /* ---------- pointer ---------- */
 /* ---------- cloud alerts: the server keeps watching a coin + time frame (and your drawing alerts) when LENS is closed ---------- */
-const CL_EX = {bybit_perp: 1, bybit_spot: 1, binance_perp: 1, binance_spot: 1}, CL_TF = {'1m': 1, '5m': 1, '15m': 1, '30m': 1, '1h': 1, '4h': 1, '1d': 1, '1w': 1}, CL_IND = {ema13: 1, ema21: 1, ema50: 1, ema100: 1, ema200: 1, sma20: 1, rsi: 1, stochrsi: 1, macd: 1, bb: 1, st: 1, ichi: 1, rsic: 1, bbfade: 1}, CL_MAX = 15;
+const CL_EX = {bybit_perp: 1, bybit_spot: 1, binance_perp: 1, binance_spot: 1}, CL_TF = {'1m': 1, '5m': 1, '15m': 1, '30m': 1, '1h': 1, '4h': 1, '1d': 1, '1w': 1}, CL_IND = {ema13: 1, ema21: 1, ema50: 1, ema100: 1, ema200: 1, sma20: 1, rsi: 1, stochrsi: 1, macd: 1, mom: 1, roc: 1, stoch: 1, cci: 1, wr: 1, mfi: 1, bb: 1, st: 1, ichi: 1, rsic: 1, bbfade: 1}, CL_MAX = 15;
 const clOk = () => !!S && !!CL_EX[S.ex] && !!CL_TF[S.tf] && !curOn() && !ratOn() && !PANE;
 const clGet = () => { const a = ls('srvw', []); return Array.isArray(a) ? a : []; };
 const clOn = () => { const o = {}, on = (S && S.alerts && S.alerts.on) || {}; Object.keys(on).forEach(k => { if(on[k] && CL_IND[k.split('.')[0]]) o[k] = 1; }); return o; };
