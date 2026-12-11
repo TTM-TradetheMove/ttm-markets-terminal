@@ -1328,7 +1328,7 @@ async function rmUnread(){
   if(!on() || !USER) return;
   for(const r of ROOMS){ const k = r[0]; if(!rmCan(k) || !rmVis(k)){ RMU[k] = 0; continue; }
     const x = await api(`/rest/v1/ttm_room_msgs?select=id,user_id&room=eq.${k}&order=id.desc&limit=30`); if(!x.ok || !Array.isArray(x.json)) continue;
-    const top = x.json.length ? x.json[0].id : 0, seen = rmSeenGet(k), viewing = location.hash === '#community' && RM.room === k && !document.hidden;
+    const top = x.json.length ? x.json[0].id : 0, seen = rmSeenGet(k), viewing = rmLive() && RM.room === k && !document.hidden;
     if(seen == null || viewing){ rmSeenSet(k, top); RMU[k] = 0; } else RMU[k] = x.json.filter(m => m.id > seen && m.user_id !== USER.id).length; }
   commBtn(); rmTabs();
 }
@@ -1592,7 +1592,7 @@ function rmBuild(){
   $('rmIn').addEventListener('keydown', ev => { if(ev.key === 'Enter' && !ev.shiftKey){ ev.preventDefault(); rmSend(); } });
   $('rmIn').addEventListener('paste', ev => { const it = Array.from((ev.clipboardData || {}).items || []).find(x => x.type && x.type.indexOf('image/') === 0); if(it){ ev.preventDefault(); rmPick1(it.getAsFile()); } });
   if(!window.__rmDD){ window.__rmDD = 1;
-    const live = () => $('rmApp') && location.hash === '#community';
+    const live = () => $('rmApp') && rmLive();
     ['dragenter', 'dragover'].forEach(e => document.addEventListener(e, ev => { if(!live()) return; ev.preventDefault(); if(ev.dataTransfer) ev.dataTransfer.dropEffect = 'copy'; $('rmApp').style.outline = '2px dashed var(--accent,#4da3ff)'; }));
     document.addEventListener('dragleave', ev => { if(live() && !ev.relatedTarget) $('rmApp').style.outline = ''; });
     document.addEventListener('drop', ev => { if(!live()) return; ev.preventDefault(); $('rmApp').style.outline = ''; const n = $('rmNote'), fl = Array.from((ev.dataTransfer || {}).files || []);
@@ -1650,7 +1650,7 @@ async function rmLoad(force){
     { RM.seen = {}; const mine = USER && PROF && PROF.is_admin ? r.json.filter(x => x.user_id === USER.id).map(x => x.id) : []; if(mine.length){ const q = await api('/rest/v1/rpc/ttm_seen_counts', {method: 'POST', body: JSON.stringify({rm: RM.room, ids: mine})}); if(q.ok && Array.isArray(q.json)) q.json.forEach(x => { RM.seen[x.id] = x.n; }); } }
     RM.rows = r.json;
     const fol = PREFS.rfilter === 'follow', fids = new Set((PREFS.follow || []).map(f => f.id));
-    const rows = r.json.slice().reverse().filter(x => !fol || fids.has(x.user_id) || (USER && x.user_id === USER.id)), sig = (fol ? 'f:' : '') + rows.map(x => x.id + (x.edited_at || '') + ':' + (RM.seen[x.id] != null ? 's' + RM.seen[x.id] : '') + (RM.rx[x.id] || []).map(y => y.emoji + y.user_id.slice(0, 4)).sort().join('')).join(',') + '|' + RM.rxpick + '|' + (RM.minId || '') + '|' + Object.keys(RM.votes || {}).map(k => k + ':' + RM.votes[k].length + RM.votes[k].filter(v => USER && v.user_id === USER.id).map(v => v.opt).join('')).join(','); if(!RM.minId && rows.length && location.hash === '#community' && !document.hidden){ rmSeenSet(RM.room, rows[rows.length - 1].id); rmReadPing(RM.room, r.json.length ? r.json[0].id : 0); RMU[RM.room] = 0; commBtn(); rmTabs(); }
+    const rows = r.json.slice().reverse().filter(x => !fol || fids.has(x.user_id) || (USER && x.user_id === USER.id)), sig = (fol ? 'f:' : '') + rows.map(x => x.id + (x.edited_at || '') + ':' + (RM.seen[x.id] != null ? 's' + RM.seen[x.id] : '') + (RM.rx[x.id] || []).map(y => y.emoji + y.user_id.slice(0, 4)).sort().join('')).join(',') + '|' + RM.rxpick + '|' + (RM.minId || '') + '|' + Object.keys(RM.votes || {}).map(k => k + ':' + RM.votes[k].length + RM.votes[k].filter(v => USER && v.user_id === USER.id).map(v => v.opt).join('')).join(','); if(!RM.minId && rows.length && rmLive() && !document.hidden){ rmSeenSet(RM.room, rows[rows.length - 1].id); rmReadPing(RM.room, r.json.length ? r.json[0].id : 0); RMU[RM.room] = 0; commBtn(); rmTabs(); }
     if(sig === RM.sig && !force) return; RM.sig = sig;
     const near = l.scrollHeight - l.scrollTop - l.clientHeight < 80, first = !l.children.length, adm = !!(PROF && PROF.is_admin);
     l.innerHTML = rows.length ? rows.map(m => { const mine = USER && m.user_id === USER.id, tm = new Date(m.ts).toLocaleString([], {day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'});
@@ -1762,7 +1762,7 @@ window.ttmPostImage = async function(blob, text){
   const n = $('rmNote'); if(n) n.textContent = 'Chart added. Tick the rooms under "Send to" (Pro goes out first, then Premium, then Free), then press Send.';
 };
 // "← Back to TTM LENS" after Post in chat
-setInterval(() => { let v = null; try{ v = JSON.parse(sessionStorage.getItem('ttm_back_lens') || 'null'); }catch(x){} let b = document.getElementById('ttmBackLens'); const show = !!v && !!document.getElementById('community') && location.hash === '#community' && !document.getElementById('ttc');
+setInterval(() => { let v = null; try{ v = JSON.parse(sessionStorage.getItem('ttm_back_lens') || 'null'); }catch(x){} let b = document.getElementById('ttmBackLens'); const show = !!v && !!document.getElementById('community') && rmLive() && !document.getElementById('ttc');
   if(!show){ if(b) b.remove(); return; } if(b) return; b = document.createElement('button'); b.id = 'ttmBackLens'; b.type = 'button'; b.textContent = '← Back to TTM LENS'; b.style.cssText = 'position:fixed;left:12px;bottom:calc(14px + env(safe-area-inset-bottom));z-index:5000;padding:11px 16px;border-radius:24px;background:#e8b038;color:#111;font:700 14px system-ui,sans-serif;border:0;box-shadow:0 4px 18px rgba(0,0,0,.5);cursor:pointer';
   b.onclick = () => { try{ sessionStorage.removeItem('ttm_back_lens'); }catch(x){} b.remove(); const q = new URLSearchParams({sym: v.sym || '', tf: v.tf || '', ex: v.ex || ''}); if(!v.page && window.ttmChartsOpen) window.ttmChartsOpen({sym: v.sym, tf: v.tf, ex: v.ex}); else location.href = BASE + 'charts/index.html?' + q.toString(); }; document.body.appendChild(b); }, 800);
 setTimeout(async () => { let v = null; try{ v = JSON.parse(sessionStorage.getItem('ttm_pend_chart') || 'null'); }catch(x){} if(!v || !document.getElementById('community')) return; try{ sessionStorage.removeItem('ttm_pend_chart'); }catch(x){} for(let k = 0; k < 40 && !(USER && chatOK()); k++) await new Promise(z => setTimeout(z, 400)); const b = await (await fetch(v.d)).blob(); window.ttmPostImage(b, v.t); }, 1500);
@@ -1770,7 +1770,19 @@ document.addEventListener('change', ev => { if(ev.target && ev.target.id === 'rm
 setInterval(() => { const g = $('rmGap'); if(g && !g.dataset.init){ g.dataset.init = '1'; try{ g.value = localStorage.getItem('ttm_rm_gap') || '0'; }catch(x){} } }, 1500);
 setInterval(() => { if($('rmSched') && !document.hidden) schedLoad(); }, 20000);
 setTimeout(() => { const g = $('rmGap'); if(g){ try{ g.value = localStorage.getItem('ttm_rm_gap') || '0'; }catch(x){} g.dataset.init = '1'; } schedLoad(); }, 2500);
-function rmStart(){ if(!$('rmApp')) return; clearInterval(RM.timer); RM.timer = setInterval(() => { if(!document.hidden && location.hash === '#community') rmLoad(false); }, 4000); }
+// Dock the chat on the right (desktop): the terminal shrinks to make room, so you can chat and still move around.
+function rmLive(){ return location.hash === '#community' || document.body.classList.contains('rm-dock'); }
+const RMDW = 1100;
+function rmDock(on){ if(!$('rmApp')) return; if(on && window.innerWidth < RMDW) on = false; const was = document.body.classList.contains('rm-dock'); document.body.classList.toggle('rm-dock', !!on); try{ localStorage.setItem('ttm_rm_dock', on ? '1' : '0'); }catch(x){}
+  if(on && !was){ RM.built = false; setTimeout(() => { try{ rmLoad(true); rmStart(); }catch(x){} }, 80); } try{ commBtn(); }catch(x){} }
+document.addEventListener('click', ev => { const t = ev.target && ev.target.closest ? ev.target.closest('#ttmCommBtn,#rmDockBtn,#rmDockX,#rmFullBtn') : null; if(!t || TERM !== 'crypto' || !$('rmApp')) return;
+  if(t.id === 'ttmCommBtn'){ if(window.innerWidth < RMDW || ev.metaKey || ev.ctrlKey || ev.shiftKey) return; ev.preventDefault(); rmDock(!document.body.classList.contains('rm-dock')); }
+  else if(t.id === 'rmDockBtn'){ rmDock(true); const b = $('rmBack'); if(b) b.click(); }
+  else if(t.id === 'rmDockX') rmDock(false);
+  else if(t.id === 'rmFullBtn'){ rmDock(false); location.hash = '#community'; } });
+window.addEventListener('resize', () => { if(document.body.classList.contains('rm-dock') && window.innerWidth < RMDW) document.body.classList.remove('rm-dock'); else if(!document.body.classList.contains('rm-dock') && window.innerWidth >= RMDW && location.hash !== '#community'){ try{ if(localStorage.getItem('ttm_rm_dock') === '1') rmDock(true); }catch(x){} } });
+setTimeout(() => { try{ if(TERM === 'crypto' && $('rmApp') && localStorage.getItem('ttm_rm_dock') === '1' && location.hash !== '#community' && window.innerWidth >= RMDW) rmDock(true); }catch(x){} }, 2200);
+function rmStart(){ if(!$('rmApp')) return; clearInterval(RM.timer); RM.timer = setInterval(() => { if(!document.hidden && rmLive()) rmLoad(false); }, 4000); }
 function rmAdminHtml(){ return `<div class="rr-card"><h3>Chat room mutes</h3><p class="calendar-note" style="margin:0 0 10px">Who can read and write each room is set in the access table above (rows "Chat room"). Muted members can still read but cannot post. Mute someone below, or press <b>mute</b> on any of their messages in the room. Delete any message with <b>delete</b> (tap twice).</p>
 <div style="display:flex;gap:8px;flex-wrap:wrap;margin:0 0 10px"><input id="rmMuteWho" placeholder="@X name or email" autocomplete="off" style="flex:1;min-width:180px"><select id="rmMuteRoom"><option value="all">All rooms</option><option value="free">Free room</option><option value="premium">Premium room</option><option value="pro">Pro room</option></select><button class="rr-btn sm" id="rmMuteBtn">Mute</button></div><p class="calendar-note" id="rmMuteNote" style="margin:0 0 8px"></p><div id="rmMutes"></div></div>`; }
 async function rmMute(uid, room){ const r = await api('/rest/v1/ttm_room_mutes', {method: 'POST', headers: {Prefer: 'resolution=ignore-duplicates,return=minimal'}, body: JSON.stringify({user_id: uid, room})}); rmMutesLoad(); return r.ok; }
@@ -1794,7 +1806,7 @@ css3.textContent = `.rm-q{border-left:3px solid var(--gold,#e8b038);background:r
 css3.textContent += `.rm-ed textarea{width:100%;resize:vertical;background:rgba(255,255,255,.06);border:1px solid var(--gold,#e8b038);color:var(--text);border-radius:8px;padding:8px;font:inherit}.rm-sn{margin-top:4px;display:flex;gap:4px;flex-wrap:wrap;align-items:center}.rm-sn:empty{display:none}.rm-sw{border:1px solid var(--line);border-radius:999px;padding:1px 8px;font-size:11.5px;color:var(--text)}.rm-vn{display:flex;align-items:center;gap:8px;margin-top:6px}.rm-vn audio{height:36px;max-width:260px;width:100%}.rm-vn small{color:var(--mute)}`;
 document.head.appendChild(css3);
 window.addEventListener('hashchange', () => { if(location.hash === '#community'){ RM.built = false; setTimeout(() => { rmLoad(true); }, 120); } });
-setTimeout(() => { rmStart(); if(location.hash === '#community') rmLoad(true); }, 1500);
+setTimeout(() => { rmStart(); if(rmLive()) rmLoad(true); }, 1500);
 
 
 // ---------- Token unlocks (beta) ----------
@@ -1884,8 +1896,8 @@ async function presLoad(){ const box = $('rmOnline'); if(!box || !USER) return; 
   const r = await api('/rest/v1/ttm_presence?select=user_id,name&hidden=eq.false&seen=gt.' + encodeURIComponent(since) + '&order=name.asc&limit=100');
   if(!r.ok || !Array.isArray(r.json)){ box.textContent = ''; return; } const l = r.json; PRES.list = l;
   box.innerHTML = l.length ? `<span style="color:#3fb47a">●</span> <b>${l.length} online now</b> <span style="color:var(--mute)">· ${l.slice(0, 12).map(x => e(x.name)).join(', ')}${l.length > 12 ? ' and ' + (l.length - 12) + ' more' : ''}</span>` : '<span style="color:var(--mute)">Nobody else is online right now.</span>'; }
-setInterval(presBeat, 30000); setInterval(() => { if(location.hash === '#community' && !document.hidden) presLoad(); }, 12000);
-document.addEventListener('visibilitychange', () => { if(!document.hidden){ presBeat(); if(location.hash === '#community') presLoad(); } });
+setInterval(presBeat, 30000); setInterval(() => { if(rmLive() && !document.hidden) presLoad(); }, 12000);
+document.addEventListener('visibilitychange', () => { if(!document.hidden){ presBeat(); if(rmLive()) presLoad(); } });
 setTimeout(presBeat, 3500);
 
 // ---------- Member alert settings ----------
