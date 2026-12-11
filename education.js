@@ -2,7 +2,7 @@
 (function(){
   var box = document.getElementById('eduBox'); if(!box) return;
   var TIERS = {free: 0, premium: 1, pro: 2}, TN = {free: 'Free', premium: 'Premium', pro: 'Pro'};
-  var L = [], view = 'lib', cat = 'All', admin = false, editId = null, loaded = false, seen = {};
+  var L = [], view = 'lib', cat = 'All', admin = false, editId = null, loaded = false, seen = {}, CR = [], MYC = {}, PASS = {}, crs = '', crsOk = true, QZ = null;
   try{ seen = JSON.parse(localStorage.getItem('ttm_edu_seen') || '{}') || {}; }catch(_){ seen = {}; }
   var esc = function(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return {'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]; }); };
   var api = function(p, o){ return window.ttmApi ? window.ttmApi(p, o) : Promise.resolve({ok: false}); };
@@ -48,14 +48,117 @@
     var w = who();
     if(!w.user){ box.innerHTML = '<div class="rr-card" style="text-align:center;padding:26px 14px"><h3 style="margin:0 0 6px">Sign in to start learning</h3><p style="color:var(--mute)">Free lessons are open to every member. Premium and Pro lessons unlock with your plan.</p><button class="rr-btn" id="edSign">Sign in or create a free account</button></div>'; loaded = false; return; }
     admin = !!(window.ttmIsAdmin && window.ttmIsAdmin());
-    var r = await api('/rest/v1/ttm_lessons?select=id,title,descr,category,provider,min_tier,sort,duration,published&order=sort.asc,id.asc');
+    var r = await api('/rest/v1/ttm_lessons?select=id,title,descr,category,provider,min_tier,sort,duration,published,course&order=sort.asc,id.asc');
+    if(!r.ok) r = await api('/rest/v1/ttm_lessons?select=id,title,descr,category,provider,min_tier,sort,duration,published&order=sort.asc,id.asc');
     if(!r.ok){ box.innerHTML = '<div class="rr-warn y"><b>One database step is missing.</b> Run <code>supabase/education.sql</code> in the Supabase SQL editor, then refresh.</div>' + (admin ? adminHtml() : ''); wire(); return; }
-    L = Array.isArray(r.json) ? r.json : []; loaded = true; render();
+    L = Array.isArray(r.json) ? r.json : []; loaded = true; await loadCourses(); render();
   }
+
+  async function loadCourses(){
+    var c = await api('/rest/v1/ttm_courses?select=id,title,descr,pass_pct,sort&order=sort.asc'); crsOk = !!(c.ok && Array.isArray(c.json)); CR = crsOk ? c.json : [];
+    if(!crsOk) return;
+    var m = await api('/rest/v1/rpc/ttm_my_marks', {method: 'POST', body: '{}'});
+    if(m.ok && Array.isArray(m.json)){ var ch = false; m.json.forEach(function(x){ var id = x && (x.lesson_id != null ? x.lesson_id : x.ttm_my_marks); if(id != null && !seen[id]){ seen[id] = 1; ch = true; } }); if(ch) save(); }
+    var k = await api('/rest/v1/rpc/ttm_my_certs', {method: 'POST', body: '{}'}); MYC = {}; if(k.ok && Array.isArray(k.json)) k.json.forEach(function(x){ MYC[x.course] = x; });
+    var p = await api('/rest/v1/rpc/ttm_my_passes', {method: 'POST', body: '{}'}); PASS = {}; if(p.ok && Array.isArray(p.json)) p.json.forEach(function(x){ PASS[x.course] = x.pct; });
+  }
+  function crsLessons(id){ var t = tier(); return L.filter(function(x){ return x.published && x.course === id && (TIERS[x.min_tier] || 0) <= t; }); }
+  function crsTitle(id){ var c = CR.filter(function(z){ return z.id === id; })[0]; return c ? c.title : id; }
+
+  function certHtml(){
+    if(!crsOk) return '<div class="rr-card" style="text-align:center;padding:26px 14px"><h3 style="margin:0 0 6px">🎓 Certificates are coming soon</h3><p style="color:var(--mute);margin:0">' + (admin ? 'Run <code>supabase/certificates.sql</code> in the Supabase SQL editor, then refresh.' : 'Finish the lessons, pass the quiz and earn your TTM certificate. Opening soon.') + '</p></div>';
+    var h = '<div class="rr-card" style="margin-bottom:14px"><h3 style="margin:0 0 4px">🎓 TTM Certificates</h3><p class="calendar-note" style="margin:0">Pick a course, watch every lesson, then take a short quiz. Pass and you can claim a TTM certificate with your name on it, with an ID anyone can check. The courses are open to every member.</p></div><div class="ed-grid" style="grid-template-columns:repeat(auto-fit,minmax(300px,1fr))">';
+    CR.forEach(function(c){
+      var ls = crsLessons(c.id), done = ls.filter(function(x){ return seen[x.id]; }).length, all = ls.length && done >= ls.length, cert = MYC[c.id], pct = ls.length ? Math.round(done / ls.length * 100) : 0;
+      h += '<div class="rr-card" style="display:flex;flex-direction:column;gap:8px"><b style="font-size:17px">' + esc(c.title) + '</b><p style="margin:0;color:var(--mute);font-size:13px;line-height:1.5">' + esc(c.descr || '') + '</p>' +
+        (ls.length ? '<div class="lp-bar" style="margin:4px 0"><i style="width:' + pct + '%"></i></div><small style="color:var(--mute)">' + done + ' of ' + ls.length + ' lessons watched · pass mark ' + c.pass_pct + '%</small>' : '<small style="color:var(--mute)">Lessons for this course are on the way.</small>') +
+        (cert ? '<div style="border:1px solid rgba(63,185,122,.5);border-radius:10px;padding:8px 10px;color:#3fb97a;font-weight:700">✓ Certificate earned · ' + esc(cert.id) + '</div>' : '') +
+        '<div class="rr-acts" style="margin-top:auto">' + (ls.length ? '<button class="rr-btn ghost sm" data-crs="' + esc(c.id) + '">📚 Lessons</button>' : '') +
+        (cert ? '<button class="rr-btn sm" data-cert="' + esc(c.id) + '">View certificate</button>' : (PASS[c.id] != null ? '<button class="rr-btn sm" data-claim="' + esc(c.id) + '">🎓 Claim certificate</button>' : (all ? '<button class="rr-btn sm" data-quiz="' + esc(c.id) + '">Take the quiz</button>' : '<button class="rr-btn sm" disabled style="opacity:.5;cursor:not-allowed">Quiz unlocks after all lessons</button>'))) + (cert || PASS[c.id] != null ? '' : '') + '</div></div>'; });
+    return h + '</div>' + (admin ? '<div class="rr-card" style="margin-top:18px"><b>Admin</b> <button class="rr-btn ghost sm" id="edCertStat">Show quiz and certificate counts</button><div id="edCertOut"></div></div>' : ''); }
+
+  // ---------- quiz ----------
+  async function startQuiz(id){
+    say('<p style="color:var(--mute);text-align:center;padding:30px 0">Loading quiz…</p>');
+    var r = await api('/rest/v1/ttm_quiz_q?select=id,q,opts&course=eq.' + encodeURIComponent(id) + '&order=sort.asc,id.asc');
+    if(!r.ok || !Array.isArray(r.json) || !r.json.length){ say('<h3>Quiz not ready</h3><p style="color:var(--mute)">This quiz has no questions yet.</p><div class="rr-acts"><button class="rr-btn ghost" data-close="1">Close</button></div>'); return; }
+    QZ = {course: id, q: r.json};
+    var c = CR.filter(function(z){ return z.id === id; })[0] || {};
+    modal.innerHTML = '<div class="ed-in" style="max-width:640px;max-height:92vh;overflow:auto"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:6px"><b style="font-size:16px">' + esc(crsTitle(id)) + ' · Quiz</b><button class="rr-btn ghost sm" data-close="1">Close ✕</button></div><p class="calendar-note" style="margin:0 0 12px">' + r.json.length + ' questions. You need ' + (c.pass_pct || 80) + '% to pass. You can retake it.</p>' +
+      r.json.map(function(q, i){ return '<div style="margin:0 0 14px;padding:12px;border:1px solid var(--line,#2a2a2f);border-radius:12px"><b style="font-size:14px">' + (i + 1) + '. ' + esc(q.q) + '</b>' + (q.opts || []).map(function(o, k){ return '<label style="display:flex;gap:8px;align-items:flex-start;margin-top:8px;cursor:pointer;font-size:13.5px"><input type="radio" name="q' + q.id + '" value="' + k + '" style="margin-top:3px"> <span>' + esc(o) + '</span></label>'; }).join('') + '</div>'; }).join('') +
+      '<div class="rr-acts"><button class="rr-btn" id="edQzGo">Submit answers</button></div><p class="calendar-note" id="edQzMsg" style="margin:8px 0 0"></p></div>';
+    modal.style.display = 'flex';
+  }
+  async function submitQuiz(){
+    if(!QZ) return; var a = {}, miss = 0, msg = document.getElementById('edQzMsg');
+    QZ.q.forEach(function(q){ var el = modal.querySelector('input[name="q' + q.id + '"]:checked'); if(el) a[q.id] = +el.value; else miss++; });
+    if(miss){ msg.textContent = 'Answer every question first (' + miss + ' left).'; return; }
+    msg.textContent = 'Marking…';
+    var r = await api('/rest/v1/rpc/ttm_quiz_submit', {method: 'POST', body: JSON.stringify({p_course: QZ.course, p_answers: a})}), v = r.ok ? r.json : null; if(v && v.ttm_quiz_submit) v = v.ttm_quiz_submit;
+    if(!v || !v.ok){ var e = v && v.error; msg.textContent = e === 'wait' ? 'Please wait a minute before trying again.' : e === 'watch' ? 'Tick off every lesson first (' + v.got + ' of ' + v.need + ' done).' : e === 'nolessons' ? 'This course has no lessons yet.' : 'Could not mark the quiz. Run supabase/certificates.sql and make sure you are signed in.'; return; }
+    var cid = QZ.course; QZ = null;
+    if(v.passed){ PASS[cid] = Math.max(PASS[cid] || 0, v.pct); claimView(cid, '<h3 style="margin:4px 0 4px;color:#3fb97a">🎉 You passed: ' + v.score + ' of ' + v.total + ' (' + v.pct + '%)</h3>'); render(); }
+    else say('<h3 style="margin:4px 0 6px">Not quite: ' + v.score + ' of ' + v.total + ' (' + v.pct + '%)</h3><p style="color:var(--mute)">You need ' + v.pass_pct + '% to pass. Watch the lessons again and retake the quiz in a minute.</p><div class="rr-acts"><button class="rr-btn" data-quiz="' + esc(cid) + '">Try again</button><button class="rr-btn ghost" data-close="1">Close</button></div>');
+  }
+  function claimView(id, head){
+    if(MYC[id]){ showCert(id); return; }
+    var w = who(), guess = '';
+    say((head || '') + '<h3 style="margin:4px 0 6px">Claim your TTM certificate</h3><p style="color:var(--mute);font-size:13px;margin:0 0 10px">Type your name exactly as it should appear. It is printed on the certificate and cannot be changed afterwards.</p><input id="edName" maxlength="60" placeholder="Your full name" value="' + esc(guess) + '" style="width:100%;box-sizing:border-box;background:rgba(255,255,255,.04);border:1px solid var(--line,#2a2a2f);color:var(--text,#eee);border-radius:8px;padding:11px 12px;font:inherit"><div class="rr-acts" style="margin-top:12px"><button class="rr-btn" data-doclaim="' + esc(id) + '">Get my certificate</button><button class="rr-btn ghost" data-close="1">Later</button></div><p class="calendar-note" id="edClMsg" style="margin:8px 0 0"></p>');
+  }
+  async function doClaim(id){
+    var n = document.getElementById('edName'), m = document.getElementById('edClMsg'), nm = n ? n.value.trim() : '';
+    if(nm.length < 2){ m.textContent = 'Type your name.'; return; }
+    m.textContent = 'Issuing…';
+    var r = await api('/rest/v1/rpc/ttm_cert_claim', {method: 'POST', body: JSON.stringify({p_course: id, p_name: nm})}), v = r.ok ? r.json : null; if(v && v.ttm_cert_claim) v = v.ttm_cert_claim;
+    if(!v || !v.ok){ m.textContent = v && v.error === 'notpassed' ? 'Pass the quiz first.' : 'Could not issue the certificate. Try again.'; return; }
+    MYC[id] = {id: v.id, course: id, name: v.name, pct: v.pct, issued_at: v.issued_at}; render(); showCert(id);
+  }
+
+  // ---------- certificate picture (canvas) and PDF ----------
+  var VERIFY = 'https://ttm.markets/cert/?id=';
+  function wrapTxt(ctx, t, maxW){ var w = t.split(' '), lines = [], cur = ''; w.forEach(function(x){ var tt = cur ? cur + ' ' + x : x; if(ctx.measureText(tt).width > maxW && cur){ lines.push(cur); cur = x; } else cur = tt; }); if(cur) lines.push(cur); return lines; }
+  function drawCert(cert, title, logo){
+    var W = 1754, H = 1240, cv = document.createElement('canvas'); cv.width = W; cv.height = H; var c = cv.getContext('2d');
+    var bg = c.createRadialGradient(W / 2, 0, 100, W / 2, H / 2, W * .8); bg.addColorStop(0, '#2a1f06'); bg.addColorStop(.55, '#0d0b07'); bg.addColorStop(1, '#050505'); c.fillStyle = bg; c.fillRect(0, 0, W, H);
+    c.strokeStyle = '#e8b038'; c.lineWidth = 8; c.strokeRect(46, 46, W - 92, H - 92); c.strokeStyle = 'rgba(232,176,56,.45)'; c.lineWidth = 2; c.strokeRect(72, 72, W - 144, H - 144);
+    [[72, 72], [W - 72, 72], [72, H - 72], [W - 72, H - 72]].forEach(function(p){ c.fillStyle = '#e8b038'; c.beginPath(); c.arc(p[0], p[1], 9, 0, 7); c.fill(); });
+    c.textAlign = 'center'; var y = 130;
+    if(logo && logo.width){ var lw = 400, lh = lw * logo.height / logo.width; c.drawImage(logo, W / 2 - lw / 2, y, lw, lh); y += lh + 40; } else y += 100;
+    c.fillStyle = '#f0c14b'; c.font = '700 30px Inter, system-ui, sans-serif'; if('letterSpacing' in c) c.letterSpacing = '10px'; c.fillText('CERTIFICATE OF COMPLETION', W / 2, y + 20); if('letterSpacing' in c) c.letterSpacing = '0px'; y += 90;
+    c.fillStyle = '#9a968c'; c.font = '400 28px Inter, system-ui, sans-serif'; c.fillText('This certifies that', W / 2, y); y += 130;
+    var fs = 104; c.font = 'italic 700 ' + fs + 'px Georgia, "Times New Roman", serif'; while(c.measureText(cert.name).width > W - 360 && fs > 44){ fs -= 4; c.font = 'italic 700 ' + fs + 'px Georgia, "Times New Roman", serif'; }
+    c.fillStyle = '#f3efe4'; c.fillText(cert.name, W / 2, y); y += 36; c.strokeStyle = 'rgba(232,176,56,.7)'; c.lineWidth = 2; c.beginPath(); c.moveTo(W / 2 - 360, y); c.lineTo(W / 2 + 360, y); c.stroke(); y += 70;
+    c.fillStyle = '#9a968c'; c.font = '400 28px Inter, system-ui, sans-serif'; c.fillText('has completed all lessons and passed the quiz for', W / 2, y); y += 84;
+    c.fillStyle = '#f0c14b'; c.font = '800 58px Inter, system-ui, sans-serif'; wrapTxt(c, title, W - 400).forEach(function(l){ c.fillText(l, W / 2, y); y += 70; });
+    c.fillStyle = '#9a968c'; c.font = '400 26px Inter, system-ui, sans-serif'; c.fillText('with a score of ' + cert.pct + '%', W / 2, y + 10);
+    var d = new Date(cert.issued_at), ds = d.toLocaleDateString('en-AU', {day: 'numeric', month: 'long', year: 'numeric'});
+    c.fillStyle = '#f3efe4'; c.font = '600 28px Inter, system-ui, sans-serif'; c.fillText('Issued ' + ds, W / 2, H - 250);
+    c.fillStyle = '#e8b038'; c.font = '700 26px "DejaVu Sans Mono", Menlo, Consolas, monospace'; c.fillText('Certificate ID  ' + cert.id, W / 2, H - 200);
+    c.fillStyle = '#9a968c'; c.font = '400 22px Inter, system-ui, sans-serif'; c.fillText('Check this certificate at ' + VERIFY.replace('https://', '') + cert.id, W / 2, H - 160);
+    c.fillStyle = '#6d6a62'; c.font = '400 19px Inter, system-ui, sans-serif'; c.fillText('Trade The Move education course. Not financial advice and not a professional or regulated qualification.', W / 2, H - 112);
+    return cv; }
+  function pdfFromJpeg(jpg, w, h){
+    var enc = new TextEncoder(), parts = [], off = [], len = 0; function push(x){ var b = typeof x === 'string' ? enc.encode(x) : x; parts.push(b); len += b.length; }
+    var PW = 842, PH = Math.round(842 * h / w), content = 'q ' + PW + ' 0 0 ' + PH + ' 0 0 cm /Im0 Do Q';
+    push('%PDF-1.4\n'); off[1] = len; push('1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n'); off[2] = len; push('2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj\n');
+    off[3] = len; push('3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 ' + PW + ' ' + PH + ']/Resources<</XObject<</Im0 4 0 R>>>>/Contents 5 0 R>>endobj\n');
+    off[4] = len; push('4 0 obj<</Type/XObject/Subtype/Image/Width ' + w + '/Height ' + h + '/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/DCTDecode/Length ' + jpg.length + '>>stream\n'); push(jpg); push('\nendstream endobj\n');
+    off[5] = len; push('5 0 obj<</Length ' + content.length + '>>stream\n' + content + '\nendstream endobj\n');
+    var xr = len; push('xref\n0 6\n0000000000 65535 f \n'); for(var i = 1; i <= 5; i++) push(('0000000000' + off[i]).slice(-10) + ' 00000 n \n'); push('trailer<</Size 6/Root 1 0 R>>\nstartxref\n' + xr + '\n%%EOF');
+    var out = new Uint8Array(len), p = 0; parts.forEach(function(b){ out.set(b, p); p += b.length; }); return new Blob([out], {type: 'application/pdf'}); }
+  function loadLogo(){ return new Promise(function(res){ var i = new Image(); i.onload = function(){ res(i); }; i.onerror = function(){ res(null); }; i.src = '../img/logo0.png?v=2'; }); }
+  function dl(blob, name){ var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 4000); }
+  async function showCert(id){
+    var cert = MYC[id]; if(!cert) return; say('<p style="color:var(--mute);text-align:center;padding:30px 0">Preparing your certificate…</p>');
+    var logo = await loadLogo(), cv = drawCert(cert, crsTitle(id), logo), url = cv.toDataURL('image/png'); cv.dataset.id = id; modal._cv = cv;
+    modal.innerHTML = '<div class="ed-in" style="max-width:900px;max-height:94vh;overflow:auto"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px"><b style="font-size:16px">🎓 Your TTM certificate</b><button class="rr-btn ghost sm" data-close="1">Close ✕</button></div><img src="' + url + '" alt="TTM certificate" style="width:100%;border-radius:8px;border:1px solid rgba(232,176,56,.4)"><div class="rr-acts" style="margin-top:12px"><button class="rr-btn sm" data-dlpng="' + esc(id) + '">Download PNG</button><button class="rr-btn sm" data-dlpdf="' + esc(id) + '">Download PDF</button><button class="rr-btn ghost sm" data-copyv="' + esc(cert.id) + '">Copy verify link</button></div><p class="calendar-note" style="margin:8px 0 0">Anyone can check this certificate with its ID at ' + esc(VERIFY.replace('https://', '')) + esc(cert.id) + '</p></div>';
+    modal.style.display = 'flex'; }
+  function certFile(id){ var c = MYC[id]; return 'TTM_Certificate_' + (c ? c.id : id) ; }
 
   function render(){
     var t = tier(), cats = ['All'].concat(L.map(function(x){ return x.category; }).filter(function(c, i, a){ return a.indexOf(c) === i; }));
     var vis = L.filter(function(x){ return (admin || x.published) && (cat === 'All' || x.category === cat); }), done = L.filter(function(x){ return seen[x.id] && x.published; }).length, total = L.filter(function(x){ return x.published; }).length;
+    if(view === 'cert'){ box.innerHTML = viewBar() + certHtml() + (admin ? adminHtml() : ''); wire(); if(admin) adminList(); return; }
     if(view === 'path'){ box.innerHTML = viewBar() + pathHtml() + (admin ? adminHtml() : ''); wire(); if(admin) adminList(); return; }
     var h = viewBar() + '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px"><div class="filter-row" id="edCats">' + cats.map(function(c){ return '<button class="filter-chip' + (c === cat ? ' active' : '') + '" data-cat="' + esc(c) + '">' + esc(c) + '</button>'; }).join('') + '</div>' +
       (total ? '<span class="calendar-note" style="margin:0">' + done + ' of ' + total + ' watched</span>' : '') + '</div>';
@@ -67,13 +170,13 @@
     box.innerHTML = h; wire(); if(admin) adminList();
   }
 
-  function viewBar(){ return '<div class="filter-row" style="margin-bottom:14px"><button class="filter-chip' + (view === 'lib' ? ' active' : '') + '" data-view="lib">All lessons</button><button class="filter-chip' + (view === 'path' ? ' active' : '') + '" data-view="path">🧭 Learning Path</button></div>'; }
-  function ordered(){ return L.filter(function(x){ return x.published; }).sort(function(a, b){ return (a.sort - b.sort) || (a.id - b.id); }); }
+  function viewBar(){ return '<div class="filter-row" style="margin-bottom:14px"><button class="filter-chip' + (view === 'lib' ? ' active' : '') + '" data-view="lib">All lessons</button><button class="filter-chip' + (view === 'path' ? ' active' : '') + '" data-view="path">🧭 Learning Path</button><button class="filter-chip' + (view === 'cert' ? ' active' : '') + '" data-view="cert">🎓 Certificates</button></div>'; }
+  function ordered(){ return L.filter(function(x){ return x.published && (!crs || x.course === crs); }).sort(function(a, b){ return (a.sort - b.sort) || (a.id - b.id); }); }
   function nextAfter(id){ var o = ordered(), i = o.findIndex(function(z){ return String(z.id) === String(id); }), k; for(k = i + 1; k < o.length; k++) if(!seen[o[k].id]) return o[k]; for(k = 0; k < i; k++) if(!seen[o[k].id]) return o[k]; return null; }
   function pathHtml(){
     var o = ordered(); if(!o.length) return '<div class="rr-card" style="text-align:center;padding:26px 14px"><h3 style="margin:0 0 6px">Lessons are on the way</h3><p style="color:var(--mute);margin:0">Your learning path appears here as soon as lessons are published.</p></div>';
     var t = tier(), done = o.filter(function(x){ return seen[x.id]; }).length, nx = o.filter(function(x){ return !seen[x.id]; })[0], pct = Math.round(done / o.length * 100);
-    var h = '<div class="rr-card" style="margin-bottom:6px"><h3 style="margin:0 0 4px">Your learning path</h3><p class="calendar-note" style="margin:0">Work through the lessons in order, from the basics up. Tick each one off as you finish. Your ticks are saved on this device.</p><div class="lp-bar"><i style="width:' + pct + '%"></i></div><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><b>' + done + ' of ' + o.length + ' done · ' + pct + '%</b>' + (nx ? '<button class="rr-btn sm" data-go="' + nx.id + '">' + (done ? 'Continue: ' : 'Start: ') + esc(nx.title) + '</button>' : '<span style="color:#3fb97a;font-weight:800">🎉 Path complete</span>') + '</div></div>';
+    var h = '<div class="rr-card" style="margin-bottom:6px"><h3 style="margin:0 0 4px">' + (crs ? esc(crsTitle(crs)) : 'Your learning path') + '</h3><p class="calendar-note" style="margin:0">Work through the lessons in order, from the basics up. Tick each one off as you finish. Your ticks are saved on this device.</p><div class="lp-bar"><i style="width:' + pct + '%"></i></div><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><b>' + done + ' of ' + o.length + ' done · ' + pct + '%</b>' + (crs ? '<button class="rr-btn ghost sm" data-view="cert">← Certificates</button> ' : '') + (nx ? '<button class="rr-btn sm" data-go="' + nx.id + '">' + (done ? 'Continue: ' : 'Start: ') + esc(nx.title) + '</button>' : '<span style="color:#3fb97a;font-weight:800">🎉 Path complete</span>') + '</div></div>';
     var last = null; o.forEach(function(x, i){ if(x.category !== last){ last = x.category; h += '<div class="lp-st">' + esc(x.category) + '</div>'; }
       var locked = t < (TIERS[x.min_tier] || 0), cls = seen[x.id] ? 'done' : (nx && nx.id === x.id ? 'next' : '');
       h += '<div class="lp-step ' + cls + '" data-go="' + x.id + '"><div class="lp-n">' + (seen[x.id] ? '✓' : (i + 1)) + '</div><div class="lp-c"><b>' + esc(x.title) + '</b> <small>· ' + TN[x.min_tier] + (x.duration ? ' · ' + esc(x.duration) : '') + (locked ? ' · 🔒 upgrade to unlock' : '') + '</small>' + (x.descr ? '<p>' + esc(x.descr) + '</p>' : '') + '</div></div>'; });
@@ -110,27 +213,36 @@
     '<div class="rr-card" style="margin-top:22px"><h3 style="margin:0 0 4px">Manage lessons <small style="color:var(--mute);font-weight:400">(only you see this)</small></h3>' +
     '<p class="calendar-note" style="margin:0 0 10px">Paste a YouTube link (set the video to <b>Unlisted</b> on YouTube). Choose who can watch. Lessons show in Order, smallest first. A YouTube link can be shared by someone who has it; for fully locked video later, switch Video host to Cloudflare Stream and paste the Stream video id.</p>' +
     '<div class="ed-f"><input id="edT" placeholder="Lesson title"><input id="edC" placeholder="Category, e.g. Basics, Trading, Macro" value="General"><input id="edV" placeholder="Video link (YouTube / Zoom) or Stream video id"><select id="edP"><option value="youtube">Video host: YouTube (unlisted)</option><option value="stream">Video host: Cloudflare Stream</option><option value="zoom">Video host: Zoom recording link</option></select>' +
-    '<select id="edM"><option value="free">Who can watch: Free (all members)</option><option value="premium">Premium and Pro</option><option value="pro">Pro only</option></select><input id="edS" type="number" placeholder="Order (1 = first)" value="100"><input id="edD" placeholder="Length, e.g. 12 min"><label style="display:flex;gap:8px;align-items:center"><input id="edU" type="checkbox" checked style="width:auto"> Published</label></div>' +
+    '<select id="edM"><option value="free">Who can watch: Free (all members)</option><option value="premium">Premium and Pro</option><option value="pro">Pro only</option></select><input id="edS" type="number" placeholder="Order (1 = first)" value="100"><input id="edD" placeholder="Length, e.g. 12 min"><select id="edK"><option value="">Course: none</option><option value="lens">Course: TTM LENS Charting</option><option value="terminal">Course: Using the TTM Terminal</option></select><label style="display:flex;gap:8px;align-items:center"><input id="edU" type="checkbox" checked style="width:auto"> Published</label></div>' +
     '<textarea id="edX" placeholder="Short description (optional)" rows="2" style="margin-top:8px;background:rgba(255,255,255,.04);border:1px solid var(--line,#2a2a2f);color:var(--text,#eee);border-radius:8px;padding:9px 10px;font:inherit;width:100%;box-sizing:border-box"></textarea>' +
     '<div class="rr-acts" style="margin:10px 0 0"><button class="rr-btn sm" id="edAdd">Add lesson</button><button class="rr-btn ghost sm" id="edCancel" style="display:none">Cancel edit</button></div><p class="calendar-note" id="edMsg" style="margin:8px 0 0"></p><div id="edList"></div></div>'; }
   function adminList(){ var l = document.getElementById('edList'); if(!l) return; l.innerHTML = L.length ? '<div class="rr-wrap" style="margin-top:10px"><table class="rr-tbl"><thead><tr><th>#</th><th>Lesson</th><th>Plan</th><th>Shown</th><th></th></tr></thead><tbody>' + L.map(function(x){
     return '<tr><td>' + x.sort + '</td><td>' + esc(x.title) + '<br><small style="color:var(--mute)">' + esc(x.category) + (x.duration ? ' · ' + esc(x.duration) : '') + '</small></td><td>' + TN[x.min_tier] + '</td><td>' + (x.published ? 'Yes' : 'Hidden') + '</td><td><button class="rr-btn ghost sm" data-edit="' + x.id + '">Edit</button> <button class="rr-btn ghost sm" data-del="' + x.id + '">Delete</button></td></tr>'; }).join('') + '</tbody></table></div>' : ''; }
-  function reset(){ editId = null; ['edT', 'edV', 'edD', 'edX'].forEach(function(i){ var n = document.getElementById(i); if(n) n.value = ''; }); var c = document.getElementById('edC'); if(c) c.value = 'General'; var s = document.getElementById('edS'); if(s) s.value = '100'; var u = document.getElementById('edU'); if(u) u.checked = true;
+  function reset(){ editId = null; ['edT', 'edV', 'edD', 'edX'].forEach(function(i){ var n = document.getElementById(i); if(n) n.value = ''; }); var c = document.getElementById('edC'); if(c) c.value = 'General'; var s = document.getElementById('edS'); if(s) s.value = '100'; var u = document.getElementById('edU'); if(u) u.checked = true; var kk = document.getElementById('edK'); if(kk) kk.value = '';
     var a = document.getElementById('edAdd'); if(a) a.textContent = 'Add lesson'; var k = document.getElementById('edCancel'); if(k) k.style.display = 'none'; }
   async function edit(id){ var x = L.filter(function(z){ return String(z.id) === String(id); })[0]; if(!x) return; editId = x.id;
     var r = await api('/rest/v1/rpc/ttm_lesson_video', {method: 'POST', body: JSON.stringify({p_id: +x.id})}), v = r.ok ? r.json : null; if(v && v.ttm_lesson_video) v = v.ttm_lesson_video;
-    var g = function(i){ return document.getElementById(i); }; g('edT').value = x.title; g('edC').value = x.category; g('edV').value = v && v.vid ? v.vid : ''; g('edP').value = x.provider; g('edM').value = x.min_tier; g('edS').value = x.sort; g('edD').value = x.duration || ''; g('edX').value = x.descr || ''; g('edU').checked = !!x.published;
+    var g = function(i){ return document.getElementById(i); }; g('edT').value = x.title; g('edC').value = x.category; g('edV').value = v && v.vid ? v.vid : ''; g('edP').value = x.provider; g('edM').value = x.min_tier; g('edS').value = x.sort; g('edD').value = x.duration || ''; g('edX').value = x.descr || ''; g('edU').checked = !!x.published; g('edK').value = x.course || '';
     g('edAdd').textContent = 'Save changes'; g('edCancel').style.display = ''; g('edT').scrollIntoView({block: 'center', behavior: 'smooth'}); g('edMsg').textContent = 'Editing this lesson.'; }
   async function add(){ var g = function(i){ return document.getElementById(i); }, m = g('edMsg'), prov = g('edP').value, vid = parseVid(g('edV').value, prov), title = g('edT').value.trim();
     if(!title){ m.textContent = 'Add a title.'; return; } if(!vid){ m.textContent = prov === 'zoom' ? 'Paste the Zoom share link (https://…zoom.us/rec/share/…).' : prov === 'stream' ? 'Paste the Cloudflare Stream video id.' : 'Paste a YouTube link (youtube.com/watch?v=… or youtu.be/…).'; return; }
     var body = {title: title, descr: g('edX').value.trim() || null, category: g('edC').value.trim() || 'General', provider: prov, vid: vid, min_tier: g('edM').value, sort: parseInt(g('edS').value, 10) || 100, duration: g('edD').value.trim() || null, published: g('edU').checked};
+    if(g('edK').value || editId) body.course = g('edK').value || null;
     m.textContent = 'Saving…'; var r = editId ? await api('/rest/v1/ttm_lessons?id=eq.' + editId, {method: 'PATCH', headers: {Prefer: 'return=minimal'}, body: JSON.stringify(body)}) : await api('/rest/v1/ttm_lessons', {method: 'POST', headers: {Prefer: 'return=minimal'}, body: JSON.stringify(body)});
     if(r.ok){ reset(); await load(); var m2 = document.getElementById('edMsg'); if(m2) m2.textContent = 'Saved.'; } else m.textContent = 'Could not save. Run supabase/education.sql first, and make sure you are signed in as admin.'; }
 
+  async function certStats(){ var o = document.getElementById('edCertOut'); if(!o) return; var r = await api('/rest/v1/rpc/ttm_cert_stats', {method: 'POST', body: '{}'});
+    if(!r.ok){ o.innerHTML = '<p class="calendar-note">Run supabase/certificates.sql first.</p>'; return; }
+    o.innerHTML = '<div class="rr-wrap"><table class="rr-tbl"><thead><tr><th>Course</th><th>Quiz tries</th><th>Members passed</th><th>Certificates</th></tr></thead><tbody>' + (r.json || []).map(function(x){ return '<tr><td>' + esc(crsTitle(x.course)) + '</td><td>' + x.tries + '</td><td>' + x.passes + '</td><td>' + x.certs + '</td></tr>'; }).join('') + '</tbody></table></div>'; }
   function wire(){ var wb = document.getElementById('edWhoBtn'); if(wb) wb.onclick = whoLoad;
     if(box.dataset.w) return; box.dataset.w = '1';
     box.addEventListener('click', function(ev){ var t = ev.target;
-      var vw = t.closest('[data-view]'); if(vw){ view = vw.dataset.view; render(); return; }
+      var vw = t.closest('[data-view]'); if(vw){ view = vw.dataset.view; if(view !== 'path' || !vw.dataset.keep) crs = ''; render(); return; }
+      var cr = t.closest('[data-crs]'); if(cr){ crs = cr.dataset.crs; view = 'path'; render(); return; }
+      var qz = t.closest('[data-quiz]'); if(qz){ startQuiz(qz.dataset.quiz); return; }
+      var ce = t.closest('[data-cert]'); if(ce){ showCert(ce.dataset.cert); return; }
+      var cl = t.closest('[data-claim]'); if(cl){ claimView(cl.dataset.claim, ''); return; }
+      if(t.closest('#edCertStat')){ certStats(); return; }
       var go = t.closest('[data-go]'); if(go){ open(go.dataset.go); return; }
       var c = t.closest('[data-cat]'); if(c){ cat = c.dataset.cat; render(); return; }
       if(t.closest('#edSign')){ if(window.ttmSignIn) window.ttmSignIn(); return; }
@@ -141,6 +253,12 @@
     modal.addEventListener('click', function(ev){ var t = ev.target;
       if(t === modal || t.closest('[data-close]')){ closeModal(); return; }
       var b = t.closest('[data-buy]'); if(b){ closeModal(); if(window.ttmBuy) window.ttmBuy(b.dataset.buy); return; }
+      var qz2 = t.closest('[data-quiz]'); if(qz2){ startQuiz(qz2.dataset.quiz); return; }
+      if(t.closest('#edQzGo')){ submitQuiz(); return; }
+      var dc = t.closest('[data-doclaim]'); if(dc){ doClaim(dc.dataset.doclaim); return; }
+      var dp = t.closest('[data-dlpng]'); if(dp && modal._cv){ var idp = dp.dataset.dlpng; modal._cv.toBlob(function(b){ dl(b, certFile(idp) + '.png'); }, 'image/png'); return; }
+      var df = t.closest('[data-dlpdf]'); if(df && modal._cv){ var cvv = modal._cv, idf = df.dataset.dlpdf; cvv.toBlob(function(b){ b.arrayBuffer().then(function(ab){ dl(pdfFromJpeg(new Uint8Array(ab), cvv.width, cvv.height), certFile(idf) + '.pdf'); }); }, 'image/jpeg', 0.93); return; }
+      var cp = t.closest('[data-copyv]'); if(cp){ var u = VERIFY + cp.dataset.copyv; try{ navigator.clipboard.writeText(u); cp.textContent = 'Copied ✓'; }catch(_){ cp.textContent = u; } return; }
       var nt = t.closest('[data-next]'); if(nt){ var nn = nextAfter(nt.dataset.next); if(nn) open(nn.id); return; }
       var s = t.closest('[data-seen]'); if(s){ var id = s.dataset.seen; if(seen[id]) delete seen[id]; else seen[id] = 1; save(); api('/rest/v1/rpc/ttm_lesson_mark', {method: 'POST', body: JSON.stringify({p_id: +id, p_on: !!seen[id]})}); s.textContent = seen[id] ? '✓ Watched (tap to undo)' : 'Mark as watched'; render(); } });
     document.addEventListener('keydown', function(ev){ if(ev.key === 'Escape') closeModal(); });
