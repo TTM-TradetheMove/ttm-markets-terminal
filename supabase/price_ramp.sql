@@ -3,7 +3,7 @@
 -- then stay at the full price. Both plans can include TTM LENS for the same period (1 month or 12 months).
 -- Everything is stored in ttm_billing.cfg.ramp and edited from Admin -> Billing -> Price ramp:
 --   {"on":true,"starts":"2026-12-26T00:00:00+11:00","ends":"2027-01-31T00:00:00+11:00","lens":true,
---    "full":{"pro_month":500,"pro_year":5000,"premium_month":333.33,"premium_year":3000},
+--    "full":{"pro_month":500,"pro_year":5000,"premium_month":350,"premium_year":3000},
 --    "from":{"pro_month":..,"pro_year":..,"premium_month":..,"premium_year":..}}
 -- "from" = the promo price you are leaving. If a value is missing it is read from the monthly price (monthly) or the bundle price (yearly).
 
@@ -155,7 +155,7 @@ grant execute on function public.ttm_member_cap() to anon, authenticated;
 update public.ttm_billing set cfg = cfg || jsonb_build_object('ramp', jsonb_build_object(
   'on', false, 'lens', true,
   'starts', '2026-12-26T00:00:00+11:00', 'ends', '2027-01-31T00:00:00+11:00',
-  'full', jsonb_build_object('pro_month', 500, 'pro_year', 5000, 'premium_month', 333.33, 'premium_year', 3000),
+  'full', jsonb_build_object('pro_month', 500, 'pro_year', 5000, 'premium_month', 350, 'premium_year', 3000),
   'from', jsonb_build_object(
      'pro_month', (cfg ->> 'pro')::numeric, 'premium_month', (cfg ->> 'premium')::numeric,
      'pro_year', coalesce(nullif(cfg #>> '{bundle,pro}', '')::numeric, (cfg ->> 'pro')::numeric * coalesce((cfg ->> 'year_months')::numeric, 10)),
