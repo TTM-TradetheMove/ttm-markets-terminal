@@ -243,7 +243,7 @@
     if(!pairs.length){ m.textContent = 'Nothing to read. Each line needs a file name starting LENS_ and a 32-character video ID.'; return; }
     m.textContent = 'Saving ' + pairs.length + '…';
     for(var i = 0; i < pairs.length; i++){ var pr = pairs[i]; if(seenN[pr[0]]) continue; seenN[pr[0]] = 1;
-      var r = await api('/rest/v1/ttm_lessons?src=eq.' + encodeURIComponent(pr[0]), {method: 'PATCH', headers: {Prefer: 'return=representation'}, body: JSON.stringify({provider: pr[2] || 'stream', vid: pr[1], published: true})});
+      var r = await api('/rest/v1/ttm_lessons?select=id&src=eq.' + encodeURIComponent(pr[0]), {method: 'PATCH', headers: {Prefer: 'return=representation'}, body: JSON.stringify({provider: pr[2] || 'stream', vid: pr[1], published: true})});
       if(r.ok && Array.isArray(r.json) && r.json.length) done++; else miss.push(pr[0]); }
     m.textContent = done + ' lesson' + (done === 1 ? '' : 's') + ' filled in and published.' + (miss.length ? ' Not matched (' + miss.length + '): ' + miss.slice(0, 8).join(', ') + (miss.length > 8 ? '…' : '') + '. Run supabase/lens_lessons.sql if none matched.' : '');
     ta.value = ''; await load(); var m2 = document.getElementById('edBulkMsg'); if(m2) m2.textContent = done + ' filled in and published.' + (miss.length ? ' Not matched: ' + miss.join(', ') : ''); }
