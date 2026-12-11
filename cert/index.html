@@ -29,7 +29,7 @@ form{display:flex;gap:8px;margin:18px 0 0}input{flex:1;background:#000;border:1p
       if(!r.ok) throw 0;
       if(!v){ out.innerHTML = '<div class="ok bad">No certificate found</div><p class="m">We could not find <code>' + esc(id) + '</code>. Check the ID and try again.</p>'; return; }
       var d = new Date(v.issued_at).toLocaleDateString('en-AU', {day: 'numeric', month: 'long', year: 'numeric'});
-      out.innerHTML = '<div class="ok">✓ Valid TTM certificate</div><div class="m">This certifies that</div><div class="nm">' + esc(v.name) + '</div><div class="m">completed and passed the quiz for</div><div class="course">' + esc(v.course) + '</div><p class="m">Score ' + esc(v.pct) + '% · Issued ' + esc(d) + '<br>ID <code>' + esc(v.id) + '</code></p>';
+      out.innerHTML = '<div class="ok">✓ Valid TTM certificate</div><div class="m">This certifies that</div><div class="nm">' + esc(v.name) + '</div><div class="m">completed and passed the quiz for</div><div class="course">' + esc(v.course) + '</div><p class="m">Issued ' + esc(d) + '<br>ID <code>' + esc(v.id) + '</code></p>';
     }catch(e){ out.innerHTML = '<div class="ok bad">Could not check right now</div><p class="m">Please try again in a moment.</p>'; }
   }
   document.getElementById('f').onsubmit = function(e){ e.preventDefault(); var v = inp.value.trim(); if(v){ history.replaceState(null, '', '?id=' + encodeURIComponent(v)); check(v); } };

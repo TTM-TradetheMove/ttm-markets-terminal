@@ -130,7 +130,6 @@
     c.fillStyle = '#f3efe4'; c.fillText(cert.name, W / 2, y); y += 36; c.strokeStyle = 'rgba(232,176,56,.7)'; c.lineWidth = 2; c.beginPath(); c.moveTo(W / 2 - 360, y); c.lineTo(W / 2 + 360, y); c.stroke(); y += 70;
     c.fillStyle = '#9a968c'; c.font = '400 28px Inter, system-ui, sans-serif'; c.fillText('has completed all lessons and passed the quiz for', W / 2, y); y += 84;
     c.fillStyle = '#f0c14b'; c.font = '800 58px Inter, system-ui, sans-serif'; wrapTxt(c, title, W - 400).forEach(function(l){ c.fillText(l, W / 2, y); y += 70; });
-    c.fillStyle = '#9a968c'; c.font = '400 26px Inter, system-ui, sans-serif'; c.fillText('with a score of ' + cert.pct + '%', W / 2, y + 10);
     var d = new Date(cert.issued_at), ds = d.toLocaleDateString('en-AU', {day: 'numeric', month: 'long', year: 'numeric'});
     c.fillStyle = '#f3efe4'; c.font = '600 28px Inter, system-ui, sans-serif'; c.fillText('Issued ' + ds, W / 2, H - 250);
     c.fillStyle = '#e8b038'; c.font = '700 26px "DejaVu Sans Mono", Menlo, Consolas, monospace'; c.fillText('Certificate ID  ' + cert.id, W / 2, H - 200);
