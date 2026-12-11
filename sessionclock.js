@@ -1,0 +1,65 @@
+/* TTM session pill: which trading session is live (Asia / London / New York) and when the next one opens.
+   Same session definitions as the Trading Hours section on the terminal (core hours of the exchanges in each region, DST followed
+   through each city's own timezone, exchange holidays from exchange_holidays.json). Small pill at the bottom left; tap it to open or close the detail. */
+(function(){
+  if(window.__ttmSess) return; window.__ttmSess = 1;
+  var P = location.pathname, BASE = (P.indexOf('/charts/') >= 0 || P.indexOf('/engine/') >= 0 || /\/(crypto|tradfi|holds|levcalls|sessions|pills|invite|privacy|bubbles|recorder|tools)\//.test(P)) ? '../' : '';
+  if(P.indexOf('/charts/') >= 0 || P.indexOf('/engine/') >= 0 || P.indexOf('/cert/') >= 0) return;   // full-screen charts and engine keep their own layout
+  var TH = {asia: {derive: 1, name: 'Asia', ico: '🌏'}, ldn: {derive: 1, name: 'London', ico: '🇬🇧'}, ny: {zone: 'America/New_York', name: 'New York', ico: '🗽', open: 570, close: 960}};
+  var EX = {
+    asia: [{z: 'Australia/Sydney', segs: [[600, 960]]}, {z: 'Asia/Tokyo', segs: [[540, 690], [750, 930]]}, {z: 'Asia/Hong_Kong', segs: [[570, 720], [780, 960]]}, {z: 'Asia/Singapore', segs: [[540, 1020]]}],
+    ldn: [{z: 'Europe/London', segs: [[480, 990]]}, {z: 'Europe/Berlin', segs: [[540, 1050]]}]};
+  var ZONE_EX = {'Australia/Sydney': 'asx', 'Asia/Tokyo': 'tse', 'Asia/Hong_Kong': 'hkex', 'Asia/Singapore': 'sgx', 'Europe/London': 'lse', 'Europe/Berlin': 'xet', 'America/New_York': 'nyse'};
+  var HOL = null;
+  function zonedToUTC(y, m, d, hh, mm, zone){
+    var fmt = new Intl.DateTimeFormat('en-US', {timeZone: zone, hour12: false, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit'}), wall = Date.UTC(y, m - 1, d, hh, mm, 0);
+    var off = function(t){ var p = {}; fmt.formatToParts(new Date(t)).forEach(function(x){ p[x.type] = x.value; }); return Date.UTC(+p.year, +p.month - 1, +p.day, p.hour === '24' ? 0 : +p.hour, +p.minute, +p.second) - t; };
+    var t = wall - off(wall); t = wall - off(t); return new Date(t); }
+  function wins(now, zone, segs){
+    var p = {}; new Intl.DateTimeFormat('en-US', {timeZone: zone, year: 'numeric', month: '2-digit', day: '2-digit'}).formatToParts(now).forEach(function(x){ p[x.type] = x.value; });
+    var y = +p.year, m = +p.month, d = +p.day, out = [];
+    [-1, 0, 1, 2, 3, 4].forEach(function(o){
+      var dt = new Date(Date.UTC(y, m - 1, d + o)), yy = dt.getUTCFullYear(), mo = dt.getUTCMonth() + 1, dd = dt.getUTCDate(), iso = yy + '-' + String(mo).padStart(2, '0') + '-' + String(dd).padStart(2, '0');
+      var hx = HOL && HOL[ZONE_EX[zone]]; if(hx && hx.holidays && hx.holidays[iso]) return;
+      var E = hx && hx.early ? hx.early[iso] : null;
+      segs.forEach(function(s){ var a = s[0], c = s[1]; if(E != null){ if(a >= E) return; c = Math.min(c, E); }
+        out.push({o: zonedToUTC(yy, mo, dd, Math.floor(a / 60), a % 60, zone), c: zonedToUTC(yy, mo, dd, Math.floor(c / 60), c % 60, zone)}); }); });
+    return out; }
+  function core(now, k){
+    if(!TH[k].derive) return wins(now, TH[k].zone, [[TH[k].open, TH[k].close]]);
+    var spans = EX[k].map(function(e){ var mn = Math.min.apply(null, e.segs.map(function(g){ return g[0]; })), mx = Math.max.apply(null, e.segs.map(function(g){ return g[1]; })); return wins(now, e.z, [[mn, mx]]); }), cur = spans[0];
+    for(var i = 1; i < spans.length; i++){ var nx = []; cur.forEach(function(a){ spans[i].forEach(function(b){ var s = new Date(Math.max(a.o, b.o)), e = new Date(Math.min(a.c, b.c)); if(s < e) nx.push({o: s, c: e}); }); }); cur = nx; }
+    return cur; }
+  function fmt(sec){ sec = Math.max(0, Math.floor(sec)); var h = Math.floor(sec / 3600), m = Math.floor(sec % 3600 / 60); return h > 0 ? h + 'h ' + String(m).padStart(2, '0') + 'm' : m + 'm'; }
+  function state(now){
+    var st = {live: [], next: null};
+    ['asia', 'ldn', 'ny'].forEach(function(k){
+      var w = core(now, k).sort(function(a, b){ return a.o - b.o; }), cur = w.filter(function(x){ return x.o <= now && now < x.c; })[0], nx = w.filter(function(x){ return x.o > now; })[0];
+      if(cur) st.live.push({k: k, left: (cur.c - now) / 1000, since: (now - cur.o) / 1000});
+      if(nx && (!st.next || nx.o < st.next.at)) st.next = {k: k, at: nx.o, in: (nx.o - now) / 1000};
+      st[k] = {cur: cur, nx: nx}; });
+    return st; }
+  var css = document.createElement('style');
+  css.textContent = '#ttmSess{position:fixed;left:12px;bottom:12px;z-index:60;font:600 12px/1.3 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:#f3efe4;cursor:pointer;user-select:none}' +
+    '#ttmSess .sp{display:flex;align-items:center;gap:7px;background:rgba(10,10,12,.92);border:1px solid rgba(232,176,56,.55);border-radius:99px;padding:6px 12px;box-shadow:0 4px 18px rgba(0,0,0,.5);backdrop-filter:blur(6px)}' +
+    '#ttmSess .dot{width:8px;height:8px;border-radius:50%;background:#3fb97a;box-shadow:0 0 0 3px rgba(63,185,122,.25);flex:none}#ttmSess .dot.off{background:#8a8a90;box-shadow:none}' +
+    '#ttmSess b{color:#f0c14b}#ttmSess .mt{color:#9a968c;font-weight:500}' +
+    '#ttmSess .pn{display:none;position:absolute;left:0;bottom:calc(100% + 8px);width:250px;background:rgba(10,10,12,.97);border:1px solid rgba(232,176,56,.55);border-radius:14px;padding:10px 12px;box-shadow:0 8px 28px rgba(0,0,0,.6)}' +
+    '#ttmSess.open .pn{display:block}#ttmSess .rw{display:flex;justify-content:space-between;gap:10px;padding:5px 0;border-bottom:1px solid #26262c;font-weight:500}#ttmSess .rw:last-of-type{border:0}' +
+    '#ttmSess .on{color:#3fb97a;font-weight:700}#ttmSess .lk{display:block;margin-top:6px;color:#f0c14b;text-decoration:none;font-weight:700;font-size:11.5px}' +
+    '@media(max-width:700px){#ttmSess{bottom:68px;left:8px}#ttmSess .sp{padding:5px 10px;font-size:11.5px}}body.rm-dock #ttmSess,body.rm-full #ttmSess{display:none}';
+  document.head.appendChild(css);
+  var el = document.createElement('div'); el.id = 'ttmSess'; el.innerHTML = '<div class="pn"></div><div class="sp"><span class="dot off"></span><span class="tx">Sessions…</span></div>'; document.body.appendChild(el);
+  var tx = el.querySelector('.tx'), dot = el.querySelector('.dot'), pn = el.querySelector('.pn');
+  el.addEventListener('click', function(ev){ if(ev.target.closest('a')) return; el.classList.toggle('open'); });
+  var HOLNOTE = '';
+  function tick(){
+    var now = new Date(), s = state(now);
+    if(s.live.length){ dot.className = 'dot'; tx.innerHTML = s.live.map(function(l){ return TH[l.k].ico + ' <b>' + TH[l.k].name + '</b>'; }).join(' + ') + ' <span class="mt">live' + (s.next ? ' · ' + TH[s.next.k].name + ' opens in ' + fmt(s.next.in) : '') + '</span>'; }
+    else { dot.className = 'dot off'; tx.innerHTML = '<b>No major session</b> <span class="mt">' + (s.next ? '· ' + TH[s.next.k].name + ' opens in ' + fmt(s.next.in) : '') + '</span>'; }
+    pn.innerHTML = ['asia', 'ldn', 'ny'].map(function(k){ var x = s[k], on = x.cur;
+      return '<div class="rw"><span>' + TH[k].ico + ' ' + TH[k].name + '</span>' + (on ? '<span class="on">Live · closes in ' + fmt((on.c - now) / 1000) + '</span>' : '<span class="mt">' + (x.nx ? 'Opens in ' + fmt((x.nx.o - now) / 1000) : '—') + '</span>') + '</div>'; }).join('') +
+      '<a class="lk" href="' + BASE + 'crypto/index.html#tradinghours">Full trading hours →</a><div class="mt" style="font-size:10.5px;margin-top:4px;font-weight:500">Core hours of each region\'s exchanges. Crypto trades 24/7.</div>'; }
+  fetch(BASE + 'exchange_holidays.json?' + Date.now().toString(36).slice(0, 6)).then(function(r){ return r.ok ? r.json() : null; }).then(function(j){ if(j && j.exchanges){ HOL = j.exchanges; tick(); } }).catch(function(){});
+  tick(); setInterval(tick, 30000);
+})();
