@@ -1581,6 +1581,8 @@ function cmpPop(){ if(document.querySelector('#ttc .cmp')){ popClose(); return; 
     else if(a === 'on'){ S.ovs[i].on = t.checked; save(); paint(); } else if(a === 'col'){ S.ovs[i].col = t.value; save(); paint(); } };
   p.oninput = e => { const t = e.target; if(t.dataset && t.dataset.cm === 'col'){ S.ovs[+t.dataset.i].col = t.value; paint(); } };
   p.addEventListener('keydown', e => { if(e.key === 'Enter' && e.target.id === 'cmSym') add($('cmEx').value, e.target.value); }); }
+const IGRP = [['Moving averages', 'ema13 ema21 ema50 ema100 ema200 sma20 hma wma'], ['Trend', 'st ichi psar adx'], ['Momentum oscillators', 'rsi stochrsi stoch macd cci wr mfi mom roc'], ['Volatility and bands', 'atr bb kel don'], ['Volume and order flow', 'vol vp obv oi fund vwap obp cvd dlt ls'], ['Market structure, zones and patterns', 'ms fvg ob piv afib sr pat'], ['Compare', 'rel'], ['Market data', 'btcd stabsh stab']], IGOF = {};
+IGRP.forEach(g => g[1].split(' ').forEach(id => { IGOF[id] = g[0]; }));
 function indPop(){
   if(document.querySelector('#ttc .ind')){ popClose(); return; } popClose();
   const p = document.createElement('div'); p.className = 'pop ind'; p.style.width = '290px'; p.style.maxHeight = '78vh'; p.style.overflow = 'auto'; $('ttc').appendChild(p);
