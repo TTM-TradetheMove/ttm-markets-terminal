@@ -155,6 +155,7 @@
   function certFile(id){ var c = MYC[id]; return 'TTM_Certificate_' + (c ? c.id : id) ; }
 
   function render(){
+    admin = !!(window.ttmIsAdmin && window.ttmIsAdmin());
     var t = tier(), cats = ['All'].concat(L.map(function(x){ return x.category; }).filter(function(c, i, a){ return a.indexOf(c) === i; }));
     var vis = L.filter(function(x){ return (admin || x.published) && (cat === 'All' || x.category === cat); }), done = L.filter(function(x){ return seen[x.id] && x.published; }).length, total = L.filter(function(x){ return x.published; }).length;
     if(view === 'cert'){ box.innerHTML = viewBar() + certHtml() + (admin ? adminHtml() : ''); wire(); if(admin) adminList(); return; }
@@ -283,5 +284,6 @@
   function boot(){ if(location.hash === '#education' || !loaded) load(); }
   window.addEventListener('hashchange', function(){ if(location.hash === '#education') load(); });
   document.addEventListener('ttm:auth', load);
-  setTimeout(boot, 1500); setInterval(function(){ if(!loaded && location.hash === '#education') load(); }, 4000);
+  setTimeout(function(){ if(loaded && !admin && window.ttmIsAdmin && window.ttmIsAdmin()) render(); }, 4000);
+    setTimeout(boot, 1500); setInterval(function(){ if(!loaded && location.hash === '#education') load(); }, 4000);
 })();
