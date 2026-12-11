@@ -40,21 +40,27 @@
       st[k] = {cur: cur, nx: nx}; });
     return st; }
   var css = document.createElement('style');
-  css.textContent = '#ttmSess{position:fixed;left:12px;bottom:12px;z-index:60;font:600 12px/1.3 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:#f3efe4;cursor:pointer;user-select:none}' +
+  css.textContent = '#ttmSess{position:relative;z-index:60;font:600 12px/1.3 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:#f3efe4;cursor:pointer;user-select:none}' +
     '#ttmSess .sp{display:flex;align-items:center;gap:7px;background:rgba(10,10,12,.92);border:1px solid rgba(232,176,56,.55);border-radius:99px;padding:6px 12px;box-shadow:0 4px 18px rgba(0,0,0,.5);backdrop-filter:blur(6px)}' +
     '#ttmSess .dot{width:8px;height:8px;border-radius:50%;background:#3fb97a;box-shadow:0 0 0 3px rgba(63,185,122,.25);flex:none}#ttmSess .dot.off{background:#8a8a90;box-shadow:none}' +
     '#ttmSess b{color:#f0c14b}#ttmSess .mt{color:#9a968c;font-weight:500}' +
-    '#ttmSess .pn{display:none;position:absolute;left:0;bottom:calc(100% + 8px);width:250px;background:rgba(10,10,12,.97);border:1px solid rgba(232,176,56,.55);border-radius:14px;padding:10px 12px;box-shadow:0 8px 28px rgba(0,0,0,.6)}' +
+    '#ttmSess .pn{display:none;position:absolute;left:50%;transform:translateX(-50%);top:calc(100% + 8px);width:250px;max-width:92vw;text-align:left;background:#0a0a0c;border:1px solid rgba(232,176,56,.55);border-radius:14px;padding:10px 12px;box-shadow:0 8px 28px rgba(0,0,0,.6)}' +
     '#ttmSess.open .pn{display:block}#ttmSess .rw{display:flex;justify-content:space-between;gap:10px;padding:5px 0;border-bottom:1px solid #26262c;font-weight:500}#ttmSess .rw:last-of-type{border:0}' +
     '#ttmSess .on{color:#3fb97a;font-weight:700}#ttmSess .lk{display:block;margin-top:6px;color:#f0c14b;text-decoration:none;font-weight:700;font-size:11.5px}' +
-    '@media(max-width:700px){#ttmSess{bottom:68px;left:8px}#ttmSess .sp{padding:5px 10px;font-size:11.5px}}body.rm-dock #ttmSess,body.rm-full #ttmSess{display:none}';
+    '#ttmSess a.lk{background:none!important;color:#f0c14b!important;padding:0!important;border-radius:0!important;font-weight:700}#ttmSess .pn{z-index:400}'+
+    '#ttmSessBar{display:flex;justify-content:center;padding:6px 10px;background:#0a0a0c;border-bottom:1px solid rgba(232,176,56,.35);position:relative;z-index:60}#ttmLive #ttmSess .sp{background:rgba(0,0,0,.45)}@media(max-width:700px){#ttmSess .sp{padding:5px 10px;font-size:11.5px}}';
   document.head.appendChild(css);
-  var el = document.createElement('div'); el.id = 'ttmSess'; el.innerHTML = '<div class="pn"></div><div class="sp"><span class="dot off"></span><span class="tx">Sessions…</span></div>'; document.body.appendChild(el);
+  var el = document.createElement('div'); el.id = 'ttmSess'; el.innerHTML = '<div class="pn"></div><div class="sp"><span class="dot off"></span><span class="tx">Sessions…</span></div>';   var bar = null;
+  function place(){
+    var b = document.getElementById('ttmLive');
+    if(b){ if(el.parentNode !== b) b.appendChild(el); if(bar){ bar.remove(); bar = null; } }
+    else { if(!bar){ bar = document.createElement('div'); bar.id = 'ttmSessBar'; document.body.insertBefore(bar, document.body.firstChild); } if(el.parentNode !== bar) bar.appendChild(el); } }
+  window.ttmSessPlace = place;
   var tx = el.querySelector('.tx'), dot = el.querySelector('.dot'), pn = el.querySelector('.pn');
-  el.addEventListener('click', function(ev){ if(ev.target.closest('a')) return; el.classList.toggle('open'); });
+  el.addEventListener('click', function(ev){ if(ev.target.closest('a')) return; el.classList.toggle('open'); var pr = el.parentNode; if(pr) pr.style.zIndex = el.classList.contains('open') ? '400' : ''; });
   var HOLNOTE = '';
   function tick(){
-    var now = new Date(), s = state(now);
+    place(); var now = new Date(), s = state(now);
     if(s.live.length){ dot.className = 'dot'; tx.innerHTML = s.live.map(function(l){ return TH[l.k].ico + ' <b>' + TH[l.k].name + '</b>'; }).join(' + ') + ' <span class="mt">live' + (s.next ? ' · ' + TH[s.next.k].name + ' opens in ' + fmt(s.next.in) : '') + '</span>'; }
     else { dot.className = 'dot off'; tx.innerHTML = '<b>No major session</b> <span class="mt">' + (s.next ? '· ' + TH[s.next.k].name + ' opens in ' + fmt(s.next.in) : '') + '</span>'; }
     pn.innerHTML = ['asia', 'ldn', 'ny'].map(function(k){ var x = s[k], on = x.cur;

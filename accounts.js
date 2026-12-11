@@ -1437,12 +1437,13 @@ async function liveJoin(id){
 }
 function liveBanner(){
   let b = $('ttmLive'); const now = Date.now(), s = LIVE.rows.find(x => !x.ended_at && new Date(x.starts_at).getTime() > now - 6 * 3600e3 && new Date(x.starts_at).getTime() < now + 7 * 864e5);
-  if(!USER || !s){ if(b) b.remove(); return; }
+  if(!USER || !s){ if(b) b.remove(); try{ if(window.ttmSessPlace) window.ttmSessPlace(); }catch(x){} return; }
   if(!b){ b = document.createElement('div'); b.id = 'ttmLive'; document.body.insertBefore(b, document.body.firstChild); }
   const t = new Date(s.starts_at).getTime(), mins = Math.round((t - now) / 60000), when = new Date(t).toLocaleString([], {weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit'});
   const st = mins <= 0 ? 'LIVE NOW' : mins <= 60 ? 'LIVE IN ' + mins + ' MIN' : 'LIVE SESSION';
   const need = lvNeed(s), lock = !lvOpen(s), grp = lvGrp(s);
   b.innerHTML = `<b>${st}</b><span>${e(s.title)} · ${e(when)}${grp ? ` · ${grp === 'team' ? 'Team only' : 'Beta testers only'}` : need ? ` · ${e(LVTN[LVT[need]])}${need === 1 ? '+' : ' only'}` : ''}</span><a href="#" data-lvjoin="${e(s.id)}">${lock ? '🔒 Join on Zoom' : 'Join on Zoom'}</a>${PROF && PROF.is_admin && mins <= 15 ? `<a href="#" data-lvend="${e(s.id)}" style="margin-left:10px;opacity:.85">End session</a>` : ''}`;
+  try{ if(window.ttmSessPlace) window.ttmSessPlace(); }catch(x){}
   if(!b.dataset.wired){ b.dataset.wired = '1'; b.addEventListener('click', async ev => { const z = ev.target.closest('[data-lvend]'); if(z){ ev.preventDefault(); const id = z.dataset.lvend, r = await api('/rest/v1/ttm_live?id=eq.' + id, {method: 'PATCH', headers: {Prefer: 'return=minimal'}, body: JSON.stringify({ended_at: new Date().toISOString()})}); if(r.ok){ const row = LIVE.rows.find(x => String(x.id) === String(id)); if(row) row.ended_at = new Date().toISOString(); liveBanner(); } else alert('Could not end the session. Run supabase/live_end.sql in Supabase first.'); return; } const a = ev.target.closest('[data-lvjoin]'); if(!a) return; ev.preventDefault(); liveJoin(a.dataset.lvjoin); }); }
 }
 setInterval(liveLoad, 60000); setInterval(liveBanner, 30000); setTimeout(liveLoad, 2500);
