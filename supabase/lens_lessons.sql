@@ -1,13 +1,16 @@
 -- TTM LENS video lessons: creates all 56 lessons in the TTM LENS Charting course, in order, free for everyone and HIDDEN until each has a video.
 -- Run once in the Supabase SQL editor (safe to run again: it never duplicates a lesson). Run certificates.sql first.
--- Then upload the videos to Cloudflare Stream, and in Education -> Manage lessons -> "Fill in Stream video IDs" paste the list (file name + video ID).
+-- Then put the videos in a public Cloudflare R2 bucket, and in Education -> Manage lessons -> "Fill in video links" paste the bucket's public address (or a list of file name + link).
 -- Each lesson is switched on as soon as its ID is filled in.
 
+-- direct video files (for example from a Cloudflare R2 bucket): the video value is the full https link to the .mp4
+alter table public.ttm_lessons drop constraint if exists ttm_lessons_provider_check;
+alter table public.ttm_lessons add constraint ttm_lessons_provider_check check (provider in ('youtube', 'stream', 'zoom', 'file'));
 alter table public.ttm_lessons add column if not exists src text;
 grant select (src) on public.ttm_lessons to authenticated;
 
 insert into public.ttm_lessons (title, descr, category, provider, vid, min_tier, sort, published, course, src)
-select v.title, v.descr, v.category, 'stream', 'pending', 'free', v.sort, false, 'lens', v.src
+select v.title, v.descr, v.category, 'file', 'pending', 'free', v.sort, false, 'lens', v.src
 from (values
  ('Chapter 1: Getting started', 'Open TTM LENS, search any coin or pick a category, and get your first chart on screen.', 'TTM LENS basics', 1, 'LENS_Chapter_1_quieter_music'),
  ('Timeframes', 'What each candle means and how to switch timeframes to see the bigger picture or the detail.', 'TTM LENS basics', 2, 'LENS_L1_Timeframes'),
