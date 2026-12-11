@@ -23,7 +23,7 @@ const FILES = {
 // default plans per section (same as the site's defaults; an admin's saved settings override these)
 const DEF = {
   't:earnings': ['pro'], 't:liquidity': ['pro'], 't:crypto': ['pro'], 't:commodities': ['pro'],
-  't:screener': ['team'], 't:congress': ['pro'],
+  't:screener': ['pro'], 't:congress': ['pro'],
   'c:socialpulse': ['premium', 'pro'], 'c:marketpulse': ['premium', 'pro'], 'c:maxpain': ['premium', 'pro']
 };
 
