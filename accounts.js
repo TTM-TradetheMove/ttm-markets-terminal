@@ -1339,10 +1339,11 @@ async function rmUnread(){
   commBtn(); rmTabs();
 }
 setInterval(() => { if(!document.hidden) rmUnread(); }, 30000); setTimeout(rmUnread, 3000);
+function commHref(){ return TERM === 'crypto' ? '#community' : BASE + 'crypto/index.html' + (window.innerWidth >= 1100 ? '?dock=1' : '#community'); }
 function commBtn(){
   let b = $('ttmCommBtn'); if(!b){ b = document.createElement('a'); b.id = 'ttmCommBtn'; document.body.appendChild(b); }
   { const n = Object.keys(RMU).reduce((t, k) => t + RMU[k], 0), h = 'Community Chat' + (n ? `<i>${n > 99 ? '99+' : n}</i>` : ''); if(b.innerHTML !== h) b.innerHTML = h; }
-  b.href = TERM === 'crypto' ? '#community' : BASE + 'crypto/index.html#community';
+  b.href = commHref();
   const wide = window.innerWidth > 760, ac = $('acctBtn');
   if(wide && ac && ac.parentNode){ b.className = 'hdr'; if(b.nextSibling !== ac) ac.parentNode.insertBefore(b, ac); }
   else { b.className = 'fab'; if(b.parentNode !== document.body) document.body.appendChild(b); }
@@ -1761,8 +1762,9 @@ window.ttmPostRoom = async function(room, blob, text){
 };
 window.ttmPostImage = async function(blob, text){
   if(!chatOK || !rmCan('free') && !rmCan('premium') && !rmCan('pro')){ alert('Sign in to post in the chat rooms.'); return; }
-  if(!document.getElementById('community')){ const fr = new FileReader(); fr.onload = () => { try{ sessionStorage.setItem('ttm_pend_chart', JSON.stringify({d: fr.result, t: text || ''})); }catch(x){ alert('That chart is too large to send from here. Use the Image button and add it in the chat by hand.'); return; } location.href = BASE + 'crypto/index.html#community'; }; fr.readAsDataURL(blob); return; }
-  location.hash = '#community'; for(let k = 0; k < 40 && !$('rmIn'); k++) await new Promise(z => setTimeout(z, 250));
+  if(!document.getElementById('community')){ const fr = new FileReader(); fr.onload = () => { try{ sessionStorage.setItem('ttm_pend_chart', JSON.stringify({d: fr.result, t: text || ''})); }catch(x){ alert('That chart is too large to send from here. Use the Image button and add it in the chat by hand.'); return; } location.href = BASE + 'crypto/index.html' + (window.innerWidth >= 1100 ? '?dock=1' : '#community'); }; fr.readAsDataURL(blob); return; }
+  if(window.innerWidth >= RMDW){ if(!document.body.classList.contains('rm-dock') && location.hash !== '#community') rmDock(true); } else location.hash = '#community';
+  for(let k = 0; k < 40 && !$('rmIn'); k++) await new Promise(z => setTimeout(z, 250));
   const i = $('rmIn'); if(!i){ alert('The chat rooms did not open. Use the Download image button and add it by hand.'); return; }
   await rmPick1(new File([blob], 'chart.png', {type: 'image/png'})); if(!i.value) i.value = text || '';
   const n = $('rmNote'); if(n) n.textContent = 'Chart added. Tick the rooms under "Send to" (Pro goes out first, then Premium, then Free), then press Send.';
@@ -1787,6 +1789,8 @@ document.addEventListener('click', ev => { const t = ev.target && ev.target.clos
   else if(t.id === 'rmDockX') rmDock(false);
   else if(t.id === 'rmFullBtn'){ rmDock(false); location.hash = '#community'; } });
 window.addEventListener('resize', () => { if(document.body.classList.contains('rm-dock') && window.innerWidth < RMDW) document.body.classList.remove('rm-dock'); else if(!document.body.classList.contains('rm-dock') && window.innerWidth >= RMDW && location.hash !== '#community'){ try{ if(localStorage.getItem('ttm_rm_dock') === '1') rmDock(true); }catch(x){} } });
+document.addEventListener('click', ev => { const t = ev.target && ev.target.closest ? ev.target.closest('#ttmCommBtn') : null; if(t && TERM !== 'crypto') t.href = commHref(); }, true);
+setTimeout(() => { try{ if(TERM === 'crypto' && $('rmApp') && new URLSearchParams(location.search).get('dock') === '1'){ const u = new URL(location.href); u.searchParams.delete('dock'); history.replaceState(null, '', u.pathname + u.search + u.hash); if(location.hash !== '#community') rmDock(true); } }catch(x){} }, 1600);
 setTimeout(() => { try{ if(TERM === 'crypto' && $('rmApp') && localStorage.getItem('ttm_rm_dock') === '1' && location.hash !== '#community' && window.innerWidth >= RMDW) rmDock(true); }catch(x){} }, 2200);
 function rmStart(){ if(!$('rmApp')) return; clearInterval(RM.timer); RM.timer = setInterval(() => { if(!document.hidden && rmLive()) rmLoad(false); }, 4000); }
 function rmAdminHtml(){ return `<div class="rr-card"><h3>Chat room mutes</h3><p class="calendar-note" style="margin:0 0 10px">Who can read and write each room is set in the access table above (rows "Chat room"). Muted members can still read but cannot post. Mute someone below, or press <b>mute</b> on any of their messages in the room. Delete any message with <b>delete</b> (tap twice).</p>
