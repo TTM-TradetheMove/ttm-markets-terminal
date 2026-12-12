@@ -12,6 +12,20 @@ async function swj(p){ if(SWD){ try{ const r = await fetch('https://api.swyftx.c
 async function gj(u){ const r = await fetch(u); if(!r.ok) throw new Error('http ' + r.status); return r.json(); }
 const BY = {'1m': '1', '5m': '5', '15m': '15', '30m': '30', '1h': '60', '4h': '240', '1d': 'D', '1w': 'W'}, BGS = {'1m': '1min', '5m': '5min', '15m': '15min', '30m': '30min', '1h': '1h', '4h': '4h', '1d': '1day', '1w': '1week'}, BGM = {'1m': '1m', '5m': '5m', '15m': '15m', '30m': '30m', '1h': '1H', '4h': '4H', '1d': '1D', '1w': '1W'};
 // every exchange: list() gives [{s: 'BTC', vol, chg, px}], candles(sym, tf, n, end) gives oldest-first rows
+/* Coinbase (spot, USD pairs): public Exchange API. Candle volume is in coins, like the other exchanges. Coinbase has no 30m/2h/4h/8h/12h/3d/5d/weekly/monthly/yearly candles, so those are built from the next size down. */
+const CBG = {'1m': [60, 1], '5m': [300, 1], '15m': [900, 1], '30m': [900, 2], '1h': [3600, 1], '2h': [3600, 2], '4h': [3600, 4], '6h': [21600, 1], '8h': [3600, 8], '12h': [3600, 12], '1d': [86400, 1], '3d': [86400, 3], '5d': [86400, 5], '1w': [86400, 7], '1M': [86400, 30], '1Y': [86400, 365]};
+async function cbCandles(s, tf, n, end){ const z = CBG[tf]; if(!z) throw new Error('timeframe not on Coinbase'); const g = z[0], gm = g * 1000, need = Math.min(Math.ceil(n * z[1]) + 2, 2700), te = end ? Math.floor(end / gm) * gm : Math.floor(Date.now() / gm) * gm + gm, P = Math.ceil(need / 300), pages = [];
+  for(let i = 0; i < P; i++) pages.push([te - (i + 1) * 300 * gm, te - i * 300 * gm]);
+  const got = new Map(); for(let i = 0; i < pages.length; i += 3){ const rs = await Promise.all(pages.slice(i, i + 3).map(p => gj(`https://api.exchange.coinbase.com/products/${encodeURIComponent(s)}-USD/candles?granularity=${g}&start=${new Date(p[0]).toISOString()}&end=${new Date(p[1] - 1000).toISOString()}`).catch(e => { if(i === 0 && p === pages[0]) throw e; return []; }))); rs.forEach(r => (Array.isArray(r) ? r : []).forEach(x => { if(+x[4] > 0 && +x[0] * 1000 <= Date.now()) got.set(+x[0] * 1000, {t: +x[0] * 1000, o: +x[3], h: +x[2], l: +x[1], c: +x[4], v: +x[5] || 0}); })); if(rs.every(r => !r.length)) break; }
+  let b = [...got.values()].sort((x, y) => x.t - y.t); const f = []; b.forEach((x, i) => { if(i){ const p = f[f.length - 1]; for(let t = p.t + gm; t < x.t && f.length < 6000; t += gm) f.push({t, o: p.c, h: p.c, l: p.c, c: p.c, v: 0}); } f.push(x); }); b = f;
+  if(z[1] === 1) return b.slice(-n);
+  const key = tf === '1w' ? t => Math.floor((t - 345600000) / 6048e5) * 6048e5 + 345600000 : tf === '1M' ? t => { const d = new Date(t); return Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), 1); } : tf === '1Y' ? t => Date.UTC(new Date(t).getUTCFullYear(), 0, 1) : t => Math.floor(t / (gm * z[1])) * gm * z[1], M = new Map();
+  b.forEach(x => { const k = key(x.t), a = M.get(k); if(!a) M.set(k, {t: k, o: x.o, h: x.h, l: x.l, c: x.c, v: x.v}); else { a.h = Math.max(a.h, x.h); a.l = Math.min(a.l, x.l); a.c = x.c; a.v += x.v; } });
+  return [...M.values()].sort((x, y) => x.t - y.t).slice(-n); }
+let CBL = {t: 0, r: null};
+async function cbList(){ if(CBL.r && Date.now() - CBL.t < 30000) return CBL.r; const ps = await gj('https://api.exchange.coinbase.com/products'), ids = ps.filter(x => x.quote_currency === 'USD' && x.status === 'online' && !x.trading_disabled).map(x => x.id), got = {};
+  await new Promise(res => { let w, fin = false; const done = () => { if(fin) return; fin = true; try{ w.close(); }catch(e){} res(); }; try{ w = new WebSocket('wss://ws-feed.exchange.coinbase.com'); }catch(e){ return done(); } w.onopen = () => w.send(JSON.stringify({type: 'subscribe', product_ids: ids, channels: ['ticker']})); w.onmessage = e => { try{ const m = JSON.parse(e.data); if(m.type === 'ticker' && m.price){ got[m.product_id] = m; if(Object.keys(got).length >= ids.length) done(); } }catch(x){} }; w.onerror = done; setTimeout(done, 5000); });
+  const r = ids.filter(id => got[id]).map(id => { const m = got[id], px = +m.price, o = +m.open_24h; return {s: id.slice(0, -4), vol: +m.volume_24h * px, chg: o ? (px / o - 1) * 100 : 0, px}; }); if(r.length){ CBL = {t: Date.now(), r}; } return r; }
 const EX = {
   bybit_perp: {n: 'Bybit Perp', list: async () => (await gj('https://api.bybit.com/v5/market/tickers?category=linear')).result.list.filter(t => /USDT$/.test(t.symbol)).map(t => ({s: t.symbol.slice(0, -4), vol: +t.turnover24h, chg: +t.price24hPcnt * 100, px: +t.lastPrice})),
     candles: async (s, tf, n, end) => kl((await gj(`https://api.bybit.com/v5/market/kline?category=linear&symbol=${s}USDT&interval=${BY[tf]}&limit=${n}${end ? '&end=' + end : ''}`)).result.list).sort((a, b) => a.t - b.t)},
@@ -30,6 +44,7 @@ const EX = {
     candles: async (s, tf, n, end) => kl((await gj(`https://openapi.blofin.com/api/v1/market/candles?instId=${s}-USDT&bar=${({'1m': '1m', '5m': '5m', '15m': '15m', '30m': '30m', '1h': '1H', '4h': '4H', '1d': '1D', '1w': '1W'})[tf]}&limit=${Math.min(n, 1440)}${end ? '&after=' + end : ''}`)).data).sort((a, b) => a.t - b.t)},
   pionex_spot: {n: 'Pionex Spot', list: async () => (await gj('https://api.pionex.com/api/v1/market/tickers')).data.tickers.filter(t => /_USDT$/.test(t.symbol)).map(t => ({s: t.symbol.slice(0, -5), vol: +t.amount, chg: +t.open ? (+t.close / +t.open - 1) * 100 : 0, px: +t.close})),
     candles: async (s, tf, n, end) => { const iv = ({'1m': '1M', '5m': '5M', '15m': '15M', '30m': '30M', '1h': '60M', '4h': '4H', '1d': '1D'})[tf]; if(!iv) throw new Error('timeframe not on Pionex'); return (await gj(`https://api.pionex.com/api/v1/market/klines?symbol=${s}_USDT&interval=${iv}&limit=${Math.min(n, 500)}${end ? '&endTime=' + end : ''}`)).data.klines.map(x => ({t: +x.time, o: +x.open, h: +x.high, l: +x.low, c: +x.close, v: +x.volume || 0})).filter(x => x.c > 0).sort((a, b) => a.t - b.t); }},
+  coinbase_spot: {n: 'Coinbase Spot (USD)', list: cbList, candles: cbCandles},
   swyftx: {n: 'Swyftx (AUD)', aud: 1, list: async () => (await swj('/markets/assets/')).filter(a => a.tradable && !a.delisting && a.assetType !== 1 && !/^(AUD|USD|USDT|USDC|DAI)$/.test(a.code)).map(a => ({s: a.code, vol: 0, chg: 0, px: 0})),
     candles: async (s, tf, n, end) => { const MS = {'1m': 6e4, '5m': 3e5, '15m': 9e5, '30m': 18e5, '1h': 36e5, '2h': 72e5, '4h': 144e5, '6h': 216e5, '8h': 288e5, '12h': 432e5, '1d': 864e5, '1w': 6048e5}, B = {'1m': '1m', '5m': '5m', '15m': '5m', '30m': '5m', '1h': '1h', '2h': '1h', '6h': '1h', '8h': '1h', '12h': '1h', '4h': '4h', '1d': '1d', '1w': '1d'}[tf]; if(!B) throw new Error('TTM: ' + tf + ' is not available on Swyftx. Try 1m, 5m, 15m, 30m, 1h, 2h, 4h, 1d or 1w.');
       const bm = {'1m': 6e4, '5m': 3e5, '1h': 36e5, '4h': 144e5, '1d': 864e5}[B], k = Math.round(MS[tf] / bm), cnt = Math.min(n * k, 2000), te = end || Date.now(), ts = te - cnt * bm;
@@ -666,7 +681,7 @@ let CUR = 'USD'; try{ CUR = ls('cur', 'USD') === 'AUD' ? 'AUD' : 'USD'; }catch(e
 const curOn = () => CUR === 'AUD' && !!S && !VX(S.ex) && !(EX[S.ex] && EX[S.ex].aud) && !(EX[S.ex] && EX[S.ex].nocur && EX[S.ex].nocur(S.sym));
 const ratOn = () => !!S && !!S.vsb && S.sym !== 'BTC';
 // drawings belong to the market they were drawn on: spot charts keep their own set (suffix _sp), perp charts keep the original key
-const DXS = /^(binance_perp|binance_spot|bitget_perp|bitget_spot|blofin_perp|pionex_spot)$/;   // Bybit Perp and Bybit Spot keep the original keys, so existing drawings stay put; every other exchange keeps its own
+const DXS = /^(binance_perp|binance_spot|bitget_perp|bitget_spot|blofin_perp|pionex_spot|coinbase_spot)$/;   // Bybit Perp and Bybit Spot keep the original keys, so existing drawings stay put; every other exchange keeps its own
 const dk = sym => 'draw_' + sym + (S && /spot/.test(String(S.ex)) ? '_sp' : '') + (S && DXS.test(String(S.ex)) ? '_x' + S.ex : '') + (curOn() ? '_aud' : '') + (ratOn() ? '_btc' : '') + (PANE ? '_p' + PANE : '');
 /* AUD view: candle prices x the USD/AUD rate of each day (Frankfurter / ECB daily rates, cached 6h) */
 let FX = null;
@@ -704,7 +719,7 @@ function tvToggle(){
   f.innerHTML = '<div style="display:flex;gap:10px;align-items:center;padding:6px 10px;border-bottom:1px solid #2a2a2e;font-size:12px;color:#9a978f"><b style="color:#dba118">Exact TradingView data</b><span>(TradingView feed, not TTM-built)</span><span style="flex:1"></span><a target="_blank" rel="noopener" style="color:#f2c14e">Open on TradingView ↗</a></div><iframe style="flex:1;border:0;width:100%" allowfullscreen></iframe>';
   cw.appendChild(f); b.textContent = '← TTM chart'; tvLoad(f);
 }
-const pairOf = () => VX(S.ex) ? S.sym : (EX[S.ex] && EX[S.ex].stk) ? S.sym + (EX[S.ex].aud ? '' : (curOn() ? ' (A$)' : '')) : ratOn() ? S.sym + '/BTC' : S.sym + (curOn() || (EX[S.ex] && EX[S.ex].aud) ? '/AUD' : '/USDT');
+const pairOf = () => VX(S.ex) ? S.sym : (EX[S.ex] && EX[S.ex].stk) ? S.sym + (EX[S.ex].aud ? '' : (curOn() ? ' (A$)' : '')) : ratOn() ? S.sym + '/BTC' : S.sym + (curOn() || (EX[S.ex] && EX[S.ex].aud) ? '/AUD' : S.ex === 'coinbase_spot' ? '/USD' : '/USDT');
 function syncCur(){ const b = $('tcCur'); if(!b) return; b.style.display = S && (VX(S.ex) || (EX[S.ex] && EX[S.ex].aud) || (EX[S.ex] && EX[S.ex].nocur && EX[S.ex].nocur(S.sym))) ? 'none' : ''; b.textContent = CUR === 'AUD' ? 'A$ AUD' : '$ USD'; b.style.borderColor = CUR === 'AUD' ? '#dba118' : ''; b.style.color = CUR === 'AUD' ? '#dba118' : ''; }
 
 // LT Call panel (admin only): load a buy (single, or a ladder of limit buys between a high and a low), stop, targets and position size.
@@ -1588,7 +1603,7 @@ function cmpPop(){ if(document.querySelector('#ttc .cmp')){ popClose(); return; 
   const btn = (on, a2, t) => '<button type="button" ' + a2 + ' style="margin:2px 4px 2px 0;padding:5px 10px;border-radius:8px;border:1px solid ' + (on ? '#dba118' : '#3a3a42') + ';background:' + (on ? '#dba118' : '#1c1c21') + ';color:' + (on ? '#111' : '#d6d6dc') + ';font-weight:' + (on ? 800 : 500) + ';cursor:pointer">' + t + '</button>', crypto = () => /^(bybit_perp|bybit_spot|binance_perp)$/.test(S.ex);
   const MK = ['bybit_spot', 'bybit_perp', 'binance_perp', 'binance_spot', 'ttm_tradfi', 'stocks_us', 'stocks_au', 'ttm_metals'].filter(k => EX[k] && k !== S.ex);
   const QK = [['BTC', 'bybit_spot', 'BTC'], ['ETH', 'bybit_spot', 'ETH'], ['SOL', 'bybit_spot', 'SOL'], ['S&P 500', 'ttm_tradfi', '^GSPC'], ['Nasdaq', 'ttm_tradfi', '^NDX'], ['Gold', 'ttm_tradfi', 'GC=F'], ['DXY', 'ttm_tradfi', 'DX-Y.NYB'], ['US 10Y', 'ttm_tradfi', '^TNX']];
-  const exN = k => (EX[k] && EX[k].n) || k, sel = {ex: null}, isCry = k => /^(bybit|binance|bitget|blofin|pionex|swyftx)/.test(k);
+  const exN = k => (EX[k] && EX[k].n) || k, sel = {ex: null}, isCry = k => /^(bybit|binance|bitget|blofin|pionex|coinbase|swyftx)/.test(k);
   const save = () => { lsSet('ovs', S.ovs); };
   const has = (ex, sym) => (S.ovs || []).some(o => o.ex === ex && o.sym === sym);
   const draw = msg => { const c = S.cmp, ex0 = sel.ex || S.ex; const OV = S.ovs || [];
