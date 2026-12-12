@@ -1669,6 +1669,12 @@ function indPop(){
 }
 /* ---------- phone alerts (fire while a TTM Charts window is open on that coin and time frame) ---------- */
 function toast(t){ let w = document.querySelector('#ttc .tst'); if(!w){ w = document.createElement('div'); w.className = 'tst'; $('ttc').appendChild(w); } const d = document.createElement('div'); d.textContent = t; w.appendChild(d); setTimeout(() => d.remove(), 9000); }
+/* alert pop-ups stay until closed (✕) and open the chart they came from when clicked */
+function alToast(title, body){ let w = document.querySelector('#ttc .tst'); if(!w){ w = document.createElement('div'); w.className = 'tst'; $('ttc').appendChild(w); }
+  const ex = S.ex, sym = S.sym, tf = S.tf, d = document.createElement('div'); d.className = 'alt'; d.style.cssText = 'cursor:pointer;position:relative;padding-right:30px;pointer-events:auto';
+  d.innerHTML = '<b style="color:#dba118">' + esc(title) + '</b><div style="margin-top:2px;border:0;padding:0;box-shadow:none;background:none;max-width:none">' + esc(body) + '</div><div style="margin-top:3px;border:0;padding:0;box-shadow:none;background:none;max-width:none;font-size:10.5px;color:#8b8f9a">Tap to open this chart</div><span data-x style="position:absolute;right:8px;top:6px;font-size:15px;line-height:1;color:#8b8f9a;padding:2px 4px">✕</span>';
+  d.onclick = e => { if(e.target.closest('[data-x]')){ d.remove(); return; } d.remove(); try{ if($('tcRail') && typeof viewSet === 'function') viewSet('chart'); }catch(x){} if(ex !== S.ex || sym !== S.sym){ goEx(ex); setSym(sym); } if(tf && tf !== S.tf && TFMS[tf]){ S.tf = tf; lsSet('tf', tf); syncTf(); loadAll(); } };
+  w.appendChild(d); const all = w.querySelectorAll('.alt'); if(all.length > 5) all[0].remove(); }
 function alPop(){
   if(document.querySelector('#ttc .al')){ popClose(); return; } popClose(); const A = S.alerts, withAl = allInd().filter(i => i.alerts);
   const p = document.createElement('div'); p.className = 'pop al';
@@ -1709,13 +1715,13 @@ function checkDrawAlerts(){ if(!S || S.rp.on || !S.data.length || curOn() || rat
   S.draw.forEach(s => { const al = s.al; if(s.k === 'ch' || !al || !al.on || al.done || !alKind(s)) return; const v = drawVal(s, t, p), pv = S.alPrev[al.id]; S.alPrev[al.id] = v; if(v == null || pv == null) return;
     let hit = false; if(alKind(s) === 'line'){ const up = pv < 0 && v >= 0, dn = pv > 0 && v <= 0; hit = al.cond === 'up' ? up : al.cond === 'dn' ? dn : (up || dn); } else { const en = pv < 0 && v > 0, ex = pv > 0 && v < 0; hit = al.cond === 'en' ? en : al.cond === 'ex' ? ex : (en || ex); }
     if(!hit) return; const dirTxt = alKind(s) === 'line' ? (v >= 0 ? 'crossed up' : 'crossed down') : (v > 0 ? 'entered' : 'exited'), nm = {tl: 'trend line', ray: 'ray', hl: 'horizontal line', hr: 'horizontal ray', cl: 'cross line', rc: 'box', tri: 'triangle', el: 'circle', ch: 'parallel channel'}[s.k];
-    const title = '🔔 ' + S.sym + ' · ' + nm, body = (al.msg ? al.msg + ' · ' : '') + 'price ' + dirTxt + ' at ' + fx(p); toast(title + ': ' + body); alLog(title, body); playTone(al.snd || null, 'other'); if(al.trig === 'once'){ al.done = true; saveDraw(); }
+    const title = '🔔 ' + S.sym + ' · ' + nm, body = (al.msg ? al.msg + ' · ' : '') + 'price ' + dirTxt + ' at ' + fx(p); alToast(title, body); alLog(title, body); playTone(al.snd || null, 'other'); if(al.trig === 'once'){ al.done = true; saveDraw(); }
     if(al.phone !== false && window.ttmMyPush) window.ttmMyPush(pk(['ttmd', S.sym, al.id, Math.floor(t / 1000)].join('-')), title, body); paint(); });
   S.draw.forEach(s => { const al = s.al; if(s.k !== 'ch' || !al || !al.on || al.done) return; const q = []; if(al.inCh) q.push('in'); (al.lvs || []).forEach(z => q.push(z)); let fired = null;
     q.forEach(z => { if(fired) return; const key = al.id + '|' + z, g = chGeo(s, t), v = !g || t < g.tmin ? null : z === 'in' ? (inZone(s, t, p) ? 1 : -1) : p - (g.base + g.off * z), pv = S.alPrev[key]; S.alPrev[key] = v; if(v == null || pv == null) return;
       if(z === 'in'){ const en = pv < 0 && v > 0, ex = pv > 0 && v < 0, c = al.cE || 'ee'; if(c === 'en' ? en : c === 'ex' ? ex : (en || ex)) fired = v > 0 ? 'price entered the channel' : 'price exited the channel'; }
       else { const up = pv < 0 && v >= 0, dn = pv > 0 && v <= 0, c = al.cond; if(c === 'up' ? up : c === 'dn' ? dn : (up || dn)) fired = 'price crossed ' + (v >= 0 ? 'up' : 'down') + ' ' + ({0: 'the main line', .5: 'the 0.5 middle line', 1: 'the parallel line'}[z] || 'level ' + z); } });
-    if(!fired) return; const title = '🔔 ' + S.sym + ' · parallel channel', body = (al.msg ? al.msg + ' · ' : '') + fired + ' at ' + fx(p); toast(title + ': ' + body); alLog(title, body); playTone(al.snd || null, 'other'); if(al.trig === 'once'){ al.done = true; saveDraw(); }
+    if(!fired) return; const title = '🔔 ' + S.sym + ' · parallel channel', body = (al.msg ? al.msg + ' · ' : '') + fired + ' at ' + fx(p); alToast(title, body); alLog(title, body); playTone(al.snd || null, 'other'); if(al.trig === 'once'){ al.done = true; saveDraw(); }
     if(al.phone !== false && window.ttmMyPush) window.ttmMyPush(pk(['ttmd', S.sym, al.id, Math.floor(t / 1000)].join('-')), title, body); paint(); }); }
 /* ---------- app shell (TTM LENS full-page): Chart, Watchlist, Portfolio, Orders, Alerts ---------- */
 const nEsc = x => String(x == null ? '' : x).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
@@ -1864,7 +1870,7 @@ function checkAlerts(silent){
   if(!S || S.rp.on || S.data.length < 30 || curOn()) return; const d = S.data, c = d.length - 2, A = S.alerts; if(c < 1) return;
   allInd().filter(i => i.alerts && i.alertHits).forEach(ind => { if(!ind.alerts) return; const on = ind.alerts.filter(a => A.on[ind.id + '.' + a.k]); if(!on.length) return; let hits = []; try{ hits = ind.alertHits(d, R(ind, d)) || []; }catch(e){ return; }
     hits.filter(h => h.i >= c - 2 && h.i <= c && on.some(a => a.k === h.k)).forEach(h => { const a = ind.alerts.find(z => z.k === h.k), id = ['ttmv', S.sym, S.tf, ind.id, h.k, d[h.i].t].join('-'); if(S.fired[id] || firedHas(id)) return; S.fired[id] = 1; firedAdd(id); if(silent) return;
-      const title = '🔔 ' + S.sym + ' ' + S.tf + ' · ' + ind.name.replace(/ \(TTM\)| \(confluence\)/, ''), body = a.name + ' · price ' + fx(d[d.length - 1].c); toast(title + ': ' + a.name); alLog(title, body); playTone(null, sndKind(a.name));
+      const title = '🔔 ' + S.sym + ' ' + S.tf + ' · ' + ind.name.replace(/ \(TTM\)| \(confluence\)/, ''), body = a.name + ' · price ' + fx(d[d.length - 1].c); alToast(title, a.name); alLog(title, body); playTone(null, sndKind(a.name));
       if(A.phone !== false && window.ttmMyPush) window.ttmMyPush(pk(id), title, body); }); });
 }
 /* ---------- replay ---------- */
