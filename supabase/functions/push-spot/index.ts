@@ -275,6 +275,8 @@ async function tradeWatch(now: number) {
     if (out.length) await rest("ttm_my_alerts?on_conflict=user_id,ukey", {method: "POST", headers: {Prefer: "resolution=ignore-duplicates,return=minimal"}, body: JSON.stringify(out)});
   }
 }
+// chart alerts carry "~exchange~ticker~timeframe" on their key: tapping the alert opens that chart
+const chartUrl = (k: any) => { const m = String(k || "").split("~"); if (m.length < 3 || !m[1] || !m[2]) return ""; return "./charts/index.html?ex=" + encodeURIComponent(m[1]) + "&sym=" + encodeURIComponent(m[2]) + (m[3] ? "&tf=" + encodeURIComponent(m[3]) : ""); };
 const handler = async (req: Request): Promise<Response> => {
   let b: any = {}; try { b = await req.json(); } catch (_) {}
   const table = b.table || "cron", rec = b.record || {};
@@ -292,7 +294,7 @@ const handler = async (req: Request): Promise<Response> => {
 
   if (table === "ttm_my_alerts") {
     const row = rec.id && await claim("ttm_my_alerts", rec.id, "pushed"); if (!row) return new Response("skip");
-    const n = await send(await subsFor(row.user_id), {title: row.title, body: row.body || "", tag: "my-" + row.id, url: "./crypto/index.html#riskreward"}, "mytrade");
+    const n = await send(await subsFor(row.user_id), {title: row.title, body: row.body || "", tag: "my-" + row.id, url: chartUrl(row.ukey) || "./crypto/index.html#riskreward"}, "mytrade");
     return new Response("mine " + n);
   }
 

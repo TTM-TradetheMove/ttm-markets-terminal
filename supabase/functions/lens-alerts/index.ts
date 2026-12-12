@@ -187,8 +187,8 @@ async function claim(uid: string, ukey: string): Promise<boolean> {
   const r = await rest("ttm_lens_fired?on_conflict=user_id,ukey", {method: "POST", headers: {Prefer: "resolution=ignore-duplicates,return=representation"}, body: JSON.stringify({user_id: uid, ukey})});
   if (!r.ok) return false; const j = await r.json(); return Array.isArray(j) && j.length > 0;
 }
-async function send(uid: string, ukey: string, title: string, body: string) {
-  await rest("ttm_my_alerts?on_conflict=user_id,ukey", {method: "POST", headers: {Prefer: "resolution=ignore-duplicates,return=minimal"}, body: JSON.stringify({user_id: uid, ukey, title, body})});
+async function send(uid: string, ukey: string, title: string, body: string, link?: string) {
+  await rest("ttm_my_alerts?on_conflict=user_id,ukey", {method: "POST", headers: {Prefer: "resolution=ignore-duplicates,return=minimal"}, body: JSON.stringify({user_id: uid, ukey: link ? ukey + "~" + link : ukey, title, body})});
 }
 
 Deno.serve(async (req) => {
@@ -228,7 +228,7 @@ Deno.serve(async (req) => {
         const ukey = ["ttmv", w.sym, w.tf, id, h.k, d[h.i].t].join("-");
         if (!(await claim(w.uid, ukey))) { stat.skipped++; continue; }
         const nm = ALERT_NAME[id + "." + h.k] || ALERT_NAME[h.k] || (NAMES[id] + " signal");
-        await send(w.uid, ukey, "🔔 " + w.sym + " " + w.tf + " · " + (NAMES[id] || id), nm + " · price " + fx(d[d.length - 1].c)); stat.sent++;
+        await send(w.uid, ukey, "🔔 " + w.sym + " " + w.tf + " · " + (NAMES[id] || id), nm + " · price " + fx(d[d.length - 1].c), [w.ex, w.sym, w.tf].join("~")); stat.sent++;
       }
     }
   });
@@ -249,7 +249,7 @@ Deno.serve(async (req) => {
       if (!(await claim(x.uid, ukey))) { stat.skipped++; if (al.trig === "once") return; continue; }
       const nm: any = {tl: "trend line", ray: "ray", hl: "horizontal line", hr: "horizontal ray", cl: "cross line", rc: "box", tri: "triangle", el: "circle"}[s.k] || "drawing";
       const dirTxt = line ? (v >= 0 ? "crossed up" : "crossed down") : (v > 0 ? "entered" : "exited");
-      await send(x.uid, ukey, "🔔 " + s.sym + " · " + nm, (al.msg ? al.msg + " · " : "") + "price " + dirTxt + " at " + fx(closed[i].c)); stat.sent++;
+      await send(x.uid, ukey, "🔔 " + s.sym + " · " + nm, (al.msg ? al.msg + " · " : "") + "price " + dirTxt + " at " + fx(closed[i].c), [s.ex, String(s.sym).toUpperCase(), al.tf || ""].join("~")); stat.sent++;
       if (al.trig === "once") return;
     }
   });

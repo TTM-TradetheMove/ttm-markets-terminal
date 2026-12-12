@@ -12,7 +12,7 @@ self.addEventListener('notificationclick', e => {
   const u = new URL((e.notification.data && e.notification.data.url) || './', self.registration.scope).href;
   if (new URL(u).origin !== new URL(self.registration.scope).origin) { e.waitUntil(clients.openWindow(u)); return; }
   e.waitUntil(clients.matchAll({type: 'window', includeUncontrolled: true}).then(l => {
-    for (const c of l) if ('focus' in c) return c.focus();
+    for (const c of l) if ('focus' in c) return c.focus().then(w => { try { if (w && w.navigate && u.indexOf('/charts/') > -1) return w.navigate(u); } catch (x) {} return w; });
     return clients.openWindow(u);
   }));
 });
