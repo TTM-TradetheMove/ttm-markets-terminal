@@ -398,7 +398,10 @@ async function pullLens(){ if(!USER || !can('sync') || pushing) return; try{ con
 window.ttmSync = {pull: pullLens, dirty(){ if(!USER || !can('sync')) return; clearTimeout(dirtyT); dirtyT = setTimeout(() => { dirtyT = null; pushNow(); }, 1500); }};
 async function syncInit(){
   if(!can('sync')){ SYNC.state = 'locked'; ui(); return; }
-  try{ const meta = ls(SYNCK, {}), cur = await api(`/rest/v1/ttm_user_data?user_id=eq.${USER.id}&select=data,updated_at`), local = localDoc(), row = cur.ok && cur.json && cur.json[0];
+  try{ const meta = ls(SYNCK, {});
+    /* cheap check first: the whole data blob is only downloaded when the cloud copy is newer (it was downloaded every 90 seconds before, which was most of the data transfer) */
+    if(meta.uid === USER.id){ const chk = await api(`/rest/v1/ttm_user_data?user_id=eq.${USER.id}&select=updated_at`), r0 = chk.ok && chk.json && chk.json[0]; if(r0 && !(Date.parse(r0.updated_at) > (meta.ts || 0) + 1500)){ SYNC = {state: 'ok', at: Date.now()}; ui(); return; } }
+    const cur = await api(`/rest/v1/ttm_user_data?user_id=eq.${USER.id}&select=data,updated_at`), local = localDoc(), row = cur.ok && cur.json && cur.json[0];
     if(!row){ if(!emptyDoc(local)) await pushNow(); else SYNC = {state: 'ok', at: Date.now()}; }
     else if(meta.uid !== USER.id){ if(emptyDoc(local)) applyDoc(row.data || {}); else applyDoc(mergeDocs(local, row.data || {})); await pushNow(); }
     else if(Date.parse(row.updated_at) > (meta.ts || 0) + 1500){ applyDoc(row.data || {}); lw(SYNCK, {uid: USER.id, ts: Date.parse(row.updated_at)}); SYNC = {state: 'ok', at: Date.now()}; }
