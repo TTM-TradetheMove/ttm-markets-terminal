@@ -767,13 +767,13 @@ body.rm-dock #rmList{height:auto!important;flex:1;min-height:0}
 body.rm-dock #rmNote{display:none}
 body.rm-dock .bh-tab{right:min(460px,32vw)}
 body.rm-dock #ttmChatBtn{right:calc(min(460px,32vw) + 16px)}
-body.rm-emb{padding-right:0!important;overflow:hidden}body.rm-emb.rm-dock #community{width:100vw!important;border-left:0!important}body.rm-emb .bh-tab,body.rm-emb #ttmChatBtn,body.rm-emb #ttmCommBtn,body.rm-emb #wnBtn{display:none!important}
+html.rm-emb body{background:#0b0b0c!important;overflow:hidden}html.rm-emb body>*{visibility:hidden!important}html.rm-emb #community,html.rm-emb #community *{visibility:visible!important}body.rm-emb{padding-right:0!important}html.rm-emb body.rm-dock #community{width:var(--rmw,460px)!important;left:0!important;right:auto!important;border-left:0!important}html.rm-emb .bh-tab,html.rm-emb #ttmChatBtn,html.rm-emb #ttmCommBtn,html.rm-emb #wnBtn{display:none!important}
 body.rm-full #ttmChatBtn{display:none!important}
 #rmInRow #rmIn{flex:1 1 100%!important;order:-1;min-height:76px;max-height:200px!important}
 #rmInRow #rmSend{margin-left:auto}
 </style>
 </head>
-<body data-terminal="crypto">
+<body data-terminal="crypto"><script>if(/[?&]embed=chat/.test(location.search))document.documentElement.classList.add("rm-emb");</script>
 
 <div class="ticker-outer">
   <div class="ticker-track" id="tickerTrack"></div>
@@ -6734,7 +6734,7 @@ fill(); paint();
 <script src="../ttmlab.js?v=4"></script>
 <script src="../ttmsetups.js?v=1"></script>
 <script src="../ttmpaper.js?v=1611"></script>
-<script src="../accounts.js?v=1797137000"></script>
+<script src="../accounts.js?v=1797138000"></script>
 <script>
 (function(){
   const secs = Array.from(document.querySelectorAll('body > section[id]'));

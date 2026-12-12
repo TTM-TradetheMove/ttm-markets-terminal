@@ -1983,23 +1983,27 @@ hidInit();
 fxLoad().then(() => { if(FX) ui(); });
 boot();
 // Keep the docked chat pinned on every terminal page (desktop). The main terminal docks it itself; other pages show the same chat in a side frame.
+const rmW = () => Math.round(Math.min(460, window.innerWidth * 0.32));
 function rmFrame(on){
   if(TERM === 'crypto' || window.top !== window || RMEMB) return;
-  let f = $('rmFrame');
+  let wr = $('rmFrame');
   if(on && window.innerWidth < RMDW) on = false;
-  if(!on){ if(f){ f.remove(); document.body.style.paddingRight = ''; } document.body.classList.remove('rm-frame'); return; }
+  if(!on){ if(wr){ wr.remove(); document.body.style.paddingRight = ''; } document.body.classList.remove('rm-frame'); return; }
   if(!USER){ return; }
-  if(f) return;
-  f = document.createElement('iframe'); f.id = 'rmFrame'; f.title = 'TTM community chat'; f.src = BASE + 'crypto/index.html?embed=chat';
-  f.style.cssText = 'position:fixed;top:0;right:0;bottom:0;width:min(460px,32vw);height:100%;border:0;border-left:1px solid #2a2a2e;z-index:70;background:#0b0b0c';
-  document.body.appendChild(f); document.body.style.paddingRight = 'min(460px,32vw)'; document.body.classList.add('rm-frame');
-  if(!$('rmFrameCss')){ const st = document.createElement('style'); st.id = 'rmFrameCss'; st.textContent = 'body.rm-frame #ttmChatBtn{right:calc(min(460px,32vw) + 16px)!important}body.rm-frame .bh-tab{right:min(460px,32vw)!important}body.rm-frame #ttmCommBtn.fab{right:calc(min(460px,32vw) + 16px)!important}body.rm-frame [id="vbadge"]{display:none}'; document.head.appendChild(st); }
-  const b = $('ttmCommBtn'); if(b) b.style.marginRight = '';
+  const w = rmW(); document.documentElement.style.setProperty('--rmw', w + 'px');
+  if(wr){ wr.style.width = w + 'px'; document.body.style.paddingRight = w + 'px'; try{ wr.firstChild.contentWindow.postMessage({ttm: 'rm-w', w}, location.origin); }catch(x){} return; }
+  wr = document.createElement('div'); wr.id = 'rmFrame'; wr.style.cssText = 'position:fixed;top:0;right:0;bottom:0;width:' + w + 'px;overflow:hidden;z-index:70;background:#0b0b0c;border-left:1px solid #2a2a2e';
+  const f = document.createElement('iframe'); f.title = 'TTM community chat'; f.src = BASE + 'crypto/index.html?embed=chat&w=' + w;
+  f.style.cssText = 'position:absolute;top:0;left:0;width:760px;height:100%;border:0;opacity:0;transition:opacity .18s';   // wide inside so the chat uses the full desktop layout, clipped to the side width
+  const show = () => { f.style.opacity = '1'; }; f.addEventListener('load', () => setTimeout(show, 2600)); window.__rmShow = show;
+  wr.appendChild(f); document.body.appendChild(wr); document.body.style.paddingRight = w + 'px'; document.body.classList.add('rm-frame');
+  if(!$('rmFrameCss')){ const st = document.createElement('style'); st.id = 'rmFrameCss'; st.textContent = 'body.rm-frame #ttmChatBtn{right:calc(var(--rmw,460px) + 16px)!important}body.rm-frame .bh-tab{right:var(--rmw,460px)!important}body.rm-frame #ttmCommBtn.fab{right:calc(var(--rmw,460px) + 16px)!important}body.rm-frame #ttmChat{right:calc(var(--rmw,460px) + 16px)!important}'; document.head.appendChild(st); }
 }
 const rmWant = () => { try{ return localStorage.getItem('ttm_rm_dock') === '1'; }catch(x){ return false; } };
 window.addEventListener('message', ev => {
   if(ev.origin !== location.origin || !ev.data || typeof ev.data !== 'object') return;
-  if(ev.data.ttm === 'rm-close'){ try{ localStorage.setItem('ttm_rm_dock', '0'); }catch(x){} rmFrame(false); }
+  if(ev.data.ttm === 'rm-ready'){ if(window.__rmShow) window.__rmShow(); }
+  else if(ev.data.ttm === 'rm-close'){ try{ localStorage.setItem('ttm_rm_dock', '0'); }catch(x){} rmFrame(false); }
   else if(ev.data.ttm === 'rm-full'){ try{ localStorage.setItem('ttm_rm_dock', '0'); }catch(x){} location.href = BASE + 'crypto/index.html#community'; }
 });
 document.addEventListener('click', ev => { const t = ev.target && ev.target.closest ? ev.target.closest('#ttmCommBtn') : null;
@@ -2008,7 +2012,10 @@ document.addEventListener('click', ev => { const t = ev.target && ev.target.clos
 window.addEventListener('resize', () => { if(rmWant()) rmFrame(window.innerWidth >= RMDW); else rmFrame(false); });
 setTimeout(() => { if(rmWant()) rmFrame(true); }, 1800);
 setTimeout(() => { if(rmWant()) rmFrame(true); }, 5000);
-if(RMEMB){ document.addEventListener('DOMContentLoaded', () => document.body.classList.add('rm-emb')); setTimeout(() => { try{ document.body.classList.add('rm-emb'); if($('rmApp')) rmDock(true); }catch(x){} }, 1500); setTimeout(() => { try{ if($('rmApp') && !document.body.classList.contains('rm-dock')) rmDock(true); }catch(x){} }, 3500); }
+if(RMEMB){ try{ const w0 = +new URLSearchParams(location.search).get('w'); if(w0 > 200) document.documentElement.style.setProperty('--rmw', w0 + 'px'); }catch(x){}
+  let n0 = 0; const t0 = setInterval(() => { n0++; try{ if($('rmApp') && document.body){ clearInterval(t0); document.body.classList.add('rm-emb'); rmDock(true); setTimeout(() => { try{ parent.postMessage({ttm: 'rm-ready'}, location.origin); }catch(x){} }, 700); } }catch(x){} if(n0 > 150) clearInterval(t0); }, 80);
+  setTimeout(() => { try{ if($('rmApp') && !document.body.classList.contains('rm-dock')) rmDock(true); }catch(x){} }, 3500);
+  window.addEventListener('message', ev => { if(ev.origin === location.origin && ev.data && ev.data.ttm === 'rm-w') document.documentElement.style.setProperty('--rmw', ev.data.w + 'px'); }); }
 document.addEventListener('click', ev => { if(!RMEMB) return; const t = ev.target && ev.target.closest ? ev.target.closest('#rmDockX,#rmFullBtn') : null; if(!t) return; ev.preventDefault(); ev.stopImmediatePropagation(); parent.postMessage({ttm: t.id === 'rmDockX' ? 'rm-close' : 'rm-full'}, location.origin); }, true);
 })();
 /* "We've moved" banner on the old GitHub address only */
