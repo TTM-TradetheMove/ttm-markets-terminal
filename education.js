@@ -165,7 +165,7 @@
   var SECS = [['lens', 'TTM LENS', 'The chart: indicators, drawing tools, alerts'], ['term', 'TTM Terminal', 'Markets, research, heatmaps, Holds and more'], ['pills', 'TTM Pills', 'The Pills heatmap page']];
   function secOf(x){ var c = String(x.category || ''); if(/^terminal/i.test(c)) return 'term'; if(/pill/i.test(c)) return 'pills'; return 'lens'; }
   function inSec(x){ return secOf(x) === sec; }
-  function secBar(){ return '<div class="ed-sec">' + SECS.map(function(z){ var n = L.filter(function(x){ return x.published && secOf(x) === z[0]; }).length; return '<button class="ed-secb' + (sec === z[0] ? ' on' : '') + '" data-sec="' + z[0] + '"><b>' + z[1] + '</b><small>' + z[2] + '</small><i>' + n + ' lesson' + (n === 1 ? '' : 's') + '</i></button>'; }).join('') + '</div>'; }
+  function secBar(){ return '<div class="ed-sec">' + SECS.map(function(z){ var n = L.filter(function(x){ return x.published && secOf(x) === z[0]; }).length, hd = admin ? L.filter(function(x){ return !x.published && secOf(x) === z[0]; }).length : 0; return '<button class="ed-secb' + (sec === z[0] ? ' on' : '') + '" data-sec="' + z[0] + '"><b>' + z[1] + '</b><small>' + z[2] + '</small><i>' + n + ' lesson' + (n === 1 ? '' : 's') + (hd ? ' · ' + hd + ' hidden' : '') + '</i></button>'; }).join('') + '</div>'; }
   function render(){
     admin = !!(window.ttmIsAdmin && window.ttmIsAdmin());
     var t = tier(), LS = L.filter(inSec), cats = ['All'].concat(LS.map(function(x){ return x.category; }).filter(function(c, i, a){ return a.indexOf(c) === i; }));
