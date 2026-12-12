@@ -147,7 +147,8 @@ Deno.serve(async (req) => {
     const e0 = (c.entries || [])[0], tp1 = (c.tps || [])[0];
     const txt = String(c.thesis || "").trim() || ((c.entry_type === "market" ? "Market " : "Limit ") + (c.side === "long" ? "buy" : "sell") + (e0 ? " " + px(Number(e0.p)) : "") + " · stop " + px(Number(c.sl)) + (tp1 ? " · TP1 " + px(Number(tp1.p)) : "") + " · up to " + c.max_lev + "×");
     PURL = c.product === "coinm" ? "?p=coinm" : "";
-  const ids = await accessIds(), sent = await pushTo(ids, `${c.product === "coinm" ? "🪙 New Coin-M Call" : "⚡ New Lev Call"}: ${c.sym} ${c.side}`, txt.slice(0, 180));
+    let xmNote = ""; try { const us = await get(`ttm_lev_updates?select=text&call_id=eq.${c.id}`); let xm = 0; for (const x of us) { const m = /\[xm:([0-9.]+)\]\s*$/.exec(String(x.text || "")); if (m) xm += Number(m[1]); } if (xm > 0) xmNote = " · +" + +xm.toFixed(1) + "% extra margin"; } catch (_) {}
+  const ids = await accessIds(), sent = await pushTo(ids, `${c.product === "coinm" ? "🪙 New Coin-M Call" : "⚡ New Lev Call"}: ${c.sym} ${c.side}`, (txt + xmNote).slice(0, 180));
     const tz = await pushTo(await teaserIds(ids), `${c.product === "coinm" ? "🪙 New Coin-M Call" : "⚡ New Lev Call"}: ${c.sym} ${c.side}`, "Entry, stop and targets are for Pro and Team members. Tap to see how to join.", "./index.html");
     await rest(`ttm_lev_calls?id=eq.${c.id}`, {method: "PATCH", body: JSON.stringify({announced: true})});
     return out({ok: true, people: ids.length, sent, teasers: tz, dbg});
