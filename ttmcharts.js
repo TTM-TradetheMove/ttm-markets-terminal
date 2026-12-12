@@ -602,7 +602,10 @@ const tzAbbr = () => { try{ const p = new Intl.DateTimeFormat('en-US', {timeZone
 window.ttmLensRefresh = () => { if(!S) return; try{ S.draw = ls(dk(S.sym), []); S.inds = ls('inds', S.inds); S.alerts = ls('alerts', S.alerts); S.sel = null; S.hist = []; S.lastSaved = JSON.stringify(S.draw); S.lastKey = dk(S.sym); selBar(); wlRender(); paint(); }catch(e){} };
 function open(o){ o = o || {}; PANE = o.pane ? String(o.pane) : ''; BACKTO = String(o.back || '');
   close(); o = o || {};
+  let RL = false; try{ RL = !PANE && ((performance.getEntriesByType('navigation')[0] || {}).type === 'reload'); }catch(e){}   // a refresh goes back to the ticker, exchange and time frame you were last on, even if the link carries a different one
+  if(RL && ls('sym', null)){ o = Object.assign({}, o, {sym: null, ex: null, tf: null}); }
   const exk = o.ex && EX[o.ex] && exOk(o.ex) ? o.ex : (ls('ex', 'bybit_perp') in EX ? ls('ex', 'bybit_perp') : 'bybit_perp'), sym = String(o.sym || ls('sym', 'BTC')).toUpperCase().replace(/USDT$/, ''), tf = TFS.includes(o.tf) ? o.tf : ls('tf', '1h');
+  if(!PANE){ lsSet('sym', sym); lsSet('ex', exk); lsSet('tf', tf); }
   S = {lg: !!ls('lg', false), cmp: ls('cmp', null), ovs: ls('ovs', []), ex: exk, sym, tf, data: [], v0: 0, vn: 90, pv: null, tool: null, pts: [], mv: null, cross: null, draw: ls(dk(sym), []), inds: ls('inds', {ema21: 1, ema50: 1, vol: 1}), rp: {on: false, pick: false, idx: 0, play: false, speed: 1}, tok: 0, done: false, loading: false, list: {}, orders: o.orders || [], embedded: !!o.embedded, magnet: ls('magnet2', false), alerts: ls('alerts', {phone: true, on: {}}), fired: {}}; if(!Array.isArray(S.ovs)) S.ovs = []; if(S.cmp && S.cmp.ov){ S.ovs.push({ex: cmpEx(S.cmp), sym: S.cmp.sym, col: OVCOL[0], on: true}); S.cmp.ov = false; lsSet('cmp', S.cmp); lsSet('ovs', S.ovs); }
   if(!document.getElementById('ttcCss')){ const st = document.createElement('style'); st.id = 'ttcCss'; st.textContent = css; document.head.appendChild(st); }
   logo.src = BASE + 'img/lens-192.png'; logo.onload = paint;
