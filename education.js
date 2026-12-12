@@ -164,11 +164,12 @@
 
   var SECS = [['lens', 'TTM LENS', 'The chart: indicators, drawing tools, alerts'], ['term', 'TTM Terminal', 'Markets, research, heatmaps, Holds and more'], ['pills', 'TTM Pills', 'The Pills heatmap page']];
   function secOf(x){ var c = String(x.category || ''); if(/^terminal/i.test(c)) return 'term'; if(/pill/i.test(c)) return 'pills'; return 'lens'; }
+  function canSee(x){ return !!x.published && (admin || (TIERS[x.min_tier] || 0) <= tier()); }
   function inSec(x){ return secOf(x) === sec; }
-  function secBar(){ return '<div class="ed-sec">' + SECS.map(function(z){ var n = L.filter(function(x){ return x.published && secOf(x) === z[0]; }).length, hd = admin ? L.filter(function(x){ return !x.published && secOf(x) === z[0]; }).length : 0; return '<button class="ed-secb' + (sec === z[0] ? ' on' : '') + '" data-sec="' + z[0] + '"><b>' + z[1] + '</b><small>' + z[2] + '</small><i>' + n + ' lesson' + (n === 1 ? '' : 's') + (hd ? ' · ' + hd + ' hidden' : '') + '</i></button>'; }).join('') + '</div>'; }
+  function secBar(){ return '<div class="ed-sec">' + SECS.map(function(z){ var n = L.filter(function(x){ return canSee(x) && secOf(x) === z[0]; }).length, hd = admin ? L.filter(function(x){ return !x.published && secOf(x) === z[0]; }).length : 0; return '<button class="ed-secb' + (sec === z[0] ? ' on' : '') + '" data-sec="' + z[0] + '"><b>' + z[1] + '</b><small>' + z[2] + '</small><i>' + n + ' lesson' + (n === 1 ? '' : 's') + (hd ? ' · ' + hd + ' hidden' : '') + '</i></button>'; }).join('') + '</div>'; }
   function render(){
     admin = !!(window.ttmIsAdmin && window.ttmIsAdmin());
-    var t = tier(), LS = L.filter(inSec), cats = ['All'].concat(LS.map(function(x){ return x.category; }).filter(function(c, i, a){ return a.indexOf(c) === i; }));
+    var t = tier(), LS = L.filter(function(x){ return inSec(x) && (admin || canSee(x)); }), cats = ['All'].concat(LS.map(function(x){ return x.category; }).filter(function(c, i, a){ return a.indexOf(c) === i; }));
     var vis = LS.filter(function(x){ return (admin || x.published) && (cat === 'All' || x.category === cat); }), done = LS.filter(function(x){ return seen[x.id] && x.published; }).length, total = LS.filter(function(x){ return x.published; }).length;
     if(view === 'cert'){ box.innerHTML = viewBar() + certHtml() + (admin ? adminHtml() : ''); wire(); if(admin) adminList(); return; }
     if(view === 'path'){ box.innerHTML = viewBar() + pathHtml() + (admin ? adminHtml() : ''); wire(); if(admin) adminList(); return; }
@@ -183,7 +184,7 @@
   }
 
   function viewBar(){ return secBar() + '<div class="filter-row" style="margin-bottom:14px"><button class="filter-chip' + (view === 'lib' ? ' active' : '') + '" data-view="lib">All lessons</button><button class="filter-chip' + (view === 'path' ? ' active' : '') + '" data-view="path">🧭 Learning Path</button><button class="filter-chip' + (view === 'cert' ? ' active' : '') + '" data-view="cert">🎓 Certificates</button></div>'; }
-  function ordered(){ return L.filter(function(x){ return x.published && (crs ? x.course === crs : inSec(x)); }).sort(function(a, b){ return (a.sort - b.sort) || (a.id - b.id); }); }
+  function ordered(){ return L.filter(function(x){ return canSee(x) && (crs ? x.course === crs : inSec(x)); }).sort(function(a, b){ return (a.sort - b.sort) || (a.id - b.id); }); }
   function nextAfter(id){ var t0 = tier(), o = ordered().filter(function(z){ return (TIERS[z.min_tier] || 0) <= t0 || String(z.id) === String(id); }), i = o.findIndex(function(z){ return String(z.id) === String(id); }), k; for(k = i + 1; k < o.length; k++) if(!seen[o[k].id]) return o[k]; for(k = 0; k < i; k++) if(!seen[o[k].id]) return o[k]; return null; }
   function pathHtml(){
     var o = ordered(); if(!o.length) return '<div class="rr-card" style="text-align:center;padding:26px 14px"><h3 style="margin:0 0 6px">Lessons are on the way</h3><p style="color:var(--mute);margin:0">Your learning path appears here as soon as lessons are published.</p></div>';
