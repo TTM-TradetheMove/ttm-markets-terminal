@@ -1633,7 +1633,7 @@ async function rmSearch(){
   if(!q && !f){ out.innerHTML = '<p class="calendar-note" style="margin:0">Type a word or a name to search.</p>'; return; }
   const rooms = all ? ROOMS.filter(r => rmCan(r[0]) && rmVis(r[0])).map(r => r[0]) : [RM.room || 'free'];
   let u = '/rest/v1/ttm_room_msgs?select=id,room,name,body,ts,img&room=in.(' + rooms.join(',') + ')&order=id.desc&limit=60';
-  if(q) u += '&body=ilike.' + encodeURIComponent('"*' + q.replace(/[\\"*%]/g, ' ') + '*"'); if(f) u += '&name=ilike.' + encodeURIComponent('"*' + f.replace(/[\\"*%]/g, ' ') + '*"');
+  if(q) u += '&body=ilike.' + encodeURIComponent('*' + q.replace(/[\\"*%,()]/g, ' ') + '*'); if(f) u += '&name=ilike.' + encodeURIComponent('*' + f.replace(/[\\"*%,()]/g, ' ') + '*');
   out.innerHTML = '<p class="calendar-note" style="margin:0">Searching…</p>';
   const r = await api(u); if(!r.ok || !Array.isArray(r.json)){ out.innerHTML = '<p class="calendar-note" style="margin:0;color:#e0554d">Search did not work. Try again in a moment.</p>'; return; }
   if(!r.json.length){ out.innerHTML = '<p class="calendar-note" style="margin:0">No messages found' + (all ? '' : ' in this room. Tick “search all my rooms” to look wider') + '.</p>'; return; }
