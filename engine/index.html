@@ -150,7 +150,7 @@ async function lvLoad(force){
   if(!force && Date.now() - lvAt < 15000) return; lvAt = Date.now(); LV = Object.assign({}, LV || {}, {busy: true}); paint();
   try{ const j = await cbCall({action: 'bitget_status'}); LV = j && j.ok ? j : {err: (j && (j.error || j.reason)) || 'No answer from the function'}; }catch(e){ LV = {err: 'Could not reach the function. Is calls-bot deployed with the latest code?'}; }
   paint(); }
-const f$ = v => (+v < 0 ? '-$' : '$') + Math.abs(+v || 0).toFixed(2), fpx = v => +v ? px(+v) : '-';
+const f$ = v => hid() ? '\u2022\u2022\u2022\u2022\u2022' : (+v < 0 ? '-$' : '$') + Math.abs(+v || 0).toFixed(2), fpx = v => +v ? px(+v) : '-';
 function liveAcct(c, adm){
   if(!adm || !('live_mode' in c)) return '';
   const head = '<div class="card"><h2>Live account (Bitget)</h2><div style="margin:-4px 0 10px"><button class="btn ghost" id="lvRefresh"' + (LV && LV.busy ? ' disabled' : '') + '>' + (LV && LV.busy ? 'Loading…' : 'Refresh') + '</button> <span class="m">' + (LV && LV.at ? 'Updated ' + ago(LV.at) : '') + '</span></div>';
