@@ -2,7 +2,7 @@
 (function(){
   var box = document.getElementById('eduBox'); if(!box) return;
   var TIERS = {free: 0, premium: 1, pro: 2}, TN = {free: 'Free', premium: 'Premium', pro: 'Pro'};
-  var L = [], view = 'lib', cat = 'All', admin = false, editId = null, loaded = false, seen = {}, CR = [], MYC = {}, PASS = {}, crs = '', crsOk = true, QZ = null;
+  var L = [], sec = 'lens', view = 'lib', cat = 'All', admin = false, editId = null, loaded = false, seen = {}, CR = [], MYC = {}, PASS = {}, crs = '', crsOk = true, QZ = null;
   try{ seen = JSON.parse(localStorage.getItem('ttm_edu_seen') || '{}') || {}; }catch(_){ seen = {}; }
   var esc = function(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return {'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]; }); };
   var api = function(p, o){ return window.ttmApi ? window.ttmApi(p, o) : Promise.resolve({ok: false}); };
@@ -36,6 +36,7 @@
     '#eduModal .ed-in{width:min(960px,100%);background:#101013;border:1px solid rgba(232,176,56,.45);border-radius:14px;padding:12px 12px 14px}' +
     '#eduModal .ed-vid{position:relative;padding-top:56.25%;background:#000;border-radius:10px;overflow:hidden}#eduModal iframe{position:absolute;inset:0;width:100%;height:100%;border:0}' +
     '#eduBox .ed-f{display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(190px,1fr))}#eduBox .ed-f input,#eduBox .ed-f select,#eduBox .ed-f textarea{background:rgba(255,255,255,.04);border:1px solid var(--line,#2a2a2f);color:var(--text,#eee);border-radius:8px;padding:9px 10px;font:inherit;width:100%;box-sizing:border-box}';
+  css.textContent += '#eduBox .ed-sec{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin:0 0 16px}#eduBox .ed-secb{text-align:left;background:var(--card,#16161a);border:1px solid var(--line,#2a2a2f);border-radius:12px;padding:12px 14px;color:inherit;cursor:pointer;display:flex;flex-direction:column;gap:3px;font:inherit}#eduBox .ed-secb b{font-size:16px}#eduBox .ed-secb small{color:var(--mute,#8a8a90);font-size:12px}#eduBox .ed-secb i{font-style:normal;font-size:11.5px;color:var(--gold2,#e8b038);font-weight:800}#eduBox .ed-secb.on{border-color:var(--gold2,#e8b038);background:rgba(232,176,56,.1)}#eduBox .ed-secb:hover{border-color:rgba(232,176,56,.6)}';
   document.head.appendChild(css);
   var modal = document.createElement('div'); modal.id = 'eduModal'; document.body.appendChild(modal);
 
@@ -161,10 +162,14 @@
     modal.style.display = 'flex'; }
   function certFile(id){ var c = MYC[id]; return 'TTM_Certificate_' + (c ? c.id : id) ; }
 
+  var SECS = [['lens', 'TTM LENS', 'The chart: indicators, drawing tools, alerts'], ['term', 'TTM Terminal', 'Markets, research, heatmaps, Holds and more'], ['pills', 'TTM Pills', 'The Pills heatmap page']];
+  function secOf(x){ var c = String(x.category || ''); if(/^terminal/i.test(c)) return 'term'; if(/pill/i.test(c)) return 'pills'; return 'lens'; }
+  function inSec(x){ return secOf(x) === sec; }
+  function secBar(){ return '<div class="ed-sec">' + SECS.map(function(z){ var n = L.filter(function(x){ return x.published && secOf(x) === z[0]; }).length; return '<button class="ed-secb' + (sec === z[0] ? ' on' : '') + '" data-sec="' + z[0] + '"><b>' + z[1] + '</b><small>' + z[2] + '</small><i>' + n + ' lesson' + (n === 1 ? '' : 's') + '</i></button>'; }).join('') + '</div>'; }
   function render(){
     admin = !!(window.ttmIsAdmin && window.ttmIsAdmin());
-    var t = tier(), cats = ['All'].concat(L.map(function(x){ return x.category; }).filter(function(c, i, a){ return a.indexOf(c) === i; }));
-    var vis = L.filter(function(x){ return (admin || x.published) && (cat === 'All' || x.category === cat); }), done = L.filter(function(x){ return seen[x.id] && x.published; }).length, total = L.filter(function(x){ return x.published; }).length;
+    var t = tier(), LS = L.filter(inSec), cats = ['All'].concat(LS.map(function(x){ return x.category; }).filter(function(c, i, a){ return a.indexOf(c) === i; }));
+    var vis = LS.filter(function(x){ return (admin || x.published) && (cat === 'All' || x.category === cat); }), done = LS.filter(function(x){ return seen[x.id] && x.published; }).length, total = LS.filter(function(x){ return x.published; }).length;
     if(view === 'cert'){ box.innerHTML = viewBar() + certHtml() + (admin ? adminHtml() : ''); wire(); if(admin) adminList(); return; }
     if(view === 'path'){ box.innerHTML = viewBar() + pathHtml() + (admin ? adminHtml() : ''); wire(); if(admin) adminList(); return; }
     var h = viewBar() + '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px"><div class="filter-row" id="edCats">' + cats.map(function(c){ return '<button class="filter-chip' + (c === cat ? ' active' : '') + '" data-cat="' + esc(c) + '">' + esc(c) + '</button>'; }).join('') + '</div>' +
@@ -177,8 +182,8 @@
     box.innerHTML = h; wire(); if(admin) adminList();
   }
 
-  function viewBar(){ return '<div class="filter-row" style="margin-bottom:14px"><button class="filter-chip' + (view === 'lib' ? ' active' : '') + '" data-view="lib">All lessons</button><button class="filter-chip' + (view === 'path' ? ' active' : '') + '" data-view="path">🧭 Learning Path</button><button class="filter-chip' + (view === 'cert' ? ' active' : '') + '" data-view="cert">🎓 Certificates</button></div>'; }
-  function ordered(){ return L.filter(function(x){ return x.published && (!crs || x.course === crs); }).sort(function(a, b){ return (a.sort - b.sort) || (a.id - b.id); }); }
+  function viewBar(){ return secBar() + '<div class="filter-row" style="margin-bottom:14px"><button class="filter-chip' + (view === 'lib' ? ' active' : '') + '" data-view="lib">All lessons</button><button class="filter-chip' + (view === 'path' ? ' active' : '') + '" data-view="path">🧭 Learning Path</button><button class="filter-chip' + (view === 'cert' ? ' active' : '') + '" data-view="cert">🎓 Certificates</button></div>'; }
+  function ordered(){ return L.filter(function(x){ return x.published && (crs ? x.course === crs : inSec(x)); }).sort(function(a, b){ return (a.sort - b.sort) || (a.id - b.id); }); }
   function nextAfter(id){ var t0 = tier(), o = ordered().filter(function(z){ return (TIERS[z.min_tier] || 0) <= t0 || String(z.id) === String(id); }), i = o.findIndex(function(z){ return String(z.id) === String(id); }), k; for(k = i + 1; k < o.length; k++) if(!seen[o[k].id]) return o[k]; for(k = 0; k < i; k++) if(!seen[o[k].id]) return o[k]; return null; }
   function pathHtml(){
     var o = ordered(); if(!o.length) return '<div class="rr-card" style="text-align:center;padding:26px 14px"><h3 style="margin:0 0 6px">Lessons are on the way</h3><p style="color:var(--mute);margin:0">Your learning path appears here as soon as lessons are published.</p></div>';
@@ -260,6 +265,7 @@
   function wire(){ var wb = document.getElementById('edWhoBtn'); if(wb) wb.onclick = whoLoad;
     if(box.dataset.w) return; box.dataset.w = '1';
     box.addEventListener('click', function(ev){ var t = ev.target;
+      var sb = t.closest('[data-sec]'); if(sb){ sec = sb.dataset.sec; cat = 'All'; crs = ''; if(view === 'cert') view = 'lib'; render(); return; }
       var vw = t.closest('[data-view]'); if(vw){ view = vw.dataset.view; if(view !== 'path' || !vw.dataset.keep) crs = ''; render(); return; }
       var cr = t.closest('[data-crs]'); if(cr){ crs = cr.dataset.crs; view = 'path'; render(); return; }
       var qz = t.closest('[data-quiz]'); if(qz){ startQuiz(qz.dataset.quiz); return; }
