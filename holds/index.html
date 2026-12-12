@@ -61,7 +61,7 @@ button:focus-visible,a:focus-visible{outline:2px solid var(--gold2);outline-offs
 .stg{display:flex;gap:8px;flex-wrap:wrap}.stg button{flex:1 1 110px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:9px 14px;color:var(--text);font:inherit;cursor:pointer;display:flex;align-items:baseline;gap:10px;text-align:left}.stg b{font-size:20px;font-variant-numeric:tabular-nums}.stg span{font-size:12px;color:var(--mute);font-weight:600}.stg button.on{border-color:var(--gold2);box-shadow:0 0 0 1px rgba(242,193,78,.35)}.stg .s-zone b{color:#3fd68a}.stg .s-running b{color:#e8b038}.stg .s-closed b{color:#a3a3ae}
 .lt.adm>div{grid-template-columns:22px 82px 1fr auto auto}.lt .fd .bar i{background:linear-gradient(90deg,#3fb47a,#3fd68a)}.lt .fd b{color:#3fd68a}.lt em.ff{font-style:normal;font-size:10.5px;font-weight:800;color:#3fd68a;margin-left:4px}.fk{background:#1c1c21;color:#cfcfd6;border:1px solid #33333b;border-radius:8px;padding:5px 10px;font:inherit;font-size:11.5px;font-weight:700;cursor:pointer;white-space:nowrap}.fk.on{background:#12301f;color:#3fd68a;border-color:#1f5a3a}
 .od{display:flex;flex-direction:column;background:#15151a;border:1px solid #26262b;border-radius:12px;padding:4px 12px}.od>div{display:grid;grid-template-columns:44px 84px 1fr auto auto;gap:10px;align-items:center;padding:7px 0;border-top:1px solid #222228;font-size:13px}.od>.oh{display:block;border-top:0;padding:8px 0 3px;font-size:10.5px;letter-spacing:.05em;text-transform:uppercase;color:var(--mute)}.od .sd{font-size:10.5px;font-weight:800;letter-spacing:.04em;border-radius:6px;padding:2px 0;text-align:center}.od .sd.buy{background:#12301f;color:#3fd68a}.od .sd.sell{background:#33191a;color:#ff7a70}.od .bar{height:7px;border-radius:4px;background:#202027;overflow:hidden}.od .bar i{display:block;height:100%;background:linear-gradient(90deg,#2fc4b2,#3fb47a);border-radius:4px}.od .sell+b+.bar i,.od .sd.sell~.bar i{background:linear-gradient(90deg,#e8b038,#e0554d)}.od .sh{white-space:nowrap;color:#cfcfd6;text-align:right}.od .ac{display:flex;gap:6px}.od .fd b{color:#3fd68a}.od .cxd{opacity:.5}.od .cxd b{text-decoration:line-through}.od em.cn{font-style:normal;font-size:10.5px;font-weight:800;color:#a3a3ae;margin-left:4px}.fk.cx{color:#ff9a92}
-.oa{background:#15151a;border:1px solid #26262b;border-radius:12px;padding:12px;margin-top:2px}.oah{font-size:10.5px;letter-spacing:.05em;text-transform:uppercase;color:var(--mute);margin-bottom:6px}.oa .nt select{background:#17171b;border:1px solid #33333b;color:var(--text);border-radius:8px;padding:8px;font:inherit;font-size:13px;width:90px}.oa .nt input{min-width:0}
+.oa{background:#15151a;border:1px solid #26262b;border-radius:12px;padding:12px;margin-top:2px}.oah{font-size:10.5px;letter-spacing:.05em;text-transform:uppercase;color:var(--mute);margin-bottom:6px}.oa .nt select{background:#17171b;border:1px solid #33333b;color:var(--text);border-radius:8px;padding:8px;font:inherit;font-size:13px;width:90px}.oa .nt input{min-width:0}.pcs{align-self:center;color:var(--mute);font-weight:700;margin-left:-4px}.pv{margin:7px 0 0;font-size:12.5px;line-height:1.55;color:var(--mute)}.pv b{color:var(--text)}.pv b.g{color:var(--g)}.pv b.r{color:var(--r)}
 .kp small+b+small,.kp b+small{margin-top:1px}
 </style></head>
 <body data-terminal="holds">
@@ -132,6 +132,43 @@ function myPos(h){
   const open = p > 0 ? rem * (p - avg) : null;
   return {B, U, C, avg, rem, bank, nsell, open, val: p > 0 ? rem * p : null, cost: rem * avg, p, tot: bank + (open || 0)};
 }
+// Admin order previews: the % you type, and under it the profit or loss for that %. Dollars use your private budget on the call and follow the hide-dollars eye.
+const _n = id => parseFloat(String((($(id)) || {}).value || '').replace(/,/g, '')), sg = v => (v > 0 ? '+' : '') + v.toFixed(1) + '%', pc = v => '<b class="' + (v >= 0 ? 'g' : 'r') + '">';
+const NOBUD = 'Set your budget on this call to see dollars.';
+function tpPv(h, pct){
+  const p = mk(h), e = entryPx(h), m = myPos(h); CUR = curOf(h);
+  if(!(pct > 0 && pct <= 100)) return 'Enter a size between 1 and 100%.';
+  if(!(p > 0)) return 'Waiting for a live price.';
+  if(!(e > 0)) return 'Nothing is filled yet, so there is no entry to take profit from.';
+  const left = posLeft(h), r = (p / e - 1) * 100, t = ['Sells <b>' + pct + '%</b> of the position at the live price <b>' + natv(p) + '</b>'];
+  t.push('Profit or loss: ' + pc(r) + sg(r) + '</b> from your average entry ' + natv(e) + (m && m.U > 0 ? ' · ' + pc(p - m.avg) + mny(h, Math.min(m.rem, m.U * pct / 100) * (p - m.avg), 1) + '</b>' : ''));
+  if(!(m && m.U > 0)) t.push(NOBUD);
+  if(pct > left) t.push('Only ' + left.toFixed(0) + '% of the position is left.');
+  return t.join('<br>');
+}
+function ordPv(h, side, px, pct){
+  const p = mk(h), e = entryPx(h), m = myPos(h), B = myBud(h); CUR = curOf(h);
+  if(!(px > 0) || !(pct > 0)) return 'Enter a price to see the size, the new average entry and the profit or loss.';
+  const vs = p > 0 ? ' (' + sg((px / p - 1) * 100) + ' vs live ' + natv(p) + ')' : '', t = [];
+  if(side === 'buy'){
+    const tot = buysOf(h).reduce((a, o) => a + (+o.pct || 0), 0) + pct;
+    t.push('Buys <b>' + pct + '%</b> of the buy ladder at <b>' + natv(px) + '</b>' + vs);
+    if(B > 0){
+      const sp = B * pct / tot, un = sp / px, nA = m && m.U > 0 ? (m.C + sp) / (m.U + un) : px;
+      t.push('Spends <b>' + mny(h, sp) + '</b> of your ' + mny(h, B) + ' budget');
+      t.push('Average entry becomes <b>' + natv(nA) + '</b>' + (m && m.U > 0 ? ' (was ' + natv(m.avg) + ')' : ''));
+      if(p > 0) t.push('If it fills, at the live price: ' + pc(p - px) + sg((p / px - 1) * 100) + ' · ' + mny(h, un * (p - px), 1) + '</b>');
+    } else t.push(NOBUD);
+  } else {
+    t.push('Sells <b>' + pct + '%</b> of the position at <b>' + natv(px) + '</b>' + vs);
+    if(e > 0){
+      const r = (px / e - 1) * 100;
+      t.push('Profit or loss if it fills: ' + pc(r) + sg(r) + '</b> from your average entry ' + natv(e) + (m && m.U > 0 ? ' · ' + pc(px - m.avg) + mny(h, Math.min(m.rem, m.U * pct / 100) * (px - m.avg), 1) + '</b>' : ''));
+      if(!(m && m.U > 0)) t.push(NOBUD);
+    } else t.push('Nothing is filled yet, so there is no entry to measure from.');
+  }
+  return t.join('<br>');
+}
 let hmEdit = null;
 function myBox(h){
   const m = myPos(h), pr = 'only you see this', box = x => '<div class="panel" style="padding:12px 14px;margin:10px 0"><div style="display:flex;justify-content:space-between;gap:8px;align-items:baseline"><b>\ud83d\udcb5 My position</b><span class="note" style="margin:0">' + pr + '</span></div>' + x + '</div>';
@@ -173,7 +210,7 @@ function ordersHtml(h){ const od = ordersOf(h); if(!od.length && !ADMIN) return 
   const buys = od.filter(o => o.side === 'buy').sort((a, b) => b.p - a.p), sells = od.filter(o => o.side === 'sell').sort((a, b) => a.p - b.p), left = posLeft(h);
   let x = '<div class="od">' + (buys.length ? '<div class="oh">Buy orders</div>' + buys.map(row).join('') : '') + (sells.length ? '<div class="oh">Sell orders (take profit)</div>' + sells.map(row).join('') : '') + '</div>';
   if(sellsOf(h).some(o => o.st === 'filled')) x += '<p class="note" style="margin:6px 0 0">Position left: ' + left.toFixed(0).replace(/^-0$/, '0') + '%</p>';
-  if(ADMIN && !closed) x += '<div class="oa"><div class="oah">Add an order</div><div class="nt"><select id="odSide"><option value="buy">Buy</option><option value="sell">Sell</option></select><input id="odPx" inputmode="decimal" placeholder="Price"><input id="odPct" inputmode="decimal" placeholder="Size %" value="20"><button class="btn2" data-ordadd="' + h.id + '">Add</button></div><div class="oah" style="margin-top:10px">Take profit now</div><div class="nt"><input id="tpPct" inputmode="decimal" placeholder="Sell % of position" value="25"><button class="btn2" data-tpnow="' + h.id + '">Sell at live price</button></div><p class="note" style="margin:6px 0 0">Removing or adding orders tells followers. Take profit before a target any time, then add buy orders back when you want to re-enter.</p></div>';
+  if(ADMIN && !closed) x += '<div class="oa"><div class="oah">Add an order</div><div class="nt"><select id="odSide"><option value="buy">Buy</option><option value="sell">Sell</option></select><input id="odPx" inputmode="decimal" placeholder="Price"><input id="odPct" inputmode="decimal" placeholder="Size %" value="20"><span class="pcs">%</span><button class="btn2" data-ordadd="' + h.id + '">Add</button></div><div class="pv" id="odPv">' + ordPv(h, 'buy', NaN, 20) + '</div><div class="oah" style="margin-top:10px">Take profit now</div><div class="nt"><input id="tpPct" inputmode="decimal" placeholder="Sell % of position" value="25"><span class="pcs">%</span><button class="btn2" data-tpnow="' + h.id + '">Sell at live price</button></div><div class="pv" id="tpPv">' + tpPv(h, 25) + '</div><p class="note" style="margin:6px 0 0">Removing or adding orders tells followers. Take profit before a target any time, then add buy orders back when you want to re-enter.</p></div>';
   return x; }
 function lvTable(h){ const r = []; if(+h.zone_lo > 0 && +h.zone_hi > 0) r.push(['#3fb47a', 'Accumulate zone', usd(h.zone_lo) + ' to ' + usd(h.zone_hi)]); if(+h.invalid > 0) r.push(['#e0554d', 'Invalidation (weekly close below)', usd(h.invalid)]); [h.t1, h.t2, h.t3, h.t4, h.t5].forEach((t, i) => { if(+t > 0) r.push(['#f2c14e', 'Target ' + (i + 1), usd(t)]); });
   return r.length ? '<div class="lv">' + r.map(x => '<div><span><i style="background:' + x[0] + '"></i>' + x[1] + '</span><b>' + x[2] + '</b></div>').join('') + '</div>' : ''; }
@@ -319,6 +356,8 @@ async function save(){
   edit = null; await load(); fnCall({});
 }
 window.addEventListener('ttm-hide', () => { try{ paint(); }catch(e){} });
+const _pvUpd = ev => { const id = ev.target && ev.target.id; if(id !== 'odPx' && id !== 'odPct' && id !== 'odSide' && id !== 'tpPct') return; const a = app.querySelector('[data-ordadd]'), h = a && R.find(x => x.id === +a.dataset.ordadd); if(!h) return; const o = $('odPv'), t = $('tpPv'); if(o) o.innerHTML = ordPv(h, ($('odSide') || {}).value || 'buy', _n('odPx'), _n('odPct')); if(t) t.innerHTML = tpPv(h, _n('tpPct')); };
+app.addEventListener('input', _pvUpd); app.addEventListener('change', _pvUpd);
 app.addEventListener('click', async ev => {
   const t = ev.target.closest('button,a'); if(!t){ const c = ev.target.closest('.hc[data-card]'); if(c && !ev.target.closest('input,select,textarea,label')){ sel = +c.dataset.card; edit = null; paint(); const d = app.querySelector('.det'); if(d && window.innerWidth < 940) d.scrollIntoView({behavior: 'smooth', block: 'start'}); } return; }
   if(t.dataset && t.dataset.stf){ stf = t.dataset.stf; paint(); return; }
