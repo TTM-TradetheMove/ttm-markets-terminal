@@ -142,6 +142,15 @@ Deno.serve(async (req) => {
   const now = Date.now(), fee = num(cfg.fee_pct) / 100, log: string[] = []; let err = "", changed = false;
   const start = num(cfg.start_balance), risk = num(cfg.risk_pct) / 100, maxLev = num(cfg.max_lev), dir = String(cfg.direction || "both");
   const liveMode = String(cfg.live_mode || "off"), livePairs: string[] = cfg.live_pairs || [], scale = num(cfg.live_scale_pct || 10) / 100;
+  let autoCache: number | null = null;
+  const autoScale = async (): Promise<number> => {
+    if (autoCache != null) return autoCache;
+    const a = await bg("GET", "/api/v2/mix/account/accounts", {productType: PT}), u = (a || []).find((x: any) => String(x.marginCoin).toUpperCase() === "USDT") || (a || [])[0] || {};
+    const eq = num(u.accountEquity ?? u.usdtEquity ?? 0);
+    const paperPnl = (await get("ttm_cbot_positions?select=pnl&status=eq.closed")).reduce((t: number, x: any) => t + num(x.pnl || 0), 0), paperBal = start + paperPnl;
+    if (!(eq > 0) || !(paperBal > 0)) throw new Error("equity " + eq + ", paper balance " + paperBal);
+    autoCache = Math.min(1, eq / paperBal); return autoCache;
+  };
   let liveBlock = cfg.live_halt ? "Live trading is halted (" + (cfg.live_halt_reason || "switched off by you") + ")" : "";
   // DRY RUN (mode 'dry'): write down the order that would go to Bitget, send nothing. LIVE (mode 'live'): send it to Bitget and log the result.
   const intent = async (p: any, kind: string, price: number) => {
@@ -155,7 +164,11 @@ Deno.serve(async (req) => {
       const openLive = (await get("ttm_cbot_orders?select=pos_id&action=eq.entry&status=in.(dry,sent)")).length - (await get("ttm_cbot_orders?select=pos_id&action=eq.close&status=in.(dry,sent)")).length;
       if (openLive >= num(cfg.live_max_open)) { status = "blocked"; note = "Live max open trades reached (" + cfg.live_max_open + ")"; }
     }
-    const notional = num(p.notional) * scale;
+    let useScale = scale;
+    if (cfg.live_auto_scale && status === "dry") {   // AUTO SIZE: live size = your real Bitget equity / the paper account, so every trade risks the same % of the real balance as paper does
+      try { useScale = await autoScale(); } catch (e) { status = "blocked"; note = "Auto size could not read the Bitget balance: " + String(e).slice(0, 100); }
+    }
+    const notional = num(p.notional) * useScale;
     let text = kind === "entry" ? `${String(p.side).toUpperCase()} ${name(p.pair)} market, size $${notional.toFixed(2)}, stop ${px(num(p.sl0 ?? p.sl))}, TP1 ${px(num(p.tp1))} / TP2 ${px(num(p.tp2))} / TP3 ${px(num(p.tp3))}`
       : kind.startsWith("tp") ? `Take ${m[1]}% of ${name(p.pair)} ${p.side} at ${px(price)}${kind === "tp1" ? ", then move the stop to entry " + px(num(p.entry)) : ""}`
       : `Close the rest of ${name(p.pair)} ${p.side} at about ${px(price)} (${kind === "sl" ? "stop" : kind === "be" ? "stopped at entry" : "48 candle timeout"})`;
