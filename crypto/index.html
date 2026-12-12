@@ -5015,7 +5015,7 @@ const BALS = Object.assign({spot: 5000, lev: num0(S.bal) || 5000, coinm: 5000, s
 function num0(v){ const n = parseFloat(v); return isFinite(n) ? n : null; }
 if(!S.asset || S.asset === 'Other') S.asset = 'BTC';
 $('rrLev').innerHTML = LEVS.map(l => `<option value="${l}">${l}×${l === 1 ? ' (no leverage)' : ''}</option>`).join('');
-$('rrVenue').innerHTML = [['okx', 'OKX'], ['binance', 'Binance'], ['bybit', 'Bybit'], ['bitget', 'Bitget'], ['mexc', 'MEXC'], ['hyperliquid', 'Hyperliquid'], ['swyftx', 'Swyftx'], ['independentreserve', 'Independent Reserve'], ['coinbase', 'Coinbase'], ['kraken', 'Kraken'], ['other', 'Other / not listed']].map(([k, n]) => `<option value="${k}">${n}</option>`).join(''); try{ $('rrVenue').value = localStorage.getItem('ttm_rr_venue') || 'bybit'; }catch(e){}
+$('rrVenue').innerHTML = [['okx', 'OKX'], ['binance', 'Binance'], ['bybit', 'Bybit'], ['bitget', 'Bitget'], ['coinbase', 'Coinbase'], ['mexc', 'MEXC'], ['hyperliquid', 'Hyperliquid'], ['swyftx', 'Swyftx'], ['independentreserve', 'Independent Reserve'], ['coinbase', 'Coinbase'], ['kraken', 'Kraken'], ['other', 'Other / not listed']].map(([k, n]) => `<option value="${k}">${n}</option>`).join(''); try{ $('rrVenue').value = localStorage.getItem('ttm_rr_venue') || 'bybit'; }catch(e){}
 $('rrVenue').addEventListener('change', e => { try{ localStorage.setItem('ttm_rr_venue', e.target.value); }catch(x){} });
 $('rrSrc').innerHTML = [['okx', 'OKX'], ['binance', 'Binance'], ['bybit', 'Bybit'], ['bitget', 'Bitget'], ['mexc', 'MEXC'], ['hyperliquid', 'Hyperliquid'], ['swyftx', 'Swyftx (AUD prices)'], ['independentreserve', 'Independent Reserve (AUD prices)']].map(a => `<option value="${a[0]}">${a[1]}</option>`).join('');
 $('rrAcc').innerHTML = [['spot', 'Spot portfolio'], ['lev', 'Leverage / futures'], ['coinm', 'Coin-M futures (coin-margined)'], ['super', 'Super / retirement'], ['tokenised', 'Tokenised stocks']].map(a => `<option value="${a[0]}">${a[1]}</option>`).join('');
@@ -6728,7 +6728,7 @@ fill(); paint();
 })();
 </script>
 <script src="../chartpro.js?v=1795864995"></script>
-<script src="../tfpublish.js?v=1"></script><script src="../tfwatch.js?v=2"></script><script src="../ttmcharts.js?v=1797158000"></script>
+<script src="../tfpublish.js?v=1"></script><script src="../tfwatch.js?v=2"></script><script src="../ttmcharts.js?v=1797159000"></script>
 <script src="../education.js?v=1797142000"></script>
 <script src="../ttmind.js?v=59"></script><script src="../ttmmoon.js?v=5"></script>
 <script src="../ttmlab.js?v=4"></script>
