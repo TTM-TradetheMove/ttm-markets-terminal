@@ -1787,7 +1787,8 @@ setInterval(() => { if($('rmSched') && !document.hidden) schedLoad(); }, 20000);
 setTimeout(() => { const g = $('rmGap'); if(g){ try{ g.value = localStorage.getItem('ttm_rm_gap') || '0'; }catch(x){} g.dataset.init = '1'; } schedLoad(); }, 2500);
 // Dock the chat on the right (desktop): the terminal shrinks to make room, so you can chat and still move around.
 function rmLive(){ return location.hash === '#community' || document.body.classList.contains('rm-dock'); }
-const RMDW = 1100;
+const RMEMB = new URLSearchParams(location.search).get('embed') === 'chat';
+const RMDW = RMEMB ? 0 : 1100;
 function rmDock(on){ if(!$('rmApp')) return; if(on && window.innerWidth < RMDW) on = false; const was = document.body.classList.contains('rm-dock'); document.body.classList.toggle('rm-dock', !!on); try{ localStorage.setItem('ttm_rm_dock', on ? '1' : '0'); }catch(x){}
   if(on && !was){ RM.built = false; setTimeout(() => { try{ rmLoad(true); rmStart(); }catch(x){} }, 80); } try{ commBtn(); }catch(x){} }
 document.addEventListener('click', ev => { const t = ev.target && ev.target.closest ? ev.target.closest('#ttmCommBtn,#rmDockBtn,#rmDockX,#rmFullBtn') : null; if(!t || TERM !== 'crypto' || !$('rmApp')) return;
@@ -1981,6 +1982,33 @@ window.addEventListener('storage', e => { if(e.key === HKEY){ try{ localStorage.
 hidInit();
 fxLoad().then(() => { if(FX) ui(); });
 boot();
+// Keep the docked chat pinned on every terminal page (desktop). The main terminal docks it itself; other pages show the same chat in a side frame.
+function rmFrame(on){
+  if(TERM === 'crypto' || window.top !== window || RMEMB) return;
+  let f = $('rmFrame');
+  if(on && window.innerWidth < RMDW) on = false;
+  if(!on){ if(f){ f.remove(); document.body.style.paddingRight = ''; } return; }
+  if(!USER){ return; }
+  if(f) return;
+  f = document.createElement('iframe'); f.id = 'rmFrame'; f.title = 'TTM community chat'; f.src = BASE + 'crypto/index.html?embed=chat';
+  f.style.cssText = 'position:fixed;top:0;right:0;bottom:0;width:min(460px,32vw);height:100%;border:0;border-left:1px solid #2a2a2e;z-index:70;background:#0b0b0c';
+  document.body.appendChild(f); document.body.style.paddingRight = 'min(460px,32vw)';
+  const b = $('ttmCommBtn'); if(b) b.style.marginRight = '';
+}
+const rmWant = () => { try{ return localStorage.getItem('ttm_rm_dock') === '1'; }catch(x){ return false; } };
+window.addEventListener('message', ev => {
+  if(ev.origin !== location.origin || !ev.data || typeof ev.data !== 'object') return;
+  if(ev.data.ttm === 'rm-close'){ try{ localStorage.setItem('ttm_rm_dock', '0'); }catch(x){} rmFrame(false); }
+  else if(ev.data.ttm === 'rm-full'){ try{ localStorage.setItem('ttm_rm_dock', '0'); }catch(x){} location.href = BASE + 'crypto/index.html#community'; }
+});
+document.addEventListener('click', ev => { const t = ev.target && ev.target.closest ? ev.target.closest('#ttmCommBtn') : null;
+  if(!t || TERM === 'crypto' || RMEMB || window.innerWidth < RMDW || ev.metaKey || ev.ctrlKey || ev.shiftKey) return;
+  ev.preventDefault(); ev.stopImmediatePropagation(); const on = !$('rmFrame'); try{ localStorage.setItem('ttm_rm_dock', on ? '1' : '0'); }catch(x){} rmFrame(on); }, true);
+window.addEventListener('resize', () => { if(rmWant()) rmFrame(window.innerWidth >= RMDW); else rmFrame(false); });
+setTimeout(() => { if(rmWant()) rmFrame(true); }, 1800);
+setTimeout(() => { if(rmWant()) rmFrame(true); }, 5000);
+if(RMEMB){ document.addEventListener('DOMContentLoaded', () => document.body.classList.add('rm-emb')); setTimeout(() => { try{ document.body.classList.add('rm-emb'); if($('rmApp')) rmDock(true); }catch(x){} }, 1500); setTimeout(() => { try{ if($('rmApp') && !document.body.classList.contains('rm-dock')) rmDock(true); }catch(x){} }, 3500); }
+document.addEventListener('click', ev => { if(!RMEMB) return; const t = ev.target && ev.target.closest ? ev.target.closest('#rmDockX,#rmFullBtn') : null; if(!t) return; ev.preventDefault(); ev.stopImmediatePropagation(); parent.postMessage({ttm: t.id === 'rmDockX' ? 'rm-close' : 'rm-full'}, location.origin); }, true);
 })();
 /* "We've moved" banner on the old GitHub address only */
 (function(){ try{ const SHOW_MOVED = false; if(!SHOW_MOVED || !/github\.io$/.test(location.hostname)) return; const add = () => { if(document.getElementById('ttmMoved')) return; try{ if(sessionStorage.getItem('ttm_moved_x')) return; }catch(e){} const b = document.createElement('div'); b.id = 'ttmMoved'; b.style.cssText = 'position:sticky;top:0;z-index:99999;background:#e8b038;color:#111;padding:10px 14px;text-align:center;font:700 14px/1.4 system-ui,sans-serif'; b.innerHTML = 'TTM has moved to <a href="https://ttm.markets/" style="color:#111;text-decoration:underline">ttm.markets</a>. Sign in there with the same email and password. Forgot it? Use "Forgot password" on the new site. This old address keeps working for about a week so you have time to switch. <a href="https://ttm.markets/" style="background:#111;color:#e8b038;padding:4px 10px;border-radius:99px;text-decoration:none;margin-left:6px;white-space:nowrap">Go to ttm.markets →</a> <button type="button" aria-label="Close" style="background:none;border:0;font-size:20px;line-height:1;cursor:pointer;margin-left:8px;color:#111">×</button>'; b.querySelector('button').onclick = () => { b.remove(); try{ sessionStorage.setItem('ttm_moved_x', '1'); }catch(e){} }; document.body.insertBefore(b, document.body.firstChild); }; if(document.body) add(); else document.addEventListener('DOMContentLoaded', add); }catch(e){} })();
