@@ -1987,12 +1987,13 @@ function rmFrame(on){
   if(TERM === 'crypto' || window.top !== window || RMEMB) return;
   let f = $('rmFrame');
   if(on && window.innerWidth < RMDW) on = false;
-  if(!on){ if(f){ f.remove(); document.body.style.paddingRight = ''; } return; }
+  if(!on){ if(f){ f.remove(); document.body.style.paddingRight = ''; } document.body.classList.remove('rm-frame'); return; }
   if(!USER){ return; }
   if(f) return;
   f = document.createElement('iframe'); f.id = 'rmFrame'; f.title = 'TTM community chat'; f.src = BASE + 'crypto/index.html?embed=chat';
   f.style.cssText = 'position:fixed;top:0;right:0;bottom:0;width:min(460px,32vw);height:100%;border:0;border-left:1px solid #2a2a2e;z-index:70;background:#0b0b0c';
-  document.body.appendChild(f); document.body.style.paddingRight = 'min(460px,32vw)';
+  document.body.appendChild(f); document.body.style.paddingRight = 'min(460px,32vw)'; document.body.classList.add('rm-frame');
+  if(!$('rmFrameCss')){ const st = document.createElement('style'); st.id = 'rmFrameCss'; st.textContent = 'body.rm-frame #ttmChatBtn{right:calc(min(460px,32vw) + 16px)!important}body.rm-frame .bh-tab{right:min(460px,32vw)!important}body.rm-frame #ttmCommBtn.fab{right:calc(min(460px,32vw) + 16px)!important}body.rm-frame [id="vbadge"]{display:none}'; document.head.appendChild(st); }
   const b = $('ttmCommBtn'); if(b) b.style.marginRight = '';
 }
 const rmWant = () => { try{ return localStorage.getItem('ttm_rm_dock') === '1'; }catch(x){ return false; } };
