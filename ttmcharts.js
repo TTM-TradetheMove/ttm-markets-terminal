@@ -914,8 +914,10 @@ async function more(){ if(S.loading || S.done || !S.data.length || S.rp.on) retu
   try{ const d = (await cand(S.sym, S.tf, 500, first - 1)).filter(x => x.t < first); if(!S || tok !== S.tok) return; if(!d.length) S.done = true; else { S.data = d.concat(S.data); S.v0 += d.length; } }catch(e){ if(S) S.done = true; }
   if(S) S.loading = false; paint(); }
 window.ttmChartsMore = () => { try{ if(S) return more(); }catch(e){} };
-async function poll(){ if(!S || S.rp.on || !S.data.length || document.hidden) return; const tok = S.tok; try{ const d = await cand(S.sym, S.tf, 3); if(!S || tok !== S.tok || S.rp.on) return;
-  d.forEach(c => { const L = S.data[S.data.length - 1]; if(c.t === L.t) S.data[S.data.length - 1] = c; else if(c.t > L.t) S.data.push(c); }); paint(); checkAlerts(); checkDrawAlerts(); }catch(e){} }
+let POLLB = false;
+async function poll(){ if(!S || S.rp.on || !S.data.length || POLLB) return; POLLB = true; try{ await poll0(); }finally{ POLLB = false; } }
+async function poll0(){ const tok = S.tok; try{ const d = await cand(S.sym, S.tf, 3); if(!S || tok !== S.tok || S.rp.on) return;
+  d.forEach(c => { const L = S.data[S.data.length - 1]; if(c.t === L.t) S.data[S.data.length - 1] = c; else if(c.t > L.t) S.data.push(c); }); if(!document.hidden) paint(); checkAlerts(); checkDrawAlerts(); }catch(e){} }
 function fit(){ const n = vd().length; S.vn = Math.min(Math.max(n, 20), 90); S.v0 = n - S.vn + 4; S.pv = null; }
 function clampV(){ const n = vd().length; S.v0 = Math.max(-S.vn * .6, Math.min(n - S.vn * .3, S.v0)); }
 function zoom(f, cxr){ const n = vd().length, a = S.v0 + S.vn * (cxr == null ? 1 : cxr); S.vn = Math.max(12, Math.min(Math.max(n + 20, 60), S.vn * f)); S.v0 = a - S.vn * (cxr == null ? 1 : cxr); clampV(); if(S.v0 < 15) more(); }
@@ -1850,7 +1852,11 @@ let ALSRV = {t: 0, rows: []};
 /* alerts sent to your phone also pop up here, whichever chart you have open (the chart only checks its own ticker) */
 const ALSEEN = {t: new Date().toISOString(), on: 0};
 async function alSrvPoll(){ if(PANE || !window.ttmApi) return; try{ const r = await window.ttmApi('/rest/v1/ttm_my_alerts?select=ukey,title,body,ts&order=ts.asc&limit=10&ts=gt.' + encodeURIComponent(ALSEEN.t)), j = r && r.json; if(!Array.isArray(j)) return; j.forEach(x => { ALSEEN.t = x.ts; if(Date.now() - (ALREC[x.title] || 0) < 180000) return; const p = String(x.ukey || '').split('~'); if(!x.title || String(x.title).indexOf('TTM test') >= 0) return; alToast(x.title, x.body || '', p.length >= 4 ? p[1] : '', p.length >= 4 ? p[2] : '', p.length >= 4 ? p[3] : ''); try{ playTone(null, 'other'); }catch(e){} }); }catch(e){} }
-function alSrvStart(){ if(ALSEEN.on || PANE) return; ALSEEN.on = setInterval(alSrvPoll, 20000); }
+function alSrvStart(){ if(ALSEEN.on || PANE) return; ALSEEN.on = setInterval(alSrvPoll, 20000); alKeepAwake(); }
+/* alerts must keep working and sounding when LENS is minimised or on another tab: a timer inside a worker is not slowed down like the page's own timers, and the sound is unlocked by your first click */
+let ALW = null, ALHB = 0;
+function alKeepAwake(){ if(ALW) return; try{ const un = () => { try{ AC = AC || new (window.AudioContext || window.webkitAudioContext)(); if(AC.state === 'suspended') AC.resume(); }catch(e){} }; ['pointerdown', 'keydown', 'touchstart'].forEach(ev => document.addEventListener(ev, un, {passive: true})); document.addEventListener('visibilitychange', () => { if(!document.hidden) un(); });
+  ALW = new Worker(URL.createObjectURL(new Blob(['setInterval(function(){postMessage(1)},3000)'], {type: 'text/javascript'}))); ALW.onmessage = () => { if(!document.hidden) return; try{ poll(); }catch(e){} if(++ALHB % 7 === 0) alSrvPoll(); }; }catch(e){} }
 async function alSrvLoad(){ if(Date.now() - ALSRV.t < 15000 || !window.ttmApi) return; ALSRV.t = Date.now(); try{ const r = await window.ttmApi('/rest/v1/ttm_my_alerts?select=ukey,title,body,ts,pushed&order=ts.desc&limit=60'), j = r && r.json; if(Array.isArray(j)){ ALSRV.rows = j; if(ALV.tab === 'log' && $('tcView') && $('tcView').classList.contains('on')) viewAlr(); } }catch(e){} }
 function alRows(){ const rows = []; try{ for(let i = 0; i < localStorage.length; i++){ const k = localStorage.key(i); if(k && k.indexOf(SK('draw_')) === 0 && !/_p\d$/.test(k)){ const raw = k.slice(SK('draw_').length), aud = /_aud$/.test(raw), sym = raw.replace(/_aud$/, '').replace(/_x[a-z]+_(?:perp|spot)$/, '').replace(/_sp$/, ''), arr = JSON.parse(localStorage.getItem(k) || '[]'); (Array.isArray(arr) ? arr : []).forEach(d => { if(d && d.al) rows.push({kind: 'draw', type: 'price', sym, aud, key: raw, id: d.al.id, d, st: d.al.done ? 'Triggered' : (d.al.on === false ? 'Paused' : 'Active')}); }); } } }catch(x){}
   const A = S.alerts || {on: {}}; Object.keys(A.on || {}).forEach(k => { const [iid, ak] = k.split('.'), ind = allInd().find(z => z.id === iid), a = ind && (ind.alerts || []).find(z => z.k === ak); rows.push({kind: 'ind', type: 'tech', sym: S.sym, key: k, id: k, name: ind ? ind.name.replace(/ \(TTM\)| \(confluence\)/, '') : iid, cond: a ? a.name : ak, st: A.on[k] ? 'Active' : 'Paused'}); }); return rows; }
