@@ -1043,6 +1043,7 @@ function tOfIdx(i){ const d = S.data, step = TFMS[S.tf], k = Math.max(0, Math.mi
 /* ---------- paint ---------- */
 // Small key on the chart naming where every position / order line comes from, so no line is ever a mystery. Tap a trade to open your portfolio; ✕ clears a preview.
 function srcChip(){ try{ const cw = $('tcCw'); if(!cw || !S) return; let el = $('tcSrc'); const it = [];
+  if(window.matchMedia && window.matchMedia('(max-width:760px)').matches){ if(el) el.remove(); return; }   /* not on the phone: it covers the chart and a tap opens the Portfolio tab, which is hard to get out of */
   if(!HID.pos){ const AN = {spot: 'Spot portfolio', lev: 'Leverage / futures', coinm: 'Coin-M futures', super: 'Super / retirement', tradfi: 'TradFi / investments', tokenised: 'Tokenised stocks'};
     trkTrades().forEach(t => it.push('<span data-src="port" title="Open in your Portfolio tab">' + nEsc((t.name || t.snap.asset) + ' · ' + (AN[t.snap.acc || 'lev'] || t.snap.acc)) + (t.fill === 'pending' ? ' · waiting' : '') + '</span>'));
     if(papLines().length) it.push('<span data-src="paper">Paper trading account</span>');
