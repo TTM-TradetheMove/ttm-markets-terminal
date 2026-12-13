@@ -2,7 +2,7 @@
    1) Attaches the member's sign-in to requests for paid data files, so the plan gate (worker.js) can see their plan.
    2) Stops the page asking for the same data file several times at once: a repeat request within 15 seconds reuses the first answer. */
 (function(){
-  var FILES = ['tradfi_earnings.json','tradfi_liquidity.json','tradfi_corr.json','tradfi_commodities.json','screener_us.json','insiders_us.json','social_data.json','liquidations_data.json','liquidation_totals.json','liq_heatmap_data.json','funding_data.json','maxpain.json'];
+  var FILES = ['tradfi_earnings.json','tradfi_liquidity.json','tradfi_corr.json','tradfi_commodities.json','tradfi_terms.json','screener_us.json','insiders_us.json','social_data.json','liquidations_data.json','liquidation_totals.json','liq_heatmap_data.json','funding_data.json','maxpain.json'];
   var of = window.fetch; if(!of) return;
   function tok(){
     var s = null; try{ s = JSON.parse(localStorage.getItem('ttm_auth_v1') || 'null'); }catch(e){}

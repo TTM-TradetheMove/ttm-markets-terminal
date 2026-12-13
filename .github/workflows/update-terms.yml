@@ -1,0 +1,39 @@
+name: Update TradFi presidential terms
+
+on:
+  schedule:
+    - cron: "37 20 * * 0"
+  workflow_dispatch:
+  push:
+    paths:
+      - scripts/update_terms.py
+      - scripts/tf_common.py
+
+permissions:
+  contents: write
+
+concurrency:
+  group: update-terms
+  cancel-in-progress: false
+
+jobs:
+  terms:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Build presidential terms data
+        run: timeout 15m python3 -u scripts/update_terms.py || echo "failed; keeping previous"
+      - name: Commit
+        run: |
+          git config user.name "ttm-calendar-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add tradfi_terms.json 2>/dev/null || true
+          git add tradfi_terms_status.json 2>/dev/null || true
+          if git diff --cached --quiet; then echo "No changes"; else
+            git commit -m "Auto-update TradFi presidential terms"
+            for i in 1 2 3 4; do git pull --rebase -X theirs origin main && git push && break; sleep 5; done
+          fi

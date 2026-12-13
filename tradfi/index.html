@@ -16,7 +16,7 @@
 <meta name="twitter:title" content="TTM TradFi Terminal — Trade The Move">
 <meta name="twitter:description" content="Stocks, indices, bonds, commodities and macro: market in 60 seconds, risk on/off gauge, sector heatmap and ASX snapshot. By Trade The Move.">
 <meta name="twitter:image" content="https://ttm.markets/promo/ttm_offer_x.png">
-<script src="../gate.js?v=1795864995"></script>
+<script src="../gate.js?v=1797250000"></script>
 <style>
 :root{
   --bg:#0b0b0c;
@@ -668,6 +668,7 @@ select,select option{color-scheme:dark}select option{background:#16161a;color:#e
       <a href="#riskcharts">Risk Charts</a>
       <a href="#screener">Stock Screener <small style="background:var(--gold);color:#111;border-radius:4px;padding:1px 4px;font-size:8px;font-weight:800">PRO</small></a>
       <a href="#commodities">Commodities <small style="background:var(--gold);color:#111;border-radius:4px;padding:1px 4px;font-size:8px;font-weight:800">PRO</small></a>
+      <a href="#terms">Presidential Terms <small style="background:var(--gold);color:#111;border-radius:4px;padding:1px 4px;font-size:8px;font-weight:800">PRO</small></a>
       <a href="#crypto">Crypto vs TradFi <small style="background:var(--gold);color:#111;border-radius:4px;padding:1px 4px;font-size:8px;font-weight:800">PRO</small></a>
       <a href="#liquidity">Liquidity <small style="background:var(--gold);color:#111;border-radius:4px;padding:1px 4px;font-size:8px;font-weight:800">PRO</small></a>
       <a href="#earnings">Earnings <small style="background:var(--gold);color:#111;border-radius:4px;padding:1px 4px;font-size:8px;font-weight:800">PRO</small></a>
@@ -1325,6 +1326,18 @@ window.addEventListener('hashchange', () => { if(location.hash === '#holdings') 
       <p id="scUpd" class="calendar-note" style="margin-top:8px">Loading…</p>
     </div>
     <div id="scBody"><div class="tf-card tf-empty">Loading…</div></div>
+  </div>
+</section>
+
+<section id="terms">
+  <div class="wrap">
+    <div class="section-head">
+      <span class="tag">Presidential Terms <span style="background:var(--gold);color:#111;border-radius:4px;padding:1px 6px;font-size:10px;font-weight:800;margin-left:4px">PRO</span></span>
+      <h2>Presidential term return paths</h2>
+      <p>Every US presidential term is rebased to 100 on inauguration day, so you can compare how an asset behaved across terms on the same scale, plus the Republican, Democratic and all-term averages.</p>
+      <p id="ptUpd" class="calendar-note" style="margin-top:8px">Loading…</p>
+    </div>
+    <div id="ptBody"><div class="tf-card tf-empty">Loading…</div></div>
   </div>
 </section>
 
@@ -2615,8 +2628,8 @@ function usOpen(){ const p = new Intl.DateTimeFormat('en-US', {timeZone: 'Americ
 load();
 })();
 </script>
-<script src="../tradfi_extra.js?v=1796820000"></script>
-<script src="../accounts.js?v=1797240000"></script>
+<script src="../tradfi_extra.js?v=1797250000"></script>
+<script src="../accounts.js?v=1797250000"></script>
 <script>
 (function(){
   const secs = Array.from(document.querySelectorAll('body > section[id]'));

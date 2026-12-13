@@ -11,6 +11,7 @@ const FILES = {
   'tradfi_liquidity.json': ['t:liquidity'],
   'tradfi_corr.json': ['t:crypto'],
   'tradfi_commodities.json': ['t:commodities'],
+  'tradfi_terms.json': ['t:terms'],
   'screener_us.json': ['t:screener'],
   'insiders_us.json': ['t:congress'],
   'social_data.json': ['c:socialpulse'],
@@ -22,7 +23,7 @@ const FILES = {
 };
 // default plans per section (same as the site's defaults; an admin's saved settings override these)
 const DEF = {
-  't:earnings': ['pro'], 't:liquidity': ['pro'], 't:crypto': ['pro'], 't:commodities': ['pro'],
+  't:earnings': ['pro'], 't:liquidity': ['pro'], 't:crypto': ['pro'], 't:commodities': ['pro'], 't:terms': ['pro'],
   't:screener': ['pro'], 't:congress': ['pro'],
   'c:socialpulse': ['premium', 'pro'], 'c:marketpulse': ['premium', 'pro'], 'c:maxpain': ['premium', 'pro']
 };
