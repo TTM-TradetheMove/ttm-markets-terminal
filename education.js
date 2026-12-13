@@ -174,7 +174,7 @@
     modal.style.display = 'flex'; }
   function certFile(id){ var c = MYC[id]; return 'TTM_Certificate_' + (c ? c.id : id) ; }
 
-  var SECS = [['lens', 'TTM LENS', 'The chart: indicators, drawing tools, alerts'], ['term', 'TTM Terminal', 'Markets, research, heatmaps, Holds and more'], ['pills', 'TTM Pills', 'The Pills heatmap page']];
+  var SECS = [['lens', 'TTM LENS', 'The chart: indicators, drawing tools, alerts'], ['term', 'TTM Terminal', 'Markets, research, heatmaps, LTIC and more'], ['pills', 'TTM Pills', 'The Pills heatmap page']];
   function secOf(x){ var c = String(x.category || ''); if(/^terminal/i.test(c)) return 'term'; if(/pill/i.test(c)) return 'pills'; return 'lens'; }
   function canSee(x){ return !!x.published && (admin || (TIERS[x.min_tier] || 0) <= tier()); }
   function inSec(x){ return secOf(x) === sec; }
