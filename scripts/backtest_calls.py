@@ -3,14 +3,20 @@
 Rule: Bollinger (20, 2) re-entry = call (short when a close above the upper band closes back inside; long for the lower band). Entry = next 4h open.
 Stop 3x ATR(14). Targets 1x / 1.5x / 2.5x ATR close 40 / 30 / 30 %. Stop moves to entry after TP1. Max 48 bars. Stop checked first inside a bar. One trade at a time per side.
 Fee 0.06% per side on the whole position. Account test: start 1000, risk % of balance per trade, leverage cap, both ways, compounding."""
-import json, time, urllib.request, sys
+import os, json, time, urllib.request, sys
 import numpy as np, pandas as pd
 
 ASSETS = {"BTC": "BTC-USD", "ETH": "ETH-USD", "SOL": "SOL-USD", "XRP": "XRP-USD", "AVAX": "AVAX-USD", "JUP": "JUP29210-USD", "LDO": "LDO-USD", "LINK": "LINK-USD",
           "DOGE": "DOGE-USD", "ADA": "ADA-USD", "FET": "FET-USD", "ICP": "ICP-USD", "XLM": "XLM-USD", "NEAR": "NEAR-USD", "INJ": "INJ-USD", "SUI": "SUI20947-USD",
           "APT": "APT21794-USD", "SEI": "SEI23149-USD", "AAVE": "AAVE-USD", "UNI": "UNI7083-USD", "DOT": "DOT-USD", "ARB": "ARB11841-USD", "OP": "OP-USD", "TIA": "TIA22861-USD"}
+if os.environ.get("BT_TOP50"):   # BT_TOP50=1: test the 50 largest coins in top_coins.json instead of the fixed list (coins Yahoo has no data for are skipped)
+    SKIP = {"USDT", "USDC", "USDE", "DAI", "FDUSD", "USD1", "PYUSD", "USDS", "FIGR_HELOC", "LEO", "WBT", "BTW", "CC", "GRAM", "EURSAFO", "OKB", "U", "OUSD", "RAIN", "PIEVERSE", "M", "JST", "HTX", "USDGO", "VVV", "SKY", "BGB", "MORPHO", "PEARL", "NIGHT", "USTB", "SOFID", "GHO", "GT", "KCS", "JAAA", "WBTC", "STETH", "WSTETH", "WEETH", "BSC-USD", "XAUT", "PAXG", "EUTBL", "币安人生", "PI", "LIT", "BDX"}
+    _tc = json.load(open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "top_coins.json")))["coins"]
+    ASSETS = {c["s"]: c["s"] + "-USD" for c in _tc[:100] if c["s"] not in SKIP and "USD" not in c["s"]}
+    ASSETS = dict(list(ASSETS.items())[:50])
 FEE, SLM, TPM, TPP, MAXB = 0.0006, 3.0, [1.0, 1.5, 2.5], [0.4, 0.3, 0.3], 48
 START, RISK, LEV = 1000.0, 0.04, 5.0
+TAG = os.environ.get('BT_TAG', '')
 UA = {"User-Agent": "Mozilla/5.0"}
 
 
@@ -119,7 +125,7 @@ def main():
             pf1 = portfolio([x for k in group for x in first[k]]); out[name + "_is_ret"] = (pf1[0] / START - 1) * 100
         allg = list(ALLT); pf = portfolio([x for k in allg for x in second[k]]); out["all_oos_ret"] = (pf[0] / START - 1) * 100; out["all_oos_dd"] = pf[1] * 100
         wf[mode] = out
-    json.dump({"rule": "TTM Mid-Low TF Calls 4h, stop 3x ATR, targets 1/1.5/2.5 ATR at 40/30/30%, stop to entry after TP1", "risk": RISK, "lev": LEV, "start": START, "assets": res, "walkforward": wf, "cut": str(cutT)}, open("backtest_calls.json", "w"), separators=(",", ":"))
+    json.dump({"rule": "TTM Mid-Low TF Calls 4h, stop 3x ATR, targets 1/1.5/2.5 ATR at 40/30/30%, stop to entry after TP1", "risk": RISK, "lev": LEV, "start": START, "assets": res, "walkforward": wf, "cut": str(cutT)}, open(f"backtest_calls{TAG}.json", "w"), separators=(",", ":"))
     f = lambda v, d=1: "-" if v is None else f"{v:.{d}f}"
     md = ["# TTM Mid-Low TF Calls: 4h backtest", "", "Exact rule from the LENS indicator (3 targets 40/30/30%, stop moves to entry after TP1). Fee 0.06%/side. Account test: $1,000 start, 4% risk, 5x max leverage, both ways, compounding.", "",
           "Past results, not a promise. Sorted by account return. 'Out' = last 40% of the data (not used to pick anything).", "",
@@ -142,7 +148,7 @@ def main():
                 full = [x for g in grp for x in ALLT[g] if x["side"] in sides]; last = [x for x in full if x["t0"] >= cutT]
                 f = portfolio(full, rk); l = portfolio(last, rk)
                 md.append(f"| {bname} | {dname} | {rk*100:.0f}% | {(f[0]/START-1)*100:+.0f}% | {(l[0]/START-1)*100:+.0f}% | {f[1]*100:.0f}% | {l[1]*100:.0f}% |")
-    open("backtest_calls.md", "w").write("\n".join(md) + "\n"); print("\n".join(md))
+    open(f"backtest_calls{TAG}.md", "w").write("\n".join(md) + "\n"); print("\n".join(md))
 
 
 if __name__ == "__main__":

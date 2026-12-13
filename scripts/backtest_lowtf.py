@@ -17,6 +17,11 @@ import numpy as np, pandas as pd
 ASSETS = {"BTC": "BTC-USD", "ETH": "ETH-USD", "SOL": "SOL-USD", "XRP": "XRP-USD", "AVAX": "AVAX-USD", "JUP": "JUP29210-USD", "LDO": "LDO-USD", "LINK": "LINK-USD",
           "DOGE": "DOGE-USD", "ADA": "ADA-USD", "FET": "FET-USD", "ICP": "ICP-USD", "XLM": "XLM-USD", "NEAR": "NEAR-USD", "INJ": "INJ-USD", "SUI": "SUI20947-USD",
           "APT": "APT21794-USD", "SEI": "SEI23149-USD", "AAVE": "AAVE-USD", "UNI": "UNI7083-USD", "DOT": "DOT-USD", "ARB": "ARB11841-USD", "OP": "OP-USD", "TIA": "TIA22861-USD"}
+if os.environ.get("BT_TOP50"):   # BT_TOP50=1: test the 50 largest coins in top_coins.json instead of the fixed list (coins Yahoo has no data for are skipped)
+    SKIP = {"USDT", "USDC", "USDE", "DAI", "FDUSD", "USD1", "PYUSD", "USDS", "FIGR_HELOC", "LEO", "WBT", "BTW", "CC", "GRAM", "EURSAFO", "OKB", "U", "OUSD", "RAIN", "PIEVERSE", "M", "JST", "HTX", "USDGO", "VVV", "SKY", "BGB", "MORPHO", "PEARL", "NIGHT", "USTB", "SOFID", "GHO", "GT", "KCS", "JAAA", "WBTC", "STETH", "WSTETH", "WEETH", "BSC-USD", "XAUT", "PAXG", "EUTBL", "币安人生", "PI", "LIT", "BDX"}
+    _tc = json.load(open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "top_coins.json")))["coins"]
+    ASSETS = {c["s"]: c["s"] + "-USD" for c in _tc[:100] if c["s"] not in SKIP and "USD" not in c["s"]}
+    ASSETS = dict(list(ASSETS.items())[:50])
 FEE, SLIP = float(os.environ.get("BT_FEE", 0.0006)), float(os.environ.get("BT_SLIP", 0.0003))   # BT_FEE / BT_SLIP / BT_TAG let the workflow rerun with cheaper maker-style costs
 TAG = os.environ.get("BT_TAG", "")
 COST = 2 * (FEE + SLIP)          # both sides, on the whole position
