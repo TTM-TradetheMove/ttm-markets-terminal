@@ -187,6 +187,14 @@ const WMI = new Image(); WMI.src = (document.currentScript && document.currentSc
 push({id: 'wm', name: 'TTM logo watermark', always: true, pane: 'overlay', calc: () => null, under: a => { const {c, g} = a; c.save(); const cy = (g.mT + g.mB) / 2; if(WMI.complete && WMI.naturalWidth){ const w = Math.min(Math.max(g.pw * .3, 120), 320), h = w * WMI.naturalHeight / WMI.naturalWidth; c.globalAlpha = .12; c.drawImage(WMI, g.pw / 2 - w / 2, cy - h / 2, w, h); c.globalAlpha = 1; } c.restore(); }});
 
 
+/* Alerts for the level lines: "price touched this level" (a closed candle reached it from the other side). The levels come from the daily candles these indicators already loaded. */
+function lvHits(r, lv){ const h = [], n = r.length; for(let i = Math.max(1, n - 6); i < n; i++) lv.forEach(L => { if(L.v == null || !(r[i].t >= L.from)) return; const p = r[i - 1]; if((p.c < L.v && r[i].h >= L.v) || (p.c > L.v && r[i].l <= L.v)) h.push({i, k: L.k}); }); return h; }
+const lvS = () => { try{ return window.TTM_S && window.TTM_S(); }catch(e){ return null; } };
+(() => { const by = id => L.find(x => x.id === id);
+  const mon = by('mon'), wk = by('wkh');
+  if(mon){ mon.alerts = [{k: 'mh', name: 'Price touched MON HIGH'}, {k: 'ml', name: 'Price touched MON LOW'}]; mon.alertHits = r => { const S = lvS(), e = S && DLV[S.ex + '|' + S.sym], R = e && dayMon(e.D); return R ? lvHits(r, [{k: 'mh', v: R.hi, from: R.t0 + 864e5}, {k: 'ml', v: R.lo, from: R.t0 + 864e5}]) : []; }; }
+  if(wk){ wk.alerts = [{k: 'wh', name: 'Price touched WEEKEND HIGH'}, {k: 'wl', name: 'Price touched WEEKEND LOW'}]; wk.alertHits = r => { const S = lvS(), e = S && DLV[S.ex + '|' + S.sym], R = e && dayWke(e.D); return R ? lvHits(r, [{k: 'wh', v: R.hi, from: R.t0 + 2 * 864e5}, {k: 'wl', v: R.lo, from: R.t0 + 2 * 864e5}]) : []; }; }
+})();
 /* 14. Key levels: opens plus previous high / low / close for the day, week, month, quarter and year (UTC, from daily candles) */
 const KL = {};
 const KLP = {
@@ -198,7 +206,9 @@ const KLP = {
 };
 function klGroups(D, k){ const G = []; D.forEach(x => { const key = k(x.t), g = G[G.length - 1]; if(g && g.key === key){ g.h = Math.max(g.h, x.h); g.l = Math.min(g.l, x.l); g.c = x.c; } else G.push({key, t: x.t, o: x.o, h: x.h, l: x.l, c: x.c}); }); return G; }
 Object.keys(KLP).forEach(id => { const L = KLP[id];
-  push({id: 'kl_' + id, name: L.n + ' open + previous high / low / close (TTM)', pane: 'overlay', calc: () => null,
+  const KN = {o: L.n + ' open (' + L.P + 'O)', h: 'previous ' + L.n.toLowerCase() + ' high (P' + L.P + 'H)', l: 'previous ' + L.n.toLowerCase() + ' low (P' + L.P + 'L)', c: 'previous ' + L.n.toLowerCase() + ' close (P' + L.P + 'C)'};
+  push({id: 'kl_' + id, alerts: ['o', 'h', 'l', 'c'].map(k => ({k, name: 'Price touched ' + KN[k]})), alertHits: r => { const S = lvS(), e = S && KL[S.ex + ':' + S.sym]; if(!e || !e.D || e.D.length < 3) return []; const G = klGroups(e.D, L.k); if(G.length < 2) return []; const cur = G[G.length - 1], pv = G[G.length - 2]; return lvHits(r, [{k: 'o', v: cur.o, from: cur.t}, {k: 'h', v: pv.h, from: cur.t}, {k: 'l', v: pv.l, from: cur.t}, {k: 'c', v: pv.c, from: cur.t}]); },
+   name: L.n + ' open + previous high / low / close (TTM)', pane: 'overlay', calc: () => null,
     over: a => { const {c, g, X, Y, d, S} = a; if(!d.length) return; const key = S.ex + ':' + S.sym; let e = KL[key];
       if(!e || (Date.now() - e.t > 9e5 && !e.busy)){ if(!e) e = KL[key] = {t: 0, D: null, busy: false}; e.busy = true; a.daily(S.sym, 1000).then(D => { e.D = D; e.t = Date.now(); e.busy = false; a.repaint(); }).catch(() => { e.busy = false; e.t = Date.now(); }); }
       if(!e.D || e.D.length < 3) return; const G = klGroups(e.D, L.k); if(G.length < 2) return; const cur = G[G.length - 1], pv = G[G.length - 2], step = d.length > 1 ? d[1].t - d[0].t : 36e5;
