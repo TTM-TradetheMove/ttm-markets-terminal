@@ -24,6 +24,7 @@ const DEF: Record<string, any> = {
   ema13: {len: 13}, ema21: {len: 21}, ema50: {len: 50}, ema100: {len: 100}, ema200: {len: 200}, sma20: {len: 20},
   rsi: {len: 14, hi: 70, lo: 30}, stochrsi: {rl: 14, sl: 14, ks: 3, ds: 3, hi: 80, lo: 20}, macd: {f: 12, sl: 26, sg: 9},
   bb: {len: 20, m: 2}, st: {len: 10, m: 3}, ichi: {cv: 9, bs: 26, sb: 52, ds: 26}, rsic: {}, bbfade: {},
+  mon: {}, wkh: {}, kl_d: {}, kl_w: {}, kl_m: {}, kl_q: {}, kl_y: {},   // level alerts: they need the daily candles, see levelHits
 };
 const NAMES: Record<string, string> = {ema13: 'EMA 13', ema21: 'EMA 21', ema50: 'EMA 50', ema100: 'EMA 100', ema200: 'EMA 200', sma20: 'SMA 20', rsi: 'RSI', stochrsi: 'Stoch RSI', macd: 'MACD', bb: 'Bollinger Bands', st: 'Supertrend', ichi: 'Ichimoku', rsic: 'Trade with Confluence', bbfade: 'TTM Mid-Low TF Calls (experimental)'};
 const ALERT_NAME: Record<string, string> = {
@@ -38,10 +39,30 @@ const ALERT_NAME: Record<string, string> = {
   'bbfade.t1': 'TP1 hit: take 40% profit and move your stop loss to entry (experimental)', 'bbfade.t2': 'TP2 hit: take 30% profit (experimental)', 'bbfade.t3': 'TP3 hit: last target, trade complete (experimental)', 'bbfade.sl': 'Stop hit (or stopped out at entry after TP1) (experimental)',
   'ichi.tu': 'Tenkan crossed above Kijun (bullish)', 'ichi.td': 'Tenkan crossed below Kijun (bearish)', 'ichi.ca': 'Price closed above the cloud', 'ichi.cb': 'Price closed below the cloud',
 };
+const NEEDS_DAILY = new Set(['mon', 'wkh', 'kl_d', 'kl_w', 'kl_m', 'kl_q', 'kl_y']);
+Object.assign(NAMES, {mon: 'Monday high / low', wkh: 'Weekend high / low', kl_d: 'Daily levels', kl_w: 'Weekly levels', kl_m: 'Monthly levels', kl_q: 'Quarterly levels', kl_y: 'Yearly levels'});
+Object.assign(ALERT_NAME, {'mon.mh': 'Price touched MON HIGH', 'mon.ml': 'Price touched MON LOW', 'wkh.wh': 'Price touched WEEKEND HIGH', 'wkh.wl': 'Price touched WEEKEND LOW'});
+const KLP: Record<string, {n: string, P: string, k: (t: number) => number}> = {
+  d: {n: 'Daily', P: 'D', k: (t) => Math.floor(t / 864e5)}, w: {n: 'Weekly', P: 'W', k: (t) => Math.floor((t - 3 * 864e5) / 6048e5)},
+  m: {n: 'Monthly', P: 'M', k: (t) => { const x = new Date(t); return x.getUTCFullYear() * 12 + x.getUTCMonth(); }},
+  q: {n: 'Quarterly', P: 'Q', k: (t) => { const x = new Date(t); return x.getUTCFullYear() * 4 + Math.floor(x.getUTCMonth() / 3); }}, y: {n: 'Yearly', P: 'Y', k: (t) => new Date(t).getUTCFullYear()},
+};
+Object.keys(KLP).forEach((id) => { const L = KLP[id]; const nm: any = {o: L.n + ' open (' + L.P + 'O)', h: 'previous ' + L.n.toLowerCase() + ' high (P' + L.P + 'H)', l: 'previous ' + L.n.toLowerCase() + ' low (P' + L.P + 'L)', c: 'previous ' + L.n.toLowerCase() + ' close (P' + L.P + 'C)'}; ['o', 'h', 'l', 'c'].forEach((k) => { ALERT_NAME['kl_' + id + '.' + k] = 'Price touched ' + nm[k]; }); });
 const SUPPORTED = new Set(Object.keys(DEF));
+const dow = (t: number) => new Date(t).getUTCDay();
+// a closed candle reached the level from the other side (wick counts); `from` = the level only counts after this time
+function lvHits(r: Row[], lv: {k: string, v: number | null, from: number}[]) { const h: {i: number, k: string}[] = [], n = r.length; for (let i = Math.max(1, n - 6); i < n; i++) lv.forEach((L) => { if (L.v == null || !(r[i].t >= L.from)) return; const p = r[i - 1]; if ((p.c < L.v && r[i].h >= L.v) || (p.c > L.v && r[i].l <= L.v)) h.push({i, k: L.k}); }); return h; }
+function levelHits(id: string, r: Row[], D: Row[] | undefined) {
+  if (!D || D.length < 3) return [];
+  if (id === 'mon') { let m = -1; for (let i = D.length - 1; i >= 0; i--) if (dow(D[i].t) === 1) { m = i; break; } if (m < 0) return []; const f = D[m].t + 864e5; return lvHits(r, [{k: 'mh', v: D[m].h, from: f}, {k: 'ml', v: D[m].l, from: f}]); }
+  if (id === 'wkh') { let e = -1; for (let i = D.length - 1; i >= 0; i--) { const w = dow(D[i].t); if (w === 6 || w === 0) { e = i; break; } } if (e < 0) return []; let st = e; while (st > 0 && [6, 0].includes(dow(D[st - 1].t))) st--; let hi = -1, lo = 1e18; for (let i = st; i <= e; i++) { hi = Math.max(hi, D[i].h); lo = Math.min(lo, D[i].l); } const f = D[st].t + 2 * 864e5; return lvHits(r, [{k: 'wh', v: hi, from: f}, {k: 'wl', v: lo, from: f}]); }
+  const L = KLP[id.slice(3)]; if (!L) return []; const G: any[] = []; D.forEach((x) => { const key = L.k(x.t), g = G[G.length - 1]; if (g && g.key === key) { g.h = Math.max(g.h, x.h); g.l = Math.min(g.l, x.l); g.c = x.c; } else G.push({key, t: x.t, o: x.o, h: x.h, l: x.l, c: x.c}); });
+  if (G.length < 2) return []; const cur = G[G.length - 1], pv = G[G.length - 2]; return lvHits(r, [{k: 'o', v: cur.o, from: cur.t}, {k: 'h', v: pv.h, from: cur.t}, {k: 'l', v: pv.l, from: cur.t}, {k: 'c', v: pv.c, from: cur.t}]);
+}
 
 // returns the hits [{i, k}] for one indicator id over the candles. `p` = that indicator's merged settings; `P(id)` fetches another's (ema50 needs ema200).
-function hits(id: string, r: Row[], P: (id: string) => any): {i: number, k: string}[] {
+function hits(id: string, r: Row[], P: (id: string) => any, D?: Row[]): {i: number, k: string}[] {
+  if (NEEDS_DAILY.has(id)) return levelHits(id, r, D);
   const h: {i: number, k: string}[] = [], q = P(id);
   if (/^(ema|sma)/.test(id)) {
     const res = (id.startsWith('sma') ? sma : ema)(r, q.len), e2 = id === 'ema50' ? ema(r, P('ema200').len) : null;
@@ -304,7 +325,7 @@ Deno.serve(async (req) => {
     const m = map[kind]; if (!m) return;
     let status = "dry", note = "", exData: any = null;
     if (!livePairs.includes(p.pair)) { status = "blocked"; note = name(p.pair) + " is not on the live list"; }
-    else if (liveBlock) { status = "blocked"; note = liveBlock; }
+    else if (liveBlock && kind === "entry") { status = "blocked"; note = liveBlock; }   // a halt only stops NEW trades: trades already open keep being managed (stop to entry, closes)
     else if (kind === "entry") {
       const openLive = (await get("ttm_cbot_orders?select=pos_id&action=eq.entry&status=in.(dry,sent)")).length - (await get("ttm_cbot_orders?select=pos_id&action=eq.close&status=in.(dry,sent)")).length;
       if (openLive >= num(cfg.live_max_open)) { status = "blocked"; note = "Live max open trades reached (" + cfg.live_max_open + ")"; }
@@ -373,12 +394,23 @@ Deno.serve(async (req) => {
     // 2) new calls on the latest CLOSED 4h candle
     const closedPnl = (await get("ttm_cbot_positions?select=pnl&status=eq.closed")).reduce((t: number, x: any) => t + num(x.pnl || 0), 0);
     let bal = start + closedPnl + still.reduce((t, p) => t + p.realised, 0), margins = still.reduce((t, p) => t + num(p.margin), 0);
-    if (liveMode !== "off" && !liveBlock) {   // daily loss limit: paper trades closed since 00:00 UTC lose too much -> halt live orders until you switch them back on
-      const dayStart = new Date(new Date().toISOString().slice(0, 10) + "T00:00:00Z").toISOString();
-      const todayPnl = (await get("ttm_cbot_positions?select=pnl&status=eq.closed&closed_at=gte." + dayStart)).reduce((t: number, x: any) => t + num(x.pnl || 0), 0);
-      if (todayPnl < -start * num(cfg.live_daily_loss_pct) / 100) {
-        liveBlock = "daily loss limit reached"; await rest("ttm_cbot_config?id=eq.1", {method: "PATCH", headers: {Prefer: "return=minimal"}, body: JSON.stringify({live_halt: true, live_halt_reason: "daily loss limit reached " + new Date().toISOString().slice(0, 16)})});
-        await alertTg("\u26D4 Live trading halted", "Daily loss limit reached. Dry-run/live orders are blocked until you switch them back on."); }
+    if (liveMode !== "off" && !liveBlock) {   // daily loss limit. LIVE: real Bitget trades closed since 00:00 UTC lost more than the limit % of the real balance at the start of the day. DRY RUN: the paper trades (nothing real exists). Either way it halts NEW trades only
+      const dayStart = new Date(new Date().toISOString().slice(0, 10) + "T00:00:00Z"), pct = num(cfg.live_daily_loss_pct);
+      let todayPnl = 0, base = 0, what = "";
+      if (liveMode === "live") {
+        try {
+          const a = await bg("GET", "/api/v2/mix/account/accounts", {productType: PT}), u = (a || []).find((x: any) => String(x.marginCoin).toUpperCase() === "USDT") || (a || [])[0] || {}, eq = num(u.accountEquity ?? u.usdtEquity ?? 0);
+          const h = await bg("GET", "/api/v2/mix/position/history-position", {productType: PT, startTime: String(dayStart.getTime()), endTime: String(now), limit: "100"}), L = (h && h.list) || [];
+          todayPnl = L.filter((x: any) => num(x.utime ?? x.ctime ?? 0) >= dayStart.getTime()).reduce((t: number, x: any) => t + num(x.netProfit ?? x.pnl ?? 0), 0);
+          base = eq - todayPnl - num(u.unrealizedPL ?? 0); what = "real Bitget trades";
+        } catch (e) { log.push("daily loss check could not read Bitget: " + String(e).slice(0, 80)); base = 0; }
+      } else {
+        todayPnl = (await get("ttm_cbot_positions?select=pnl&status=eq.closed&closed_at=gte." + dayStart.toISOString())).reduce((t: number, x: any) => t + num(x.pnl || 0), 0);
+        base = start; what = "paper trades (dry run)";
+      }
+      if (base > 0 && pct > 0 && todayPnl < -base * pct / 100) {
+        liveBlock = "daily loss limit reached"; await rest("ttm_cbot_config?id=eq.1", {method: "PATCH", headers: {Prefer: "return=minimal"}, body: JSON.stringify({live_halt: true, live_halt_reason: "daily loss limit reached " + new Date().toISOString().slice(0, 16) + ": " + what + " lost $" + Math.abs(todayPnl).toFixed(2) + " today"})});
+        await alertTg("\u26D4 Live trading halted", "Daily loss limit reached on " + what + ". No NEW trades open until you clear it; trades already open are still managed."); }
     }
     for (const pair of (cfg.pairs || [])) {
       const cs = c4[pair]; if (!cs || cs.length < 60) continue;

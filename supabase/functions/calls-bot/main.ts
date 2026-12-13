@@ -159,7 +159,7 @@ Deno.serve(async (req) => {
     const m = map[kind]; if (!m) return;
     let status = "dry", note = "", exData: any = null;
     if (!livePairs.includes(p.pair)) { status = "blocked"; note = name(p.pair) + " is not on the live list"; }
-    else if (liveBlock) { status = "blocked"; note = liveBlock; }
+    else if (liveBlock && kind === "entry") { status = "blocked"; note = liveBlock; }   // a halt only stops NEW trades: trades already open keep being managed (stop to entry, closes)
     else if (kind === "entry") {
       const openLive = (await get("ttm_cbot_orders?select=pos_id&action=eq.entry&status=in.(dry,sent)")).length - (await get("ttm_cbot_orders?select=pos_id&action=eq.close&status=in.(dry,sent)")).length;
       if (openLive >= num(cfg.live_max_open)) { status = "blocked"; note = "Live max open trades reached (" + cfg.live_max_open + ")"; }
@@ -228,12 +228,23 @@ Deno.serve(async (req) => {
     // 2) new calls on the latest CLOSED 4h candle
     const closedPnl = (await get("ttm_cbot_positions?select=pnl&status=eq.closed")).reduce((t: number, x: any) => t + num(x.pnl || 0), 0);
     let bal = start + closedPnl + still.reduce((t, p) => t + p.realised, 0), margins = still.reduce((t, p) => t + num(p.margin), 0);
-    if (liveMode !== "off" && !liveBlock) {   // daily loss limit: paper trades closed since 00:00 UTC lose too much -> halt live orders until you switch them back on
-      const dayStart = new Date(new Date().toISOString().slice(0, 10) + "T00:00:00Z").toISOString();
-      const todayPnl = (await get("ttm_cbot_positions?select=pnl&status=eq.closed&closed_at=gte." + dayStart)).reduce((t: number, x: any) => t + num(x.pnl || 0), 0);
-      if (todayPnl < -start * num(cfg.live_daily_loss_pct) / 100) {
-        liveBlock = "daily loss limit reached"; await rest("ttm_cbot_config?id=eq.1", {method: "PATCH", headers: {Prefer: "return=minimal"}, body: JSON.stringify({live_halt: true, live_halt_reason: "daily loss limit reached " + new Date().toISOString().slice(0, 16)})});
-        await alertTg("\u26D4 Live trading halted", "Daily loss limit reached. Dry-run/live orders are blocked until you switch them back on."); }
+    if (liveMode !== "off" && !liveBlock) {   // daily loss limit. LIVE: real Bitget trades closed since 00:00 UTC lost more than the limit % of the real balance at the start of the day. DRY RUN: the paper trades (nothing real exists). Either way it halts NEW trades only
+      const dayStart = new Date(new Date().toISOString().slice(0, 10) + "T00:00:00Z"), pct = num(cfg.live_daily_loss_pct);
+      let todayPnl = 0, base = 0, what = "";
+      if (liveMode === "live") {
+        try {
+          const a = await bg("GET", "/api/v2/mix/account/accounts", {productType: PT}), u = (a || []).find((x: any) => String(x.marginCoin).toUpperCase() === "USDT") || (a || [])[0] || {}, eq = num(u.accountEquity ?? u.usdtEquity ?? 0);
+          const h = await bg("GET", "/api/v2/mix/position/history-position", {productType: PT, startTime: String(dayStart.getTime()), endTime: String(now), limit: "100"}), L = (h && h.list) || [];
+          todayPnl = L.filter((x: any) => num(x.utime ?? x.ctime ?? 0) >= dayStart.getTime()).reduce((t: number, x: any) => t + num(x.netProfit ?? x.pnl ?? 0), 0);
+          base = eq - todayPnl - num(u.unrealizedPL ?? 0); what = "real Bitget trades";
+        } catch (e) { log.push("daily loss check could not read Bitget: " + String(e).slice(0, 80)); base = 0; }
+      } else {
+        todayPnl = (await get("ttm_cbot_positions?select=pnl&status=eq.closed&closed_at=gte." + dayStart.toISOString())).reduce((t: number, x: any) => t + num(x.pnl || 0), 0);
+        base = start; what = "paper trades (dry run)";
+      }
+      if (base > 0 && pct > 0 && todayPnl < -base * pct / 100) {
+        liveBlock = "daily loss limit reached"; await rest("ttm_cbot_config?id=eq.1", {method: "PATCH", headers: {Prefer: "return=minimal"}, body: JSON.stringify({live_halt: true, live_halt_reason: "daily loss limit reached " + new Date().toISOString().slice(0, 16) + ": " + what + " lost $" + Math.abs(todayPnl).toFixed(2) + " today"})});
+        await alertTg("\u26D4 Live trading halted", "Daily loss limit reached on " + what + ". No NEW trades open until you clear it; trades already open are still managed."); }
     }
     for (const pair of (cfg.pairs || [])) {
       const cs = c4[pair]; if (!cs || cs.length < 60) continue;
