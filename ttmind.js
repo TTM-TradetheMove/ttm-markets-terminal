@@ -13,13 +13,18 @@ function line(a, s, color, w){ const {c, X, Y, i0, i1} = a; c.strokeStyle = colo
 function tagL(c, x, y, text, bg, fg, up){ c.font = '700 9px system-ui,sans-serif'; const w = c.measureText(text).width + 8, h = 14, yy = up ? y - h - 3 : y + 3; c.fillStyle = bg; c.beginPath(); c.roundRect ? c.roundRect(x - w / 2, yy, w, h, 3) : c.rect(x - w / 2, yy, w, h); c.fill(); c.fillStyle = fg; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(text, x, yy + h / 2 + .5); c.font = '11px system-ui,sans-serif'; }
 function box(a, x1, x2, yT, yB, fill, stroke){ const {c} = a; c.fillStyle = fill; c.fillRect(x1, yT, x2 - x1, yB - yT); if(stroke){ c.strokeStyle = stroke; c.strokeRect(x1 + .5, yT + .5, x2 - x1 - 1, yB - yT - 1); } }
 const push = o => { o.ttm = true; L.push(o); };
+/* adjustable numbers: each indicator lists them in prm (shown in its settings box); P(id) reads the member's values, with the defaults filled in */
+const P = id => { try{ return window.TTM_IP ? window.TTM_IP(id) : {}; }catch(e){ return {}; } }, pn = (q, k, d) => { const v = +q[k]; return isFinite(v) && v > 0 ? v : d; };
+const NUMP = (k, l, lo, hi, st) => [k, l, lo, hi, st || 1];
 
 /* 1. PVSRA candle colours (volume vector candles) */
-push({id: 'pvsra', name: 'PVSRA candles (TTM)', pane: 'overlay', calc: r => {
+push({id: 'pvsra', name: 'PVSRA candles (TTM)', pane: 'overlay', prm: {defs: {n: 10, hi: 2, md: 1.5}, nums: [NUMP('n', 'Average volume over (candles)', 3, 100), NUMP('hi', 'Climax: volume x average', 1.2, 10, .1), NUMP('md', 'Rising: volume x average', 1.1, 10, .1)]},
+  colNames: {'0,255,0': 'Climax up candle', '255,0,0': 'Climax down candle', '0,0,255': 'Rising volume up candle', '255,0,255': 'Rising volume down candle', '255,255,255': 'Normal up candle', '128,128,128': 'Normal down candle'},
+  calc: r => { const q = P('pvsra'), N = Math.round(pn(q, 'n', 10)), HI = pn(q, 'hi', 2), MD = pn(q, 'md', 1.5);
   const hl = r.map(x => x.v * (x.h - x.l)), out = [];
-  r.forEach((x, i) => { if(i < 10){ out.push(x.c >= x.o ? '#ffffff' : '#808080'); return; }
-    let av = 0, mx = 0; for(let k = i - 10; k < i; k++){ av += r[k].v; mx = Math.max(mx, hl[k]); } av /= 10;
-    const va = (x.v >= av * 2 || hl[i] >= mx) ? 200 : x.v >= av * 1.5 ? 150 : 0, bull = x.c > x.o;
+  r.forEach((x, i) => { if(i < N){ out.push(x.c >= x.o ? '#ffffff' : '#808080'); return; }
+    let av = 0, mx = 0; for(let k = i - N; k < i; k++){ av += r[k].v; mx = Math.max(mx, hl[k]); } av /= N;
+    const va = (x.v >= av * HI || hl[i] >= mx) ? 200 : x.v >= av * MD ? 150 : 0, bull = x.c > x.o;
     out.push(va === 200 ? (bull ? '#00ff00' : '#ff0000') : va === 150 ? (bull ? '#0000ff' : '#ff00ff') : (bull ? '#ffffff' : '#808080')); });
   return out; }});
 L[L.length - 1].candleColor = true;
@@ -28,7 +33,7 @@ L[L.length - 1].alertHits = (r, cols) => { const M = {'#00ff00': 'b200', '#ff000
 
 /* 2. Session boxes: Asia 01:30-08:00, UK 08:30-14:00, US 14:30-22:00 (UTC), with the % move */
 const SESS = [['ASIA', 90, 480, '#ffd600', '#000'], ['UK', 510, 840, '#ff3b30', '#fff'], ['US', 870, 1320, '#2f7bff', '#fff']];
-push({id: 'sess', name: 'Session boxes: Asia / UK / US (TTM)', pane: 'overlay', calc: r => {
+push({id: 'sess', name: 'Session boxes: Asia / UK / US (TTM)', pane: 'overlay', colNames: {'255,214,0': 'Asia session', '255,59,48': 'UK session', '47,123,255': 'US session'}, calc: r => {
   const out = []; if(r.length < 2 || r[1].t - r[0].t > 36e5 * 1.01) return out;
   SESS.forEach((s, k) => { let st = null, hi = 0, lo = 1e18; const done = (end) => { if(st != null) out.push({k, a: st, b: end, hi, lo}); st = null; hi = 0; lo = 1e18; };
     r.forEach((x, i) => { const m = utc(x.t).min, inn = m >= s[1] && m < s[2]; if(inn){ if(st == null) st = i; hi = Math.max(hi, x.h); lo = Math.min(lo, x.l); } else done(i - 1); }); done(r.length - 1); });
@@ -39,8 +44,10 @@ push({id: 'sess', name: 'Session boxes: Asia / UK / US (TTM)', pane: 'overlay', 
 push({id: 'wknd', name: 'Weekend shading (TTM)', pane: 'overlay', alerts: [{k: 'sat', name: 'Saturday has started'}, {k: 'sun', name: 'Sunday has started'}, {k: 'end', name: 'Weekend has finished'}], alertHits: r => { const o = []; for(let i = Math.max(1, r.length - 6); i < r.length; i++){ const a = utc(r[i - 1].t).dow, b = utc(r[i].t).dow; if(a !== b){ if(b === 6) o.push({i, k: 'sat'}); else if(b === 0) o.push({i, k: 'sun'}); else if(b === 1) o.push({i, k: 'end'}); } } return o; }, calc: () => null, under: a => { const {c, g, X, i0, i1, d} = a, w = g.w; for(let i = i0; i <= i1; i++){ const dw = utc(d[i].t).dow; if(dw !== 6 && dw !== 0) continue; c.fillStyle = dw === 6 ? 'rgba(255,152,0,.14)' : 'rgba(156,39,176,.16)'; c.fillRect(X(i) - w / 2, g.mT, w + .5, g.mB - g.mT); } }});
 
 /* 4. TTM EMA cloud (9/21) + extra MAs (5/13/40) + confirmed (CB/CS) signals (early EL/ES signals removed) */
-push({id: 'ttmema', name: 'TTM EMA cloud + signals', pane: 'overlay', calc: r => {
-  const cl = closes(r), f = emaA(cl, 9), s = emaA(cl, 21), m1 = emaA(cl, 5), m2 = emaA(cl, 13), m3 = emaA(cl, 40), sig = [];
+push({id: 'ttmema', name: 'TTM EMA cloud + signals', pane: 'overlay', prm: {defs: {f: 9, s: 21, m1: 5, m2: 13, m3: 40, sig: 'on'}, nums: [NUMP('f', 'Fast EMA (cloud)', 2, 200), NUMP('s', 'Slow EMA (cloud)', 3, 400), NUMP('m1', 'Extra EMA 1', 2, 400), NUMP('m2', 'Extra EMA 2', 2, 400), NUMP('m3', 'Extra EMA 3', 2, 400)], sels: [['sig', 'Buy / sell labels', [['on', 'Show'], ['off', 'Hide']]]]},
+  colNames: {'221,0,255': 'Fast EMA line', '160,216,46': 'Slow EMA line', '33,205,243': 'Extra EMA 1', '255,75,59': 'Extra EMA 2', '210,147,20': 'Extra EMA 3', '167,219,129': 'Cloud (up)', '255,82,82': 'Cloud (down)', '0,200,83': 'Buy label', '139,26,26': 'Sell label'},
+  calc: r => { const q = P('ttmema');
+  const cl = closes(r), f = emaA(cl, Math.round(pn(q, 'f', 9))), s = emaA(cl, Math.round(pn(q, 's', 21))), m1 = emaA(cl, Math.round(pn(q, 'm1', 5))), m2 = emaA(cl, Math.round(pn(q, 'm2', 13))), m3 = emaA(cl, Math.round(pn(q, 'm3', 40))), sig = [];
   r.forEach((x, i) => { if(i < 1 || f[i] == null || f[i - 1] == null || s[i] == null || s[i - 1] == null) return;
     const far = Math.abs(x.c - f[i]) / f[i] > .0005, p = r[i - 1].c;
         if(f[i - 1] <= s[i - 1] && f[i] > s[i]) sig.push({i, k: 'CB'}); if(f[i - 1] >= s[i - 1] && f[i] < s[i]) sig.push({i, k: 'CS'}); });
@@ -49,7 +56,7 @@ push({id: 'ttmema', name: 'TTM EMA cloud + signals', pane: 'overlay', calc: r =>
   under: a => { const R = a.res, {c, X, Y, i0, i1} = a; if(!R) return; let seg = []; const flush = (up) => { if(seg.length < 2) { seg = []; return; } c.fillStyle = up ? 'rgba(167,219,129,.30)' : 'rgba(255,82,82,.24)'; c.beginPath(); seg.forEach((p, k) => k ? c.lineTo(X(p.i), Y(p.f)) : c.moveTo(X(p.i), Y(p.f))); for(let k = seg.length - 1; k >= 0; k--) c.lineTo(X(seg[k].i), Y(seg[k].s)); c.closePath(); c.fill(); seg = []; };
     let up = null; for(let i = i0; i <= i1; i++){ if(R.f[i] == null || R.s[i] == null){ flush(up); continue; } const u = R.f[i] > R.s[i]; if(up !== null && u !== up) flush(up); up = u; seg.push({i, f: R.f[i], s: R.s[i]}); } flush(up); },
   over: a => { const R = a.res, {c, X, Y, d} = a; if(!R) return; line(a, R.m1, '#21cdf3', 1.2); line(a, R.m2, '#ff4b3b', 1.2); line(a, R.m3, '#d29314', 1.2); line(a, R.f, '#dd00ff', 1.6); line(a, R.s, '#a0d82e', 1.6);
-    R.sig.forEach(s => { if(s.i < a.i0 || s.i > a.i1) return; const x = X(s.i), r = d[s.i], low = s.k === 'EL' || s.k === 'CB'; tagL(c, x, low ? Y(r.l) : Y(r.h), s.k, s.k === 'EL' ? '#2e9e4f' : s.k === 'ES' ? '#d93a35' : s.k === 'CB' ? '#00c853' : '#8b1a1a', '#fff', !low); }); }});
+    if(P('ttmema').sig !== 'off') R.sig.forEach(s => { if(s.i < a.i0 || s.i > a.i1) return; const x = X(s.i), r = d[s.i], low = s.k === 'EL' || s.k === 'CB'; tagL(c, x, low ? Y(r.l) : Y(r.h), s.k, s.k === 'EL' ? '#2e9e4f' : s.k === 'ES' ? '#d93a35' : s.k === 'CB' ? '#00c853' : '#8b1a1a', '#fff', !low); }); }});
 
 /* 5. CME gap (Friday 21:00 UTC close to Monday open), BTC / ETH / XRP / SOL only. Hidden once filled. */
 const cmeCalc = r => {
@@ -114,22 +121,26 @@ push({id: 'avw', name: 'Anchored VWAP + bands (TTM)', pane: 'overlay', ttm: true
       const d = new Date(); let t = an === 'w' ? Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() - ((d.getUTCDay() + 6) % 7)) : an === 'm' ? Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), 1) : Date.UTC(d.getUTCFullYear(), 0, 1); avSet(S.sym, t); rp(); }; }});
 
 /* 7. Supply / demand zones with POI and BOS (swing 10, ATR 50, width 2.5, keep 20) */
-push({id: 'sd', name: 'Supply / demand zones + BOS (TTM)', pane: 'overlay', calc: r => {
-  const N = 10, KEEP = 20, WID = 2.5, atr = atrA(r, 50), Z = [], BOS = []; if(r.length < N * 2 + 2) return {Z, BOS};
+push({id: 'sd', name: 'Supply / demand zones + BOS (TTM)', pane: 'overlay', prm: {defs: {n: 10, keep: 20, wid: 2.5, atr: 50, bos: 8}, nums: [NUMP('n', 'Swing strength (candles each side)', 2, 50), NUMP('wid', 'Zone height (tenths of ATR)', .5, 20, .5), NUMP('atr', 'ATR length', 5, 200), NUMP('keep', 'Zones kept', 1, 60), NUMP('bos', 'BOS lines shown', 0, 50)]},
+  colNames: {'237,237,237': 'Supply zone', '0,255,255': 'Demand zone', '255,255,255': 'Lines and labels'},
+  calc: r => { const q = P('sd');
+  const N = Math.round(pn(q, 'n', 10)), KEEP = Math.round(pn(q, 'keep', 20)), WID = pn(q, 'wid', 2.5), atr = atrA(r, Math.round(pn(q, 'atr', 50))), Z = [], BOS = []; if(r.length < N * 2 + 2) return {Z, BOS};
   for(let i = 2 * N; i < r.length; i++){ const cI = i - N; let ph = true, pl = true;
     for(let k = i - 2 * N; k <= i; k++){ if(k === cI) continue; if(r[k].h > r[cI].h || (k < cI && r[k].h === r[cI].h)) ph = false; if(r[k].l < r[cI].l || (k < cI && r[k].l === r[cI].l)) pl = false; }
     const a = atr[i] != null ? atr[i] : (r[i].h - r[i].l), buf = a * (WID / 10);
     const add = (type, top, bot) => { const poi = (top + bot) / 2; if(Z.some(z => Math.abs((z.top + z.bot) / 2 - poi) <= a * 2)) return; Z.unshift({type, a: cI, top, bot}); if(Z.length > KEEP) Z.pop(); };
     if(ph) add('s', r[cI].h, r[cI].h - buf); else if(pl) add('d', r[cI].l + buf, r[cI].l);
     for(let k = Z.length - 1; k >= 0; k--){ const z = Z[k]; if((z.type === 's' && r[i].c >= z.top) || (z.type === 'd' && r[i].c <= z.bot)){ BOS.push({a: z.a, b: i, y: (z.top + z.bot) / 2}); Z.splice(k, 1); } } }
-  return {Z, BOS: BOS.slice(-8)}; },
+  const nb = Math.max(0, Math.round(+q.bos >= 0 ? +q.bos : 8)); return {Z, BOS: nb ? BOS.slice(-nb) : []}; },
   over: a => { const R = a.res, {c, g, X, Y, i0} = a; if(!R) return; R.Z.forEach(z => { const x1 = Math.max(-5, X(z.a) - g.w / 2), yT = Y(z.top), yB = Y(z.bot), sup = z.type === 's';
       box(a, x1, g.pw, yT, yB, sup ? 'rgba(237,237,237,.22)' : 'rgba(0,255,255,.22)', sup ? 'rgba(255,255,255,.35)' : 'rgba(0,255,255,.45)'); const ym = (yT + yB) / 2; c.strokeStyle = 'rgba(255,255,255,.55)'; c.beginPath(); c.moveTo(x1, ym); c.lineTo(g.pw, ym); c.stroke(); c.fillStyle = '#fff'; c.font = '700 9px system-ui,sans-serif'; c.textAlign = 'center'; c.fillText(sup ? 'SUPPLY' : 'DEMAND', (Math.max(x1, 0) + g.pw) / 2, ym - 1); c.textAlign = 'left'; c.fillText('POI', Math.max(x1, 0) + 3, ym - 6); c.font = '11px system-ui,sans-serif'; });
     R.BOS.forEach(b => { const x1 = X(b.a), x2 = X(b.b), y = Y(b.y); c.strokeStyle = 'rgba(255,255,255,.8)'; c.setLineDash([4, 3]); c.beginPath(); c.moveTo(x1, y); c.lineTo(x2, y); c.stroke(); c.setLineDash([]); c.fillStyle = '#fff'; c.font = '700 9px system-ui,sans-serif'; c.textAlign = 'center'; c.fillText('BOS', (x1 + x2) / 2, y - 6); c.font = '11px system-ui,sans-serif'; }); }});
 
 /* 8. SMA stack 13 / 21 / 50 / 100 / 200 / 300 with a value legend */
 const SMAS = [[300, '#f5f6f7'], [200, '#2296f5'], [100, '#ff3b30'], [50, '#ffbb00'], [21, '#2ecc71'], [13, '#a259ff']];
-push({id: 'smastack', name: 'SMA stack 13/21/50/100/200/300 (TTM)', pane: 'overlay', calc: r => { const cl = closes(r); return SMAS.map(s => ({n: s[0], col: s[1], v: smaA(cl, s[0])})); },
+push({id: 'smastack', name: 'SMA stack 13/21/50/100/200/300 (TTM)', pane: 'overlay', prm: {defs: {a: 300, b: 200, c: 100, d: 50, e: 21, f: 13}, nums: [NUMP('f', 'SMA 1 (fastest)', 2, 1000), NUMP('e', 'SMA 2', 2, 1000), NUMP('d', 'SMA 3', 2, 1000), NUMP('c', 'SMA 4', 2, 1000), NUMP('b', 'SMA 5', 2, 1000), NUMP('a', 'SMA 6 (slowest)', 2, 1000)]},
+  colNames: {'245,246,247': 'SMA 6 (slowest)', '34,150,245': 'SMA 5', '255,59,48': 'SMA 4', '255,187,0': 'SMA 3', '46,204,113': 'SMA 2', '162,89,255': 'SMA 1 (fastest)'},
+  calc: r => { const cl = closes(r), q = P('smastack'); return SMAS.map((s, k) => { const n = Math.round(pn(q, 'abcdef'[k], s[0])); return {n, col: s[1], v: smaA(cl, n)}; }); },
   over: a => { (a.res || []).forEach(s => line(a, s.v, s.col, 1.3)); },
   panel: a => ({pos: 'bl', rows: (a.res || []).map(s => { const v = s.v[a.d.length - 1]; return [['SMA ' + s.n, s.col], [v == null ? '—' : a.fx(v), s.col]]; })})});
 
@@ -271,12 +282,14 @@ push({id: 'benner', name: 'Benner cycle 1875: panic / good / hard years (TTM)', 
 /* 16. Fomo Finder (CRYPTOZ): emotion score -3..+3 from RSI, price move over 5 bars and volume spikes */
 const bandPaint = (a, bands, lbl) => { const {c, g, yy, top, bot} = a; bands.forEach(b => { c.fillStyle = b[2]; c.fillRect(0, yy(b[1]), g.pw, yy(b[0]) - yy(b[1])); }); if(lbl){ c.font = '700 9px system-ui,sans-serif'; c.textAlign = 'right'; c.textBaseline = 'middle'; lbl.forEach(l => { c.fillStyle = l[2]; c.fillText(l[1], g.pw - 6, yy(l[0])); }); c.font = '11px system-ui,sans-serif'; c.textAlign = 'left'; } };
 push({id: 'fomo', name: 'Fomo Finder (TTM)', pane: 'sub', range: [-3.4, 3.4], lines: [-3, -2, -1, 0, 1, 2, 3],
-  calc: r => { const cl = closes(r), rsi = rsiA(cl, 14), av = smaA(r.map(x => x.v), 20); return r.map((x, i) => { if(i < 20 || rsi[i] == null || av[i] == null) return null; const pc = (x.c - r[i - 5].c) / r[i - 5].c * 100; let sc = (rsi[i] > 70 ? 1 : 0) + (pc > 5 ? 1 : 0) + (x.v > av[i] * 1.5 ? 1 : 0) + (rsi[i] < 30 ? -1 : 0) + (pc < -5 ? -1 : 0) + (x.v < av[i] / 1.5 ? -1 : 0); return Math.max(-3, Math.min(3, sc)); }); },
+  prm: {defs: {rsi: 14, ob: 70, os: 30, lb: 5, mv: 5, av: 20, vm: 1.5}, nums: [NUMP('rsi', 'RSI length', 2, 100), NUMP('ob', 'RSI overbought', 50, 99), NUMP('os', 'RSI oversold', 1, 50), NUMP('lb', 'Price move over (candles)', 1, 100), NUMP('mv', 'Price move counts above (%)', .1, 100, .1), NUMP('av', 'Average volume over (candles)', 2, 200), NUMP('vm', 'Volume spike: x average', 1.05, 10, .05)]},
+  calc: r => { const q = P('fomo'), RL = Math.round(pn(q, 'rsi', 14)), OB = pn(q, 'ob', 70), OS = pn(q, 'os', 30), LB = Math.round(pn(q, 'lb', 5)), MV = pn(q, 'mv', 5), AV = Math.round(pn(q, 'av', 20)), VM = pn(q, 'vm', 1.5), cl = closes(r), rsi = rsiA(cl, RL), av = smaA(r.map(x => x.v), AV), st = Math.max(AV, LB); return r.map((x, i) => { if(i < st || rsi[i] == null || av[i] == null) return null; const pc = (x.c - r[i - LB].c) / r[i - LB].c * 100; let sc = (rsi[i] > OB ? 1 : 0) + (pc > MV ? 1 : 0) + (x.v > av[i] * VM ? 1 : 0) + (rsi[i] < OS ? -1 : 0) + (pc < -MV ? -1 : 0) + (x.v < av[i] / VM ? -1 : 0); return Math.max(-3, Math.min(3, sc)); }); },
   subPaint: a => { const {c, X, yy, i0, i1, res} = a; bandPaint(a, [[2, 3.4, 'rgba(232,39,39,.30)'], [1, 2, 'rgba(255,124,1,.24)'], [0, 1, 'rgba(255,235,59,.18)'], [-1, 0, 'rgba(120,123,134,.12)'], [-2, -1, 'rgba(0,137,123,.22)'], [-3.4, -2, 'rgba(33,149,243,.26)']], [[3, 'FOMO 3', '#ff6b61'], [2, 'Greed 2', '#ff9a4a'], [1, 'Canary Call 1', '#ffeb3b'], [0, 'Balanced 0', '#9aa0a6'], [-1, 'Uncertain -1', '#26a69a'], [-2, 'Panic -2', '#4aa3ff'], [-3, 'Capitulation -3', '#b45bd0']]);
     c.strokeStyle = '#e0dfdf'; c.lineWidth = 2; c.beginPath(); let on = false; for(let i = i0; i <= i1; i++){ const v = res[i]; if(v == null){ on = false; continue; } if(on) c.lineTo(X(i), yy(v)); else { c.moveTo(X(i), yy(v)); on = true; } } c.stroke(); c.lineWidth = 1; }});
 /* 17. Smart Money Oscillator: volume spike on a down candle at a 5-bar low = smart buy (90); spike on an up candle at a 5-bar high = smart sell (10); decays to 50 */
 push({id: 'smo', name: 'Smart Money Oscillator (TTM)', pane: 'sub', range: [0, 100], lines: [10, 50, 90],
-  calc: r => { const av = smaA(r.map(x => x.v), 20); let osc = 50; return r.map((x, i) => { if(av[i] == null) return null; const spike = x.v > 1.5 * av[i]; let lo = Infinity, hi = -Infinity; for(let k = Math.max(0, i - 4); k <= i; k++){ lo = Math.min(lo, r[k].c); hi = Math.max(hi, r[k].c); } const buy = spike && x.c < x.o && x.c === lo, sell = spike && x.c > x.o && x.c === hi; osc = buy ? 90 : sell ? 10 : osc * .95 + 50 * .05; return osc; }); },
+  prm: {defs: {av: 20, sp: 1.5, lb: 5}, nums: [NUMP('av', 'Average volume over (candles)', 2, 200), NUMP('sp', 'Volume spike: x average', 1.05, 10, .05), NUMP('lb', 'High / low over (candles)', 2, 50)]},
+  calc: r => { const q = P('smo'), SP = pn(q, 'sp', 1.5), LB = Math.round(pn(q, 'lb', 5)), av = smaA(r.map(x => x.v), Math.round(pn(q, 'av', 20))); let osc = 50; return r.map((x, i) => { if(av[i] == null) return null; const spike = x.v > SP * av[i]; let lo = Infinity, hi = -Infinity; for(let k = Math.max(0, i - LB + 1); k <= i; k++){ lo = Math.min(lo, r[k].c); hi = Math.max(hi, r[k].c); } const buy = spike && x.c < x.o && x.c === lo, sell = spike && x.c > x.o && x.c === hi; osc = buy ? 90 : sell ? 10 : osc * .95 + 50 * .05; return osc; }); },
   alerts: [{k: 'smb', name: 'Smart money buy (volume spike on a 5-bar low)'}, {k: 'sms', name: 'Smart money sell (volume spike on a 5-bar high)'}], alertHits: (r, o) => { const out = [], i = o.length - 2; if(i > 0 && o[i] != null){ if(o[i] === 90) out.push({i, k: 'smb'}); if(o[i] === 10) out.push({i, k: 'sms'}); } return out; },
   subPaint: a => { const {c, X, yy, i0, i1, res, g} = a; bandPaint(a, [[70, 100, 'rgba(46,204,113,.08)'], [0, 30, 'rgba(224,85,77,.08)']]); c.setLineDash([5, 4]); [[90, '#2ecc71'], [10, '#e0554d'], [50, '#6b6f7a']].forEach(z => { c.strokeStyle = z[1]; c.beginPath(); c.moveTo(0, yy(z[0])); c.lineTo(g.pw, yy(z[0])); c.stroke(); }); c.setLineDash([]);
     c.lineWidth = 2; for(let i = Math.max(1, i0); i <= i1; i++){ const v = res[i], u = res[i - 1]; if(v == null || u == null) continue; c.strokeStyle = v > 70 ? '#00e676' : v < 30 ? '#ff3b30' : '#9aa0a6'; c.beginPath(); c.moveTo(X(i - 1), yy(u)); c.lineTo(X(i), yy(v)); c.stroke(); } c.lineWidth = 1; }});
@@ -290,8 +303,8 @@ push({id: 'fgi', name: 'Fear & Greed, crypto (TTM)', pane: 'sub', range: [0, 100
 
 /* 13. TTM RSI combo (sub pane): smoothed RSI + volume-weighted RSI, exhaustion, divergences, warning dots, reversals */
 const piv = (a, n, hi) => a.map((v, i) => { const c = i - n; if(c < n || v == null || a[c] == null) return null; for(let k = c - n; k <= c + n; k++){ if(k === c || a[k] == null) { if(a[k] == null && k !== c) return null; continue; } if(hi ? a[k] > a[c] : a[k] < a[c]) return null; } return {c, v: a[c]}; });
-push({id: 'rsic', name: 'Trade with Confluence (TTM)', pane: 'sub', range: [0, 100], lines: [30, 50, 70], calc: r => {
-  const n = r.length, osc = emaA(rsiA(closes(r), 14), 5), ov = emaA(rsiA(r.map(x => x.v * x.c), 14), 5);
+push({id: 'rsic', name: 'Trade with Confluence (TTM)', pane: 'sub', range: [0, 100], lines: [30, 50, 70], prm: {defs: {rsi: 14, sm: 5}, nums: [NUMP('rsi', 'RSI length', 2, 100), NUMP('sm', 'Smoothing (EMA)', 1, 50)]}, calc: r => {
+  const q = P('rsic'), RL = Math.round(pn(q, 'rsi', 14)), SM = Math.round(pn(q, 'sm', 5)), n = r.length, osc = emaA(rsiA(closes(r), RL), SM), ov = emaA(rsiA(r.map(x => x.v * x.c), RL), SM);
   const slope = osc.map((v, i) => v != null && i && osc[i - 1] != null ? v - osc[i - 1] : null);
   // PVSRA volume columns
   const hl = r.map(x => x.v * (x.h - x.l)), pc = [], vs = [];
@@ -575,7 +588,7 @@ push({id: 'earn', name: 'Earnings: dates and results, US stocks (TTM)', pane: 'o
 
 /* 100. Bollinger fade, 4h (TTM, EXPERIMENTAL, admin only). Rule: close back inside the upper Bollinger band (20, 2) after closing above it -> SELL at the next open; mirror for BUY at the lower band. Stop 3x ATR, target 1.5x ATR, max 48 bars.
    Backtested on 11 assets (4h): win 64-80% but the edge is tiny and not proven; shorts did better than longs. Includes a Strategy simulator (starting balance, risk, direction). Educational, not financial advice. */
-const BFK = {SL: 3, T: [1, 1.5, 2.5], P: [40, 30, 30], MAXB: 48}, BFD = {bal: 1000, risk: 2, lev: 1, dir: 'both', fee: 0.06, days: 0};
+const BFK = {get SL(){ return pn(P('bbfade'), 'sl', 3); }, get T(){ const q = P('bbfade'); return [pn(q, 't1', 1), pn(q, 't2', 1.5), pn(q, 't3', 2.5)]; }, get P(){ const q = P('bbfade'), a = [pn(q, 'p1', 40), pn(q, 'p2', 30), pn(q, 'p3', 30)], t = a[0] + a[1] + a[2]; return a.map(x => x / t * 100); }, get MAXB(){ return Math.round(pn(P('bbfade'), 'mx', 48)); }}, BFD = {bal: 1000, risk: 2, lev: 1, dir: 'both', fee: 0.06, days: 0};
 const bfCfg = () => { try{ return Object.assign({}, BFD, JSON.parse(localStorage.getItem('ttm_bbf_cfg2') || '{}')); }catch(e){ return Object.assign({}, BFD); } };
 const bfSave = o => { try{ localStorage.setItem('ttm_bbf_cfg2', JSON.stringify(o)); }catch(e){} };
 const bfMoney = v => (v < 0 ? '-$' : '$') + Math.abs(v).toLocaleString('en-US', {maximumFractionDigits: 2, minimumFractionDigits: 2});
@@ -586,14 +599,14 @@ const bfPer = (d, cfg) => { const n = d.length, t1 = d[n - 1].t, from = cfg.days
 const bfStrat = (T, cfg, d) => { const want = cfg.dir === 'both' ? ['s', 'b'] : [cfg.dir], t0 = d && cfg.days ? bfPer(d, cfg).from : 0, cl = T.filter(t => (!t0 || d[t.j].t >= t0) && want.indexOf(t.side) >= 0 && (t.res === 'tp' || t.res === 'sl' || t.res === 'be' || t.res === 'tw' || t.res === 'tl')).sort((p, q) => p.j - q.j), tr = []; let busy = -1, bal = cfg.bal, peak = bal, dd = 0, gw = 0, gl = 0, wins = 0; const eq = [bal];
   cl.forEach(t => { if(t.j <= busy) return; busy = t.end; const sd = t.side === 's' ? -1 : 1, slD = t.slD != null ? t.slD : BFK.SL * t.atr / t.e, notional = Math.min(bal * (cfg.risk / 100) / slD, bal * cfg.lev), ret = sd * (t.x - t.e) / t.e - 2 * cfg.fee / 100, pnl = notional * ret; bal += pnl; if(pnl > 0){ wins++; gw += pnl; } else gl += -pnl; peak = Math.max(peak, bal); dd = Math.max(dd, (peak - bal) / peak * 100); eq.push(bal); tr.push({t, pnl, bal}); });
   return {start: cfg.bal, end: bal, ret: (bal / cfg.bal - 1) * 100, n: tr.length, wins, win: tr.length ? wins / tr.length * 100 : 0, dd, pf: gl ? gw / gl : null, eq, tr}; };
-push({id: 'bbfade', name: 'TTM Mid-Low TF Calls (experimental)', pane: 'overlay', gate: () => !!(window.ttmIsAdmin && window.ttmIsAdmin()),
+push({id: 'bbfade', name: 'TTM Mid-Low TF Calls (experimental)', pane: 'overlay', prm: {defs: {bl: 20, bm: 2, sl: 3, t1: 1, t2: 1.5, t3: 2.5, p1: 40, p2: 30, p3: 30, mx: 48}, nums: [NUMP('bl', 'Bollinger length', 5, 200), NUMP('bm', 'Bollinger width (std devs)', .5, 5, .1), NUMP('sl', 'Stop: x ATR', .25, 10, .25), NUMP('t1', 'TP1: x ATR', .1, 20, .1), NUMP('t2', 'TP2: x ATR', .1, 20, .1), NUMP('t3', 'TP3: x ATR', .1, 30, .1), NUMP('p1', 'TP1 closes (%)', 1, 100), NUMP('p2', 'TP2 closes (%)', 1, 100), NUMP('p3', 'TP3 closes (%)', 1, 100), NUMP('mx', 'Close after (candles)', 2, 500)]}, gate: () => !!(window.ttmIsAdmin && window.ttmIsAdmin()),
   alerts: [{k: 's', name: 'SELL signal: closed back inside the upper Bollinger band (experimental)'}, {k: 'b', name: 'BUY signal: closed back inside the lower Bollinger band (experimental)'}, {k: 't1', name: 'TP1 hit: take 40% profit and move your stop loss to entry (experimental)'}, {k: 't2', name: 'TP2 hit: take 30% profit (experimental)'}, {k: 't3', name: 'TP3 hit: last target, trade complete (experimental)'}, {k: 'sl', name: 'Stop hit (or stopped out at entry after TP1) (experimental)'}],
   alertHits: (r, res) => { const h = []; (res.t || []).forEach(t => { h.push({i: t.i, k: t.side}); t.ev.forEach(e => { if(e.type !== 'to') h.push({i: e.k, k: e.type}); }); }); return h.sort((p, q) => p.i - q.i || (p.k < q.k ? -1 : p.k > q.k ? 1 : 0)); },
-  calc: r => { const n = r.length; if(n < 40) return {t: []}; const A = atrA(r, 14), up = [], lw = [];
-    for(let i = 19; i < n; i++){ let m = 0; for(let k = i - 19; k <= i; k++) m += r[k].c; m /= 20; let v = 0; for(let k = i - 19; k <= i; k++) v += (r[k].c - m) * (r[k].c - m); const sdv = 2 * Math.sqrt(v / 20); up[i] = m + sdv; lw[i] = m - sdv; }
+  calc: r => { const n = r.length, q0 = P('bbfade'), BL = Math.round(pn(q0, 'bl', 20)), BM = pn(q0, 'bm', 2); if(n < BL + 20) return {t: []}; const A = atrA(r, 14), up = [], lw = [];
+    for(let i = BL - 1; i < n; i++){ let m = 0; for(let k = i - BL + 1; k <= i; k++) m += r[k].c; m /= BL; let v = 0; for(let k = i - BL + 1; k <= i; k++) v += (r[k].c - m) * (r[k].c - m); const sdv = BM * Math.sqrt(v / BL); up[i] = m + sdv; lw[i] = m - sdv; }
     const T = [];
     ['s', 'b'].forEach(side => { const sd = side === 's' ? -1 : 1; let busy = -1;
-      for(let i = 20; i < n; i++){ if(up[i - 1] == null || A[i] == null) continue; const hit = side === 's' ? (r[i - 1].c > up[i - 1] && r[i].c <= up[i]) : (r[i - 1].c < lw[i - 1] && r[i].c >= lw[i]); if(!hit) continue; const j = i + 1; if(j <= busy) continue;
+      for(let i = BL; i < n; i++){ if(up[i - 1] == null || A[i] == null) continue; const hit = side === 's' ? (r[i - 1].c > up[i - 1] && r[i].c <= up[i]) : (r[i - 1].c < lw[i - 1] && r[i].c >= lw[i]); if(!hit) continue; const j = i + 1; if(j <= busy) continue;
         /* one trade: 3 targets (40/30/30 %), stop moves to entry once TP1 is hit; stop is checked first inside a bar */
         const live = j >= n, e = live ? r[i].c : r[j].o, sl0 = e - sd * BFK.SL * A[i], tps = BFK.T.map((m, q) => ({p: e + sd * m * A[i], pct: BFK.P[q], hit: -1})), ev = []; let sl = sl0, end = -1, res = live ? 'new' : null, w = 0, part = 0, nh = 0;
         if(!live){ for(let k = j; k < Math.min(n, j + BFK.MAXB); k++){
@@ -628,7 +641,7 @@ push({id: 'bbfade', name: 'TTM Mid-Low TF Calls (experimental)', pane: 'overlay'
     c.fillStyle = 'rgba(20,20,23,.92)'; c.strokeStyle = st.ret >= 0 ? '#3fb97a' : '#e5534b'; c.lineWidth = 1; c.beginPath(); if(c.roundRect) c.roundRect(bx, by, w, 24, 8); else c.rect(bx, by, w, 24); c.fill(); c.stroke(); c.fillStyle = '#e8e8ea'; c.textAlign = 'left'; c.fillText(lab, bx + 9, by + 12.5); c.restore();
     S.evR.push({x: bx, y: by, w, h: 24, html: '', dock: true, mount: p => bfMount(p, res.t, d)}); },
   panel: a => { const r = a.res; if(!r) return null; const cfg = bfCfg(), off = a.S.tf !== '4h', rows = []; if(off) rows.push([['Tested on 4h only. Other time frames lost money in testing.', '#e5534b']]);
-    const st = bfStrat(r.t, cfg, a.d), pr = bfPer(a.d, cfg); rows.push([[st.n ? 'Last ' + pr.days + ' days: ' + st.n + ' trades, ' + Math.round(st.win) + '% won' : 'No closed trades in the last ' + pr.days + ' days', '#e8e8ea']]); rows.push([['Experimental: stop 3x ATR. Targets 1x / 1.5x / 2.5x ATR take 40% / 30% / 30%. Stop moves to entry after TP1. Not backtested as a set; win rate is not a promise.', '#8b8f9a']]); return {pos: 'bl', title: 'TTM Mid-Low TF Calls (' + (cfg.dir === 's' ? 'shorts' : cfg.dir === 'b' ? 'longs' : 'both ways') + ')', rows}; }});
+    const st = bfStrat(r.t, cfg, a.d), pr = bfPer(a.d, cfg); rows.push([[st.n ? 'Last ' + pr.days + ' days: ' + st.n + ' trades, ' + Math.round(st.win) + '% won' : 'No closed trades in the last ' + pr.days + ' days', '#e8e8ea']]); { const T3 = BFK.T, P3 = BFK.P.map(Math.round), dflt = BFK.SL === 3 && T3.join() === '1,1.5,2.5' && P3.join() === '40,30,30'; rows.push([['Stop ' + BFK.SL + 'x ATR. Targets ' + T3.join('x / ') + 'x ATR take ' + P3.join('% / ') + '%. Stop moves to entry after TP1. ' + (dflt ? 'These are the backtested settings.' : 'Your own settings: not backtested.') + ' Not a promise.', '#8b8f9a']]); } return {pos: 'bl', title: 'TTM Mid-Low TF Calls (' + (cfg.dir === 's' ? 'shorts' : cfg.dir === 'b' ? 'longs' : 'both ways') + ')', rows}; }});
 function bfMount(p, T, d){ const inp = 'background:#0e0e11;color:#e8e8ea;border:1px solid #33343b;border-radius:6px;padding:5px 7px;width:100%;box-sizing:border-box', cfg = bfCfg(); p.style.width = Math.min(340, window.innerWidth - 20) + 'px';
   p.innerHTML = '<div style="font-weight:700;font-size:14px;margin-bottom:6px">Strategy test <span style="color:#e8b038;font-size:11px">experimental</span></div><div style="color:#8b8f9a;font-size:11px;margin-bottom:8px">Replays every ' + (BFL.name || 'TTM Mid-Low TF Calls') + ' call on this chart with a pretend account. Not a promise of future results.</div>' +
     '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><label style="font-size:11px;color:#8b8f9a">Starting balance ($)<input id="bfBal" type="number" min="10" step="any" value="' + cfg.bal + '" style="' + inp + '"></label><label style="font-size:11px;color:#8b8f9a">Risk per trade (%)<input id="bfRisk" type="number" min="0.1" max="100" step="any" value="' + cfg.risk + '" style="' + inp + '"></label>' +

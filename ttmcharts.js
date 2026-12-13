@@ -156,6 +156,54 @@ function paramPop(o, p){ const M = o._pm, v = ip(o.id), sty = 'padding:5px 12px;
   p.onchange = e => { const t = e.target; if(t.dataset.n){ const n = M.nums.find(z => z[0] === t.dataset.n), val = parseFloat(t.value); if(!isFinite(val)) return; save(n[0], Math.min(n[3], Math.max(n[2], val))); } else if(t.dataset.c) save(t.dataset.c, t.value); else if(t.dataset.s) save(t.dataset.s, t.value); };
   p.onclick = e => { const b = e.target.closest('button'); if(!b) return; if(b.dataset.done) p.remove(); else if(b.dataset.reset){ const u = indp(); delete u[o.id]; INDP = u; lsSet('indp', u); paint(); paramPop(o, p); } }; }
 const NUM = (k, l, lo, hi, st) => [k, l, lo, hi, st], pmN = (...n) => ({nums: n, cols: []});
+/* ---- Style for EVERY indicator: text size and line thickness, plus colour pickers for TTM indicators (each colour they draw with can be swapped).
+   Applied while the indicator draws, by adjusting what it sets on the canvas, so no indicator's own drawing code needs changing. Saved with the other settings. ---- */
+const CTXP = CanvasRenderingContext2D.prototype, CDS = {}; ['fillStyle', 'strokeStyle', 'shadowColor', 'font', 'lineWidth'].forEach(k => { CDS[k] = Object.getOwnPropertyDescriptor(CTXP, k); });
+const COLSEEN = {};   // indicator id -> Map(rgb key -> the colour as the indicator wrote it), in the order first drawn
+const NAMEDC = {white: '255,255,255', black: '0,0,0', red: '255,0,0', lime: '0,255,0', blue: '0,0,255', yellow: '255,255,0', orange: '255,165,0', gold: '255,215,0'};
+function rgbKey(v){ if(typeof v !== 'string') return null; v = v.trim().toLowerCase(); let m;
+  if((m = v.match(/^#([0-9a-f]{3,8})$/))){ let h = m[1]; if(h.length === 3 || h.length === 4) h = h.split('').map(x => x + x).join(''); if(h.length < 6) return null; return [0, 2, 4].map(i => parseInt(h.substr(i, 2), 16)).join(','); }
+  if((m = v.match(/^rgba?\(([^)]+)\)$/))){ const a = m[1].split(',').map(x => parseFloat(x)); if(a.length < 3 || a.slice(0, 3).some(x => !isFinite(x))) return null; return a.slice(0, 3).map(x => Math.round(x)).join(','); }
+  return NAMEDC[v] || null; }
+const rgbHex = k => '#' + k.split(',').map(x => (+x).toString(16).padStart(2, '0')).join('');
+function styFns(ind, rec){ const q = ip(ind.id), seen = ind.ttm ? (COLSEEN[ind.id] || (COLSEEN[ind.id] = new Map())) : null, cache = new Map(), hasC = Object.keys(q).some(k => k.indexOf('c_') === 0);
+  const col = v => { if(typeof v !== 'string') return v; let o = cache.get(v); if(o !== undefined) return o; o = v; const k = rgbKey(v);
+    if(k){ if(seen && rec && !seen.has(k) && seen.size < 24) seen.set(k, v); const nv = hasC ? q['c_' + k] : null;
+      if(nv && /^#[0-9a-f]{6}$/i.test(nv)){ const rgb = [1, 3, 5].map(i => parseInt(nv.substr(i, 2), 16)).join(','), t = v.trim().toLowerCase(); let al = null, m;
+        if((m = t.match(/^rgba\(([^)]+)\)$/))){ const a = m[1].split(','); if(a.length > 3) al = a[3].trim(); } else if(/^#[0-9a-f]{8}$/.test(t)) al = (parseInt(t.substr(7, 2), 16) / 255).toFixed(3); else if(/^#[0-9a-f]{4}$/.test(t)) al = (parseInt(t[4] + t[4], 16) / 255).toFixed(3);
+        o = al != null ? 'rgba(' + rgb + ',' + al + ')' : nv; } }
+    cache.set(v, o); return o; };
+  return {q, col, ts: Math.max(.5, Math.min(3, (+q.ts || 100) / 100)), lw: Math.max(.25, Math.min(5, (+q.lw || 100) / 100))}; }
+/* run fn with this indicator's style. opt.font === false leaves text size alone (the info panels are scaled as a whole instead) */
+function styRun(c, ind, fn, opt){ const F = styFns(ind, true), font = !(opt && opt.font === false) && F.ts !== 1, wid = F.lw !== 1;
+  if(!ind.ttm && !font && !wid){ return fn(); }
+  const f0 = CDS.font.get.call(c), w0 = CDS.lineWidth.get.call(c), def = (k, f) => Object.defineProperty(c, k, {configurable: true, get(){ return CDS[k].get.call(c); }, set(v){ CDS[k].set.call(c, f(v)); }});
+  if(ind.ttm){ def('fillStyle', F.col); def('strokeStyle', F.col); def('shadowColor', F.col); }
+  if(font){ def('font', v => typeof v === 'string' ? v.replace(/(\d+(?:\.\d+)?)px/, (m, n) => (+n * F.ts).toFixed(1) + 'px') : v); c.font = f0; }
+  if(wid){ def('lineWidth', v => v * F.lw); c.lineWidth = w0; }
+  try{ return fn(); } finally { ['fillStyle', 'strokeStyle', 'shadowColor', 'font', 'lineWidth'].forEach(k => { delete c[k]; }); CDS.font.set.call(c, f0); CDS.lineWidth.set.call(c, w0); } }
+/* the "Style" part of every indicator's settings box */
+function styleUI(o, p){ const v = ip(o.id), sty = 'padding:5px 12px;border-radius:8px;border:1px solid #3a3a42;background:#1c1c21;color:#d6d6dc;cursor:pointer', sel = (k, opts, cur) => `<select data-st="${k}">` + opts.map(z => `<option value="${z}" ${+cur === z ? 'selected' : ''}>${z}%</option>`).join('') + '</select>';
+  const seen = o.ttm ? [...(COLSEEN[o.id] || new Map()).keys()] : [], names = o.colNames || {};
+  const cols = seen.map((k, n) => `<label style="display:flex;justify-content:space-between;align-items:center;margin:6px 0;font-size:12px"><span>${esc(names[k] || names[rgbHex(k)] || ({'255,255,255': 'White (text and labels)', '0,0,0': 'Black (text and labels)'})[k] || 'Colour ' + (n + 1))}</span><input type="color" data-sc="${k}" value="${v['c_' + k] || rgbHex(k)}"></label>`).join('');
+  p.innerHTML = '<div style="border-top:1px solid #2a2a31;margin-top:12px;padding-top:10px"><b style="color:#e8b038;font-size:12px;letter-spacing:.06em">STYLE</b>'
+    + `<label style="display:flex;justify-content:space-between;align-items:center;margin:8px 0 6px;font-size:12px">Text size${sel('ts', [80, 100, 120, 140, 170, 200, 250], v.ts || 100)}</label>`
+    + `<label style="display:flex;justify-content:space-between;align-items:center;margin:6px 0;font-size:12px">Line thickness${sel('lw', [50, 75, 100, 150, 200, 300], v.lw || 100)}</label>`
+    + (o.ttm ? (cols ? '<div style="font-size:11px;color:#8b8f9a;margin:8px 0 2px">Colours (as drawn on this chart)</div>' + cols : '<div style="font-size:11px;color:#8b8f9a;margin:8px 0">Switch the indicator on and let it draw, then reopen this box to change its colours.</div>') : '')
+    + `<div style="margin-top:8px"><button type="button" data-streset="1" style="${sty}">Reset style</button></div></div>`;
+  const save = (k, val) => { const u = indp(); u[o.id] = Object.assign({}, u[o.id] || {}, {[k]: val}); INDP = u; lsSet('indp', u); paint(); };
+  p.onchange = e => { const t = e.target; if(t.dataset.st) save(t.dataset.st, +t.value); else if(t.dataset.sc) save('c_' + t.dataset.sc, t.value); };
+  p.oninput = e => { const t = e.target; if(t.dataset.sc) save('c_' + t.dataset.sc, t.value); };
+  p.onclick = e => { const b = e.target.closest('[data-streset]'); if(!b) return; const u = indp(), x = Object.assign({}, u[o.id] || {}); Object.keys(x).forEach(k => { if(k === 'ts' || k === 'lw' || k.indexOf('c_') === 0) delete x[k]; }); u[o.id] = x; INDP = u; lsSet('indp', u); paint(); styleUI(o, p); }; }
+/* settings + style in one box */
+function setBody(o, body, msg){ body.innerHTML = '<div class="ibs"></div><div class="ibst"></div>'; const a = body.querySelector('.ibs'), b = body.querySelector('.ibst');
+  if(o.settings){ try{ o.settings(a); }catch(e){ a.innerHTML = '<p style="color:#9a9aa5">Could not load the settings.</p>'; } } else if(msg) a.innerHTML = msg;
+  styleUI(o, b); }
+/* TTM indicators declare their numbers as prm: {defs: {...}, nums: [[key, label, min, max, step]], sels: [[key, label, [[value, text]]]]}; ttmind.js reads them with window.TTM_IP(id) */
+function prmInit(o){ if(o._prmDone) return; o._prmDone = 1; if(!o.prm) return; DEFP[o.id] = Object.assign({}, o.prm.defs || {}, DEFP[o.id] || {}); const v0 = o.ver; o.ver = () => (v0 ? v0() : '') + JSON.stringify(ip(o.id));
+  if(!o.settings){ o._pm = {nums: o.prm.nums || [], sels: o.prm.sels || [], cols: []}; o.settings = p => paramPop(o, p); } }
+window.TTM_IP = id => ip(id);
+
 // ---- calculations ----
 const stochRsiCalc = (rows, rl, sl, ks, ds) => { const r = rsi(rows, rl), raw = r.map((v, i) => { if(v == null || i < rl + sl - 1) return null; let lo = 1e9, hi = -1e9; for(let j = i - sl + 1; j <= i; j++){ if(r[j] == null) return null; lo = Math.min(lo, r[j]); hi = Math.max(hi, r[j]); } return hi === lo ? 50 : (v - lo) / (hi - lo) * 100; }), sm = (a, n) => a.map((v, i) => { if(i < n - 1) return null; let t = 0; for(let j = i - n + 1; j <= i; j++){ if(a[j] == null) return null; t += a[j]; } return t / n; }), k = sm(raw, ks), d = sm(k, ds), out = k.slice(); out.k = k; out.d = d; return out; };
 const atrCalc = (rows, n) => { const o = []; let a = null; rows.forEach((x, i) => { const tr = i ? Math.max(x.h - x.l, Math.abs(x.h - rows[i - 1].c), Math.abs(x.l - rows[i - 1].c)) : x.h - x.l; a = i === 0 ? tr : (a * (n - 1) + tr) / n; o.push(i >= n - 1 ? a : null); }); return o; };
@@ -500,7 +548,7 @@ const OSC = [
 // divergences on the new ones and on the existing RSI, Stoch RSI and MACD
 const IBY = id => IND.find(z => z.id === id), SRC = {rsi: r => r, stochrsi: r => r.k, macd: r => r.macd, mom: r => r, roc: r => r, stoch: r => r.k, cci: r => r, wr: r => r, mfi: r => r};
 IND.push.apply(IND, OSC); Object.keys(SRC).forEach(id => { const o = IBY(id); if(o && o._pm) addDiv(o, SRC[id]); });
-const allInd = () => IND.concat(window.TTM_INDICATORS).filter(i => !i.gate || i.gate());
+const allInd = () => { const T = window.TTM_INDICATORS; for(let k = 0; k < T.length; k++) if(!T[k]._prmDone) prmInit(T[k]); return IND.concat(T).filter(i => !i.gate || i.gate()); };
 // coin categories for the symbol search (Layer 1, DeFi, Gaming ...). Simple lists kept by TTM; coins not listed just have no category.
 const TAGS = {
   'Layer 1': 'BTC ETH BNB SOL ADA AVAX DOT TRX NEAR ATOM APT SUI SEI TON ICP ALGO XLM XRP HBAR KAS FTM S EGLD FLOW MINA KAVA ONE CELO ZIL IOTA XTZ EOS NEO KDA ROSE INJ TIA CFX BERA LTC BCH DOGE XMR ZEC DASH ETC XDC VET THETA QTUM ICX ONT WAVES MONAD HYPE XNO CKB FIL AR TAO',
@@ -726,7 +774,7 @@ function indBox(ind){ const old = $('tcIBox'); if(old){ const same = old.dataset
   const el = document.createElement('div'); el.id = 'tcIBox'; el.dataset.id = ind.id; el.className = 'ibox' + (mode === 'right' ? ' ird' : '');
   const on = () => !!S.inds[ind.id], head = () => `<b>${esc(String(ind.name).replace(/ \(.*?\)/g, ''))}</b><button type="button" data-ib="tog" class="${on() ? 'on' : ''}" title="Switch this indicator on or off">${on() ? 'On' : 'Off'}</button>` + (window.innerWidth >= 900 && cw ? `<button type="button" data-ib="mode" title="${mode === 'right' ? 'Float this box over the chart' : 'Anchor this box to the right of the chart'}">${mode === 'right' ? '⧉ Float' : '⇥ Right'}</button>` : '') + '<button type="button" data-ib="x" title="Close">✕</button>';
   el.innerHTML = '<div class="ih">' + head() + '</div><div class="ib"></div>'; const body = el.querySelector('.ib');
-  if(ind.settings){ try{ ind.settings(body); }catch(e){ body.innerHTML = '<p style="color:#9a9aa5">Could not load the settings.</p>'; } } else body.innerHTML = '<p style="color:#9a9aa5;margin:2px 0">This indicator has no settings to change. Use On / Off above to show or hide it.</p>';
+  setBody(ind, body, '');
   if(mode === 'right'){ cw.after(el); } else { m.appendChild(el); let pos = null; try{ pos = JSON.parse(localStorage.getItem('ttm_ibox_pos') || 'null'); }catch(e){} const W = m.clientWidth, H = m.clientHeight; el.style.left = Math.max(0, Math.min(W - 330, pos ? pos.x : W - 340)) + 'px'; el.style.top = Math.max(0, Math.min(H - 120, pos ? pos.y : 110)) + 'px'; }
   window.dispatchEvent(new Event('resize'));
   const close = () => { el.remove(); window.dispatchEvent(new Event('resize')); try{ paint(); }catch(e){} };
@@ -1071,7 +1119,7 @@ function paint0(){
   const cmR = (() => { try{ return cmpReb(d, i0, i1); }catch(e){ return null; } })(); if(cmR && !S.pv){ for(let i = i0; i <= i1; i++) if(cmR[i] != null){ lo = Math.min(lo, cmR[i]); hi = Math.max(hi, cmR[i]); } } const ovL = ovList().map(o => { let r = null; try{ r = ovReb(d, i0, i1, o); }catch(e){} return {o, r}; }); if(!S.pv) ovL.forEach(z => { if(z.r) for(let i = i0; i <= i1; i++) if(z.r[i] != null){ lo = Math.min(lo, z.r[i]); hi = Math.max(hi, z.r[i]); } });
   if(S.pv){ lo = S.pv.lo; hi = S.pv.hi; } else if(S.lg){ lo = Math.log(Math.max(lo, 1e-12)); hi = Math.log(Math.max(hi, 1e-12)); const pd = (hi - lo || .02) * .08; lo -= pd; hi += pd; if(S.inds.vol) lo -= (hi - lo) * .12; } else { const pd = (hi - lo) * .08; lo -= pd; hi += pd; if(S.inds.vol) lo -= (hi - lo) * .12; }
   S.sc = {lo, hi}; const Y = S.lg ? (p => g.mT + (g.mB - g.mT) * (1 - (Math.log(Math.max(p, 1e-12)) - lo) / (hi - lo))) : (p => g.mT + (g.mB - g.mT) * (1 - (p - lo) / (hi - lo))); S.Y = Y;
-  const act = allInd().filter(i => S.inds[i.id] || i.always), A = ind => ({c, g, X, Y, d, i0, i1, S, res: R(ind, d), fx, i0w: i0, daily: (sy, n) => cand(sy, '1d', n || 95), hourly: (sy, n) => cand(sy, '1h', n || 1000), repaint: paint}), cc = act.find(i => i.candleColor), cols = cc ? R(cc, d) : null;
+  const act = allInd().filter(i => S.inds[i.id] || i.always), A = ind => ({c, g, X, Y, d, i0, i1, S, res: R(ind, d), fx, i0w: i0, daily: (sy, n) => cand(sy, '1d', n || 95), hourly: (sy, n) => cand(sy, '1h', n || 1000), repaint: paint}), cc = act.find(i => i.candleColor), cols = cc ? (() => { const F = styFns(cc, true), r0 = R(cc, d); return Array.isArray(r0) ? r0.map(F.col) : r0; })() : null;
   c.font = '11px system-ui,sans-serif'; c.textBaseline = 'middle';
   if(S.lg && Math.exp(hi - lo) < 8){ const want = Math.max(4, Math.floor((g.mB - g.mT) / 38)), plo = Math.exp(lo), phi = Math.exp(hi), raw = (phi - plo) / want, mag = Math.pow(10, Math.floor(Math.log10(raw))), nm = raw / mag, stp = (nm <= 1 ? 1 : nm <= 2 ? 2 : nm <= 2.5 ? 2.5 : nm <= 5 ? 5 : 10) * mag; for(let q = Math.ceil(plo / stp) * stp, n = 0; q <= phi && n < 60; q += stp, n++){ const y = Y(q); if(y < g.mT - 2 || y > g.mB + 2) continue; c.strokeStyle = '#1b1b21'; c.beginPath(); c.moveTo(0, y); c.lineTo(g.pw, y); c.stroke(); c.fillStyle = '#8b8f9a'; c.textAlign = 'left'; c.fillText(fx(q), g.pw + 6, y); } }
   else if(S.lg){ const want = Math.max(4, Math.floor((g.mB - g.mT) / 38)), plo = Math.exp(lo), phi = Math.exp(hi); let cand = []; for(let k = Math.floor(Math.log10(plo)) - 1; k <= Math.ceil(Math.log10(phi)); k++) for(const m of [1, 2, 2.5, 3, 4, 5, 6, 7, 8, 9]) cand.push({v: m * Math.pow(10, k), m}); cand = cand.filter(x => x.v >= plo && x.v <= phi); for(const keep of [[1,2,2.5,3,4,5,6,7,8,9], [1,2,3,5], [1,2,5], [1,5], [1]]){ const f = cand.filter(x => keep.includes(x.m)); if(f.length <= want * 1.6 || keep.length === 1){ cand = f; break; } } cand.forEach(x => { const y = Y(x.v); if(y < g.mT - 2 || y > g.mB + 2) return; c.strokeStyle = '#1b1b21'; c.beginPath(); c.moveTo(0, y); c.lineTo(g.pw, y); c.stroke(); c.fillStyle = '#8b8f9a'; c.textAlign = 'left'; c.fillText(fx(x.v), g.pw + 6, y); }); }
@@ -1084,7 +1132,7 @@ function paint0(){
   c.textAlign = 'left'; c.fillStyle = '#6f7380'; c.font = '10px system-ui,sans-serif'; c.fillText(TZ === 'local' ? tzAbbr() : (TZS.find(z => z[0] === TZ)[1] + ' ' + tzAbbr()), g.pw + 4, g.H - 10); c.font = '11px system-ui,sans-serif'; c.textAlign = 'center';
   c.save(); c.beginPath(); c.rect(0, g.mT - 2, g.pw, g.mB - g.mT + 4); c.clip();
   S.evR = [];
-  act.filter(i => i.under).forEach(i => { try{ i.under(A(i)); }catch(e){} });
+  act.filter(i => i.under).forEach(i => { try{ styRun(c, i, () => i.under(A(i))); }catch(e){} });
   if(S.inds.vol){ const mv = Math.max.apply(null, vis.map(x => x.v)) || 1, vh = (g.mB - g.mT) * .16; vis.forEach((r, k) => { const i = i0 + k, x = X(i), h = r.v / mv * vh; if(cols && cols[i]){ c.globalAlpha = .45; c.fillStyle = cols[i]; } else c.fillStyle = r.c >= r.o ? ccA('up', .35) : ccA('dn', .35); c.fillRect(x - Math.max(1, g.w * .31), g.mB - h, Math.max(1, g.w * .62), h); c.globalAlpha = 1; }); }
   const bw = Math.max(1, g.w * .62);
   if(S.ct && S.ct !== 'candles' && CTYPES.some(z => z && z[0] === S.ct)){ try{ drawSeries({c, vis, i0, X, Y, g, cols, ct: S.ct, d}); }catch(er){ S.ct = 'candles'; } }
@@ -1096,7 +1144,7 @@ function paint0(){
     if(lastI >= 0 && first){ const lv = z.r[lastI], pc = (lv / first - 1) * 100, tx = o.sym + ' ' + (pc >= 0 ? '+' : '') + pc.toFixed(1) + '%'; let ly = Y(lv) - 5; lys.forEach(q => { if(Math.abs(q - ly) < 13) ly = q - 13; }); lys.push(ly); c.font = '700 11px system-ui,sans-serif'; c.textAlign = 'right'; c.textBaseline = 'bottom'; c.fillStyle = col; c.fillText(tx, Math.min(g.pw - 6, X(lastI) - 4), ly); c.textAlign = 'left'; c.textBaseline = 'middle'; c.font = '11px system-ui,sans-serif'; } }); }
   if(cmR){ let first = null, lastI = -1; c.strokeStyle = '#ff9800'; c.lineWidth = 1.6; c.beginPath(); let on = false; for(let i = i0; i <= i1; i++){ const v = cmR[i]; if(v == null){ on = false; continue; } if(first == null) first = v; lastI = i; if(on) c.lineTo(X(i), Y(v)); else { c.moveTo(X(i), Y(v)); on = true; } } c.stroke(); c.lineWidth = 1;
     if(lastI >= 0 && first){ const lv = cmR[lastI], pc = (lv / first - 1) * 100, tx = S.cmp.sym + ' ' + (pc >= 0 ? '+' : '') + pc.toFixed(1) + '%'; c.font = '700 11px system-ui,sans-serif'; c.textAlign = 'right'; c.textBaseline = 'bottom'; c.fillStyle = '#ff9800'; c.fillText(tx, Math.min(g.pw - 6, X(lastI) - 4), Y(lv) - 5); c.textAlign = 'left'; c.textBaseline = 'middle'; c.font = '11px system-ui,sans-serif'; } } else if(S.cmp && S.cmp.ov){ c.font = '11px system-ui,sans-serif'; c.fillStyle = '#ff9800'; c.textAlign = 'left'; c.fillText(S.cmp.sym + (S.cmpK && S.cmpD && !S.cmpD.length ? ': not found on this exchange' : ': loading...'), 10, g.mT + 40); }
-  act.filter(i => i.over).forEach(i => { try{ i.over(A(i)); }catch(e){} });
+  act.filter(i => i.over).forEach(i => { try{ styRun(c, i, () => i.over(A(i))); }catch(e){} });
   const TL = HID.pos ? [] : trkLines(); S.trkR = [];
   (HID.pos ? [] : S.orders).forEach((o, oi) => { if(TL.some(l => Math.abs(l.px - o) <= Math.abs(o) * 1e-7 + 1e-12)) return; const y = Y(o), lb = (S.ordLab && S.ordLab[oi]) || 'LO', col = /TP/.test(lb) ? '#3fb47a' : lb === 'SL' ? '#e0554d' : '#e8b038'; c.font = '800 11px system-ui,sans-serif'; const lw = Math.ceil(c.measureText(lb).width) + 12; c.strokeStyle = col; c.setLineDash([7, 4]); c.beginPath(); c.moveTo(0, y); c.lineTo(g.pw, y); c.stroke(); c.setLineDash([]); c.fillStyle = col; c.fillRect(g.pw - 42 - lw, y - 8, lw, 16); c.fillStyle = '#111'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(lb, g.pw - 42 - lw / 2, y + 1); c.font = '11px system-ui,sans-serif'; c.textAlign = 'left'; });
   TL.forEach(l => { const y = Y(l.px), col = l.kind === 'tp' ? '#3fb47a' : l.kind === 'sl' ? '#e0554d' : '#e8b038', lb = l.lb + ' ' + fx(l.px) + (l.pnl != null && isFinite(l.pnl) ? ' · ' + (ls('hidemoney', false) ? '•••• ' + (curOn() ? 'AUD' : 'USD') : pnlTxt(l.pnl)) : ''); c.font = '800 11px system-ui,sans-serif'; const lw = Math.ceil(c.measureText(lb).width) + 12; c.strokeStyle = col; c.setLineDash([7, 4]); c.beginPath(); c.moveTo(0, y); c.lineTo(g.pw, y); c.stroke(); c.setLineDash([]); c.fillStyle = col; c.fillRect(g.pw - 42 - lw, y - 8, lw, 16); c.fillStyle = '#111'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(lb, g.pw - 42 - lw / 2, y + 1); c.font = '11px system-ui,sans-serif'; c.textAlign = 'left';
@@ -1117,7 +1165,7 @@ function paint0(){
   g.subs.forEach((ind, n) => { const sh = g.shs[n], top = g.tops[n], bot = top + sh; c.fillStyle = '#000'; c.fillRect(0, top, g.pw, sh); c.strokeStyle = '#23232a'; c.strokeRect(.5, top + .5, g.pw - 1, sh - 1);
     const ro = (() => { try{ return R(ind, d); }catch(e){ return null; } })(); let s = Array.isArray(ro) ? ro : []; const vv = s.slice(i0, i1 + 1).filter(v => v != null), rng = ind.range || (ind.rangeOf ? ind.rangeOf(ro, i0, i1) : [Math.min.apply(null, vv), Math.max.apply(null, vv)]), yy = v => bot - (v - rng[0]) / ((rng[1] - rng[0]) || 1) * (sh - 4) - 2;
     (ind.lines || []).forEach(L => { c.strokeStyle = '#2d2d36'; c.beginPath(); c.moveTo(0, yy(L)); c.lineTo(g.pw, yy(L)); c.stroke(); c.fillStyle = '#6b6f7a'; c.textAlign = 'left'; c.fillText(String(L), g.pw + 6, yy(L)); });
-    c.save(); c.beginPath(); c.rect(0, top, g.pw, sh); c.clip(); if(ind.subPaint){ try{ ind.subPaint({c, g, X, yy, top, bot, i0, i1, d, S, res: ro, fx}); }catch(e){} } c.strokeStyle = ind.color || '#b18cff'; c.lineWidth = 1.5; c.beginPath(); let on = false; for(let i = i0; i <= i1 && !ind.subPaint; i++){ const v = s[i]; if(v == null){ on = false; continue; } const x = X(i), y = yy(v); if(on) c.lineTo(x, y); else { c.moveTo(x, y); on = true; } } c.stroke(); c.restore(); c.lineWidth = 1;
+    c.save(); c.beginPath(); c.rect(0, top, g.pw, sh); c.clip(); if(ind.subPaint){ try{ styRun(c, ind, () => ind.subPaint({c, g, X, yy, top, bot, i0, i1, d, S, res: ro, fx})); }catch(e){} } c.strokeStyle = ind.color || '#b18cff'; c.lineWidth = 1.5; c.beginPath(); let on = false; for(let i = i0; i <= i1 && !ind.subPaint; i++){ const v = s[i]; if(v == null){ on = false; continue; } const x = X(i), y = yy(v); if(on) c.lineTo(x, y); else { c.moveTo(x, y); on = true; } } c.stroke(); c.restore(); c.lineWidth = 1;
     const lv = s[d.length - 1]; c.fillStyle = '#8b8f9a'; c.textAlign = 'left'; c.fillText(ind.name + (ind.label ? ind.label(s, d.length - 1) : (lv != null ? '  ' + lv.toFixed(1) : '')), 6, top + 10); });
   // crosshair + readout
   let hi_ = d[d.length - 1];
@@ -1128,7 +1176,7 @@ function paint0(){
 }
 function R(ind, d){ const key = S.sym + '|' + S.tf + '|' + S.ex + '|' + d.length + '|' + d[0].t + '|' + d[d.length - 1].c + '|' + d[d.length - 1].h + '|' + d[d.length - 1].l + '|' + (ind.ver ? ind.ver() : ''); if(!ind._m || ind._k !== key){ ind._m = ind.calc ? ind.calc(d, S) : null; ind._k = key; } return ind._m; }
 function drawPanels(act, A, g){ const c = cx, stack = {tr: 0, br: 0, bl: 0};
-  act.filter(i => i.panel).forEach(i => { if(i.id === 'smastack' && window.innerWidth <= 700) return; let p; try{ p = i.panel(A(i)); }catch(e){ return; } if(!p || !p.rows) return; c.font = '11px system-ui,sans-serif';
+  act.filter(i => i.panel).forEach(i => { if(i.id === 'smastack' && window.innerWidth <= 700) return; let p; try{ p = i.panel(A(i)); }catch(e){ return; } if(!p || !p.rows) return; { const F = styFns(i, true); if(F.ts !== 1) p.scale = (p.scale || 1) * F.ts; if(i.ttm){ p.rows = p.rows.map(r => r.map(cell => cell && cell[1] ? [cell[0], F.col(cell[1])].concat(cell.slice(2)) : cell)); } } c.font = '11px system-ui,sans-serif';
     const rows = p.rows, title = p.title, ws = [0, 0]; rows.forEach(r => r.forEach((cell, k) => { ws[k] = Math.max(ws[k] || 0, c.measureText(cell[0]).width); })); const tw = title ? c.measureText(title).width : 0, W = Math.max(tw + 16, ws[0] + (ws[1] ? ws[1] + 18 : 0) + 16), H = rows.length * 16 + (title ? 20 : 8) + 2;
     const k = p.scale || 1, x0 = p.pos === 'bl' ? 8 : g.pw - W * k - 6, y0 = p.pos === 'tr' ? g.mT + 22 + stack.tr : p.pos === 'br' ? g.mB - H * k - 6 - stack.br : g.mB - H * k - 6 - stack.bl; stack[p.pos] += H * k + 6; c.save(); c.translate(x0, y0); c.scale(k, k); const x = 0, y = 0;
     c.fillStyle = 'rgba(8,8,10,.78)'; c.fillRect(x, y, W, H); c.strokeStyle = '#2a2a31'; c.strokeRect(x + .5, y + .5, W - 1, H - 1); let yy = y + 6; c.textAlign = 'left'; c.textBaseline = 'middle';
@@ -1531,7 +1579,7 @@ function wire(m){
 }
 /* ---------- popups ---------- */
 window.TTM_LS = {ls: (k, d) => ls(k, d), lsSet: (k, v) => lsSet(k, v)}; window.TTM_REPAINT = () => paint(); window.TTM_S = () => S; window.TTM_PICK = f => { S.pickCb = f; };
-function setPop(ind){ popClose(); const p = document.createElement('div'); p.className = 'pop avs'; p.style.width = '330px'; p.style.maxHeight = '80vh'; p.style.overflow = 'auto'; $('ttc').appendChild(p); ind.settings(p); }
+function setPop(ind){ popClose(); const p = document.createElement('div'); p.className = 'pop avs'; p.style.width = '330px'; p.style.maxHeight = '80vh'; p.style.overflow = 'auto'; $('ttc').appendChild(p); setBody(ind, p, ''); }
 
 /* ---- Style templates: save colours + text style of any tool, re-use on others, set as default for new ones ---- */
 const SZK = {em: [36, 14, 160, 8], pl: [11, 8, 60, 2], tx: [13, 8, 60, 2]};
@@ -1806,7 +1854,7 @@ function indPop(){
   if(document.querySelector('#ttc .ind')){ popClose(); return; } popClose();
   const p = document.createElement('div'); p.className = 'pop ind'; p.style.width = '290px'; p.style.maxHeight = '78vh'; p.style.overflow = 'auto'; $('ttc').appendChild(p);
   const all = allInd().filter(i => !i.always), favs = () => ls('indfav', []) || [], isF = id => favs().indexOf(id) >= 0;
-  const row = i => `<label style="display:flex;align-items:center;gap:4px"><span data-fav="${i.id}" title="${isF(i.id) ? 'Remove from' : 'Add to'} my favourites" style="cursor:pointer;font-size:17px;line-height:1;color:${isF(i.id) ? '#e8b038' : '#6b6f7a'};padding:2px 4px 2px 0">${isF(i.id) ? '★' : '☆'}</span><input type="checkbox" data-i="${i.id}" ${S.inds[i.id] ? 'checked' : ''}> <span style="flex:1">${esc(i.name)}</span>${i.settings ? ` <button type="button" data-set="${i.id}" title="Settings" style="margin-left:6px;padding:0 7px">⚙</button>` : ''}</label>`;
+  const row = i => `<label style="display:flex;align-items:center;gap:4px"><span data-fav="${i.id}" title="${isF(i.id) ? 'Remove from' : 'Add to'} my favourites" style="cursor:pointer;font-size:17px;line-height:1;color:${isF(i.id) ? '#e8b038' : '#6b6f7a'};padding:2px 4px 2px 0">${isF(i.id) ? '★' : '☆'}</span><input type="checkbox" data-i="${i.id}" ${S.inds[i.id] ? 'checked' : ''}> <span style="flex:1">${esc(i.name)}</span>${true ? ` <button type="button" data-set="${i.id}" title="Settings and style" style="margin-left:6px;padding:0 7px">⚙</button>` : ''}</label>`;
   const tab = (v, t) => `<button type="button" data-view="${v}" style="flex:1;padding:6px 8px;border-radius:8px;border:1px solid ${ls('indview', 'all') === v ? '#e8b038' : '#3a3a42'};background:${ls('indview', 'all') === v ? '#e8b038' : '#1c1c21'};color:${ls('indview', 'all') === v ? '#111' : '#d6d6dc'};font-weight:${ls('indview', 'all') === v ? 800 : 500};cursor:pointer">${t}</button>`;
   /* search box stays put (not redrawn) so typing keeps focus; the list below it redraws */
   p.innerHTML = `<div class="ind-qw" style="position:sticky;top:-10px;z-index:2;background:#16161b;padding:2px 0 8px"><div style="display:flex;gap:6px;margin-bottom:8px">${[['ind', 'Indicators'], ['tpl', 'Templates']].map(z => `<button type="button" data-itab="${z[0]}" style="flex:1;padding:6px 8px;border-radius:8px;border:1px solid ${INDTAB === z[0] ? '#e8b038' : '#3a3a42'};background:${INDTAB === z[0] ? '#e8b038' : '#1c1c21'};color:${INDTAB === z[0] ? '#111' : '#d6d6dc'};font-weight:800;cursor:pointer">${z[1]}</button>`).join('')}</div><input type="search" class="ind-q" placeholder="Search indicators" aria-label="Search indicators" autocomplete="off" style="width:100%;box-sizing:border-box;padding:8px 10px;border-radius:8px;border:1px solid #3a3a42;background:#16161b;color:#e6e6ec;font-size:14px"></div><div class="ind-l"></div>`;
