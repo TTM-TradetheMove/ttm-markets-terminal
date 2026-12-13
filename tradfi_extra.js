@@ -165,7 +165,7 @@ loaders.screener = async function(){ const box = $('scBody'); let D; try{ D = aw
 /* ---- Presidential Terms (Pro): each term rebased to 100 on inauguration day, plus party averages ---- */
 loaders.terms = async function(){ const box = $('ptBody'); let D; try{ D = await J('tradfi_terms.json'); }catch(e){ box.innerHTML = '<div class="tf-card tf-empty">Term data is not available yet. It is built by the "Update presidential terms" job.</div>'; return; }
   $('ptUpd').textContent = 'US presidential terms rebased to 100 on inauguration day. Daily closes from Yahoo Finance, refreshed ' + age(D.generated_at) + '. Past results, not a promise.';
-  const COL = ['#f0b929', '#4aa3ff', '#3ddc97', '#ff8a82', '#b794f6', '#f59e0b', '#22d3ee', '#f472b6', '#a3e635', '#fb923c', '#60a5fa', '#e879f9'], AV = {R: ['Republican average', '#e0554d'], D: ['Democratic average', '#4aa3ff'], all: ['All-term average', '#c9ccd4']};
+  const COL = ['#e8b038', '#4aa3ff', '#3ddc97', '#ff8a82', '#b794f6', '#f59e0b', '#22d3ee', '#f472b6', '#a3e635', '#fb923c', '#60a5fa', '#e879f9'], AV = {R: ['Republican average', '#e0554d'], D: ['Democratic average', '#4aa3ff'], all: ['All-term average', '#c9ccd4']};
   const tcol = {}; D.terms.forEach((t, i) => tcol[t.id] = COL[i % COL.length]);
   const P = {asset: D.assets[0].s, from: 0, view: 'both', labels: true, vis: null, hover: null}, A = () => D.assets.find(a => a.s === P.asset) || D.assets[0];
   const termsFor = a => D.terms.filter(t => a.series[t.id] && +t.start.slice(0, 4) >= P.from);

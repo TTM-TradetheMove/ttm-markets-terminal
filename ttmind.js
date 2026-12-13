@@ -326,7 +326,7 @@ push({id: 'rsic', name: 'Trade with Confluence (TTM)', pane: 'sub', range: [0, 1
       if(e.k === 'exB') tagL(c, x, bot - 14, '▲', '#1e6120', '#fff', false); else if(e.k === 'exS') tagL(c, x, top + 14, '▼', '#7d1e1e', '#fff', true);
       else if(e.k === 'wS' || e.k === 'wB'){ c.fillStyle = e.k === 'wS' ? '#9023f5' : '#f9c431'; c.beginPath(); c.moveTo(x, yy(o) - 4); c.lineTo(x + 4, yy(o)); c.lineTo(x, yy(o) + 4); c.lineTo(x - 4, yy(o)); c.fill(); }
       else if(e.k === 'rB' || e.k === 'rS'){ c.fillStyle = e.k === 'rB' ? '#45b02d' : '#d60f0f'; c.beginPath(); c.arc(x, yy(o), 3.5, 0, 6.3); c.fill(); } });
-    c.font = '10px system-ui'; c.fillStyle = 'rgba(212,175,55,.8)'; c.textAlign = 'right'; c.fillText('Indicators by TTM', g.pw - 6, bot - 8); c.textAlign = 'left'; }});
+    c.font = '10px system-ui'; c.fillStyle = 'rgba(232,176,56,.8)'; c.textAlign = 'right'; c.fillText('Indicators by TTM', g.pw - 6, bot - 8); c.textAlign = 'left'; }});
 
 /* 17. Order flow bubbles (TTM): live big-trade bubbles from the exchange's public trade stream.
    Green = aggressive buyers, red = aggressive sellers, bigger = bigger. Bubbles build while the chart is open (plus the last ~1000 trades on load). */

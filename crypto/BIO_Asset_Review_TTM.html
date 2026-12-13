@@ -13,8 +13,8 @@
     --bg-panel: #131110;
     --bg-panel-2: #1a1714;
     --hairline: #2c2620;
-    --gold: #dba118;
-    --gold-bright: #f0b929;
+    --gold: #e8b038;
+    --gold-bright: #e8b038;
     --gold-dim: #a06402;
     --ink: #eae6da;
     --ink-dim: #9c9484;
@@ -40,14 +40,14 @@
     padding: 56px 28px 40px;
     border-bottom: 1px solid var(--hairline);
     background:
-      radial-gradient(ellipse at top left, rgba(219,161,24,0.08), transparent 60%),
+      radial-gradient(ellipse at top left, rgba(232,176,56,0.08), transparent 60%),
       linear-gradient(180deg, #0d0b09 0%, #09080a 100%);
     overflow:hidden;
   }
   .hero::after{
     content:"";
     position:absolute; inset:0;
-    background-image: linear-gradient(rgba(219,161,24,0.04) 1px, transparent 1px), linear-gradient(90deg, rgba(219,161,24,0.04) 1px, transparent 1px);
+    background-image: linear-gradient(rgba(232,176,56,0.04) 1px, transparent 1px), linear-gradient(90deg, rgba(232,176,56,0.04) 1px, transparent 1px);
     background-size: 42px 42px;
     mask-image: radial-gradient(ellipse at top left, black, transparent 70%);
     pointer-events:none;
@@ -187,7 +187,7 @@
   .tag{ font-family:'Space Mono', monospace; font-size: 11px; padding: 3px 8px; border-radius: 3px; }
   .tag.res{ background: rgba(217,83,79,0.12); color:#e8837f; border:1px solid rgba(217,83,79,0.3); }
   .tag.sup{ background: rgba(76,175,125,0.12); color:#7fd1a5; border:1px solid rgba(76,175,125,0.3); }
-  .tag.piv{ background: rgba(219,161,24,0.14); color: var(--gold-bright); border:1px solid rgba(219,161,24,0.35); }
+  .tag.piv{ background: rgba(232,176,56,0.14); color: var(--gold-bright); border:1px solid rgba(232,176,56,0.35); }
 
   .momentum-list{ list-style:none; }
   .momentum-list li{ display:flex; justify-content:space-between; padding: 12px 0; border-bottom: 1px solid var(--hairline); font-size:14px; }
@@ -250,8 +250,8 @@ img{max-width:100%;height:auto}
 @media (max-width:700px){.glance .g-tiles{grid-template-columns:repeat(2,1fr)}.glance .g-sr{grid-template-columns:1fr}.glance .g-t .v{font-size:17px}}
 /*/ttm-enh*/
 </style>
-<style id="ttm-return-css">.ttm-return{position:fixed;top:14px;left:14px;z-index:9999;display:inline-flex;align-items:center;gap:8px;padding:9px 16px;background:rgba(9,8,10,.92);border:1px solid #dba118;color:#f0b929;border-radius:999px;font:600 13px/1 Inter,system-ui,sans-serif;letter-spacing:.04em;text-decoration:none;cursor:pointer;backdrop-filter:blur(6px);box-shadow:0 4px 18px rgba(0,0,0,.5)}.ttm-return:hover{background:#dba118;color:#09080a}@media print{.ttm-return{display:none}}</style><style id="ttm-live-css">.ttm-live{margin-top:14px;display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;font-family:'Space Mono',monospace;font-size:12.5px;color:var(--ink-dim,#9c9484)}
-.ttm-live b{color:var(--gold-bright,#f0b929);font-weight:700}.ttm-live .up{color:var(--up,#4caf7d)}.ttm-live .dn{color:var(--down,#d9534f)}
+<style id="ttm-return-css">.ttm-return{position:fixed;top:14px;left:14px;z-index:9999;display:inline-flex;align-items:center;gap:8px;padding:9px 16px;background:rgba(9,8,10,.92);border:1px solid #e8b038;color:#e8b038;border-radius:999px;font:600 13px/1 Inter,system-ui,sans-serif;letter-spacing:.04em;text-decoration:none;cursor:pointer;backdrop-filter:blur(6px);box-shadow:0 4px 18px rgba(0,0,0,.5)}.ttm-return:hover{background:#e8b038;color:#09080a}@media print{.ttm-return{display:none}}</style><style id="ttm-live-css">.ttm-live{margin-top:14px;display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;font-family:'Space Mono',monospace;font-size:12.5px;color:var(--ink-dim,#9c9484)}
+.ttm-live b{color:var(--gold-bright,#e8b038);font-weight:700}.ttm-live .up{color:var(--up,#4caf7d)}.ttm-live .dn{color:var(--down,#d9534f)}
 .ttm-live .pulse{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--up,#4caf7d);margin-right:6px;animation:ttmpulse 1.6s infinite}
 @keyframes ttmpulse{0%{box-shadow:0 0 0 0 rgba(76,175,125,.6)}70%{box-shadow:0 0 0 7px rgba(76,175,125,0)}100%{box-shadow:0 0 0 0 rgba(76,175,125,0)}}</style></head>
 <body><a class="ttm-return" href="index.html#library" id="ttm-return">← Return</a><script>document.getElementById("ttm-return").addEventListener("click",function(e){try{if(window.opener&&!window.opener.closed){e.preventDefault();window.opener.focus();window.close();setTimeout(function(){location.href=this.href}.bind(this),150);}}catch(x){}});</script>
