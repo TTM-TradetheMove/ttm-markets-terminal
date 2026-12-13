@@ -5568,19 +5568,22 @@ function drawModal(){
 let ed = null;
 function openEdit(i){
   const x = loadSaved()[i]; if(!x || !x.snap) return; const sn = x.snap;
-  ed = {i, sl: sn.SL, tp: Array.from({length: NTP}, (_, k) => sn.tps[k] ? sn.tps[k].P : ''), sh: Array.from({length: NTP}, (_, k) => sn.tps[k] ? sn.tps[k].share : ''), ntp: Math.min(NTP, Math.max(3, sn.tps.length)), addm: '', addp: '', ps: sn.psl ? sn.psl.P : '', psh: sn.psl ? sn.psl.share : '', ps2: sn.psl2 ? sn.psl2.P : '', psh2: sn.psl2 ? sn.psl2.share : ''};
+  ed = {i, sl: sn.SL, tp: Array.from({length: NTP}, (_, k) => sn.tps[k] ? sn.tps[k].P : ''), sh: Array.from({length: NTP}, (_, k) => sn.tps[k] ? sn.tps[k].share : ''), ntp: Math.min(NTP, Math.max(3, sn.tps.length)), adds: [{m: '', p: ''}], ps: sn.psl ? sn.psl.P : '', psh: sn.psl ? sn.psl.share : '', ps2: sn.psl2 ? sn.psl2.P : '', psh2: sn.psl2 ? sn.psl2.share : ''};
   drawEdit(); $('rrModal').classList.add('open');
 }
 function editCalc(){
   const x = loadSaved()[ed.i], sn = x.snap, lev = sn.mkt === 'spot' ? 1 : sn.lev, fee = sn.fee, long = sn.long, errs = [], hit = x.hit || [];
-  const hitAny = hit.some(Boolean), A = acct(accOf(x)), SL = num(ed.sl), addM = num(ed.addm) || 0, addP = num(ed.addp) || 0;
+  const hitAny = hit.some(Boolean), A = acct(accOf(x)), SL = num(ed.sl), adds = (ed.adds || []).map((q, k) => ({k: k + 1, m: num(q.m) || 0, p: num(q.p) || 0})).filter(q => q.m > 0 || q.p > 0), addM = adds.reduce((t, q) => t + q.m, 0), multi = adds.length > 1;
   let units = sn.units, E = sn.E, margin = sn.margin, notional = sn.notional;
-  if(addM > 0){
+  if(adds.length){
     if(hitAny) errs.push('You can only add to a trade before a target is hit. After that, close this trade and open a new one.');
-    else if((x.orders || []).length >= MAXLO) errs.push('A trade can have at most 12 orders.');
-    else if(!(addP > 0)) errs.push('Enter the price you are adding at.');
-    else { const addN = addM * lev, addU = addN / addP; units = sn.units + addU; E = (sn.units * sn.E + addU * addP) / units; margin += addM; notional += addN;
-      if(addM > A.avail + 0.005) errs.push(`Adding ${usd(addM)} is more than the ${usd(A.avail)} available in this account.`); }
+    else if((x.orders || []).length + adds.length > MAXLO) errs.push('A trade can have at most 12 orders.');
+    else { let avail = A.avail;
+      for(const q of adds){ const w = multi ? `Add ${q.k}: ` : '';
+        if(!(q.m > 0)){ errs.push(w + 'Enter the margin to add.'); continue; }
+        if(!(q.p > 0)){ errs.push(w + 'Enter the price you are adding at.'); continue; }
+        const addN = q.m * lev, addU = addN / q.p; E = (units * E + addU * q.p) / (units + addU); units += addU; margin += q.m; notional += addN; avail -= q.m;
+        if(avail < -0.005) errs.push(`${w}Adding ${usd(q.m)} is more than the ${usd(avail + q.m)} still available in this account.`); } }
   }
   if(!(SL > 0)) errs.push('Enter a stop-loss price.');
   else if(long ? SL >= E : SL <= E){ if(!hitAny) errs.push(`For a ${long ? 'long' : 'short'} the stop must be ${long ? 'below' : 'above'} the entry until a target has been hit.`); }
@@ -5602,7 +5605,7 @@ function editCalc(){
   if(pslHit && (!psl || !sn.psl || psl.P !== sn.psl.P || psl.share !== sn.psl.share)) errs.push('Part stop 1 has already been hit, so it is locked.');
   if(psl2Hit && (!psl2 || !sn.psl2 || psl2.P !== sn.psl2.P || psl2.share !== sn.psl2.share)) errs.push('Part stop 2 has already been hit, so it is locked.');
   if(lossSide){ const pa = [psl, psl2].filter(Boolean), shT = pa.reduce((t, q) => t + q.share, 0), dist = pa.reduce((t, q) => t + q.share / 100 * Math.abs(E - q.P), 0) + (1 - Math.min(shT, 100) / 100) * Math.abs(E - SL), SLe = long ? E - dist : E + dist; risk = units * (dist + fee * (E + SLe)); }
-  const out = {errs: errs.filter((v, i, a) => a.indexOf(v) === i), units, E, margin, notional, risk, tps, SL, used, addM, hitAny};
+  const out = {errs: errs.filter((v, i, a) => a.indexOf(v) === i), units, E, margin, notional, risk, tps, SL, used, addM, adds, hitAny};
   const snap = Object.assign({}, sn, {E, SL: SL || sn.SL, units, notional, margin, riskUsd: risk, tps: tps.map(t => ({P: t.P, share: t.share})), psl, psl2});
   let profit = 0; snap.tps.forEach(t => { const u = units * t.share / 100; profit += u * Math.abs(t.P - E) - u * fee * (E + t.P); });
   out.snap = snap; out.profit = profit; out.rr = lossSide && used > 0 ? profit / (risk * Math.min(used, 100) / 100) : null; return out;
@@ -5626,8 +5629,8 @@ function drawEdit(){
     <div style="font-size:12px;color:var(--mute);margin-bottom:6px">Targets (price and % of position)${hit.some(Boolean) ? ' · hit targets are locked' : ''}</div>
     ${Array.from({length: ed.ntp || 3}, (_, k) => k).map(k => `<div class="rr-tp" style="margin-bottom:8px">${inp('edTp' + k, ed.tp[k], 'TP' + (k + 1) + ' price', hit[k])}${inp('edSh' + k, ed.sh[k], '% of position', hit[k])}</div>`).join('')}${(ed.ntp || 3) < NTP ? '<button type="button" class="rr-btn ghost sm" id="edTpMore" style="margin:0 0 6px">+ Add target</button>' : ''}
     <div style="font-size:12px;color:var(--mute);margin:12px 0 6px">Add to the position${hitAny ? ' (not available once a target has hit)' : ''}</div>
-    <div class="rr-tp" style="margin-bottom:6px">${inp('edAddM', ed.addm, 'Margin to add ($)', hitAny)}${inp('edAddP', ed.addp, 'Add at price', hitAny)}</div>
-    <div class="rr-acts" style="margin:0 0 12px"><button type="button" class="rr-btn ghost sm" id="edLive" ${hitAny ? 'disabled' : ''}>Use live price${pp ? ' (' + pr(pp.p) + ')' : ''}</button></div>
+    ${(ed.adds || []).map((q, k) => `<div class="rr-tp" style="margin-bottom:6px">${inp('edAddM' + k, q.m, 'Margin to add ($)', hitAny)}<div style="display:flex;gap:6px">${inp('edAddP' + k, q.p, 'Add at price', hitAny)}${(ed.adds || []).length > 1 ? `<button type="button" class="rr-btn ghost sm" data-edx="${k}" title="Remove this add" style="padding:0 10px">✕</button>` : ''}</div></div>`).join('')}
+    <div class="rr-acts" style="margin:0 0 12px"><button type="button" class="rr-btn ghost sm" id="edAddMore" ${hitAny || (x.orders || []).length + (ed.adds || []).length >= MAXLO ? 'disabled' : ''}>+ Add another</button><button type="button" class="rr-btn ghost sm" id="edLive" ${hitAny ? 'disabled' : ''}>Use live price${pp ? ' (' + pr(pp.p) + ')' : ''}</button></div>
     <div id="edPrev"></div>
     <p class="calendar-note" style="margin:0 0 12px">Adding at a new price changes your average entry and increases the size and locked margin. This only updates the tracker; place the matching order on your exchange yourself.</p>
     <div class="rr-acts" style="margin:0"><button type="button" class="rr-btn" id="edSave">Save changes</button><button type="button" class="rr-btn ghost" id="edCancel">Cancel</button></div>`;
@@ -5636,14 +5639,16 @@ function drawEdit(){
 function wireEdit(){
   const B = $('rrModalBody');
   B.addEventListener('input', e => { if(!ed || !e.target.id || e.target.id.slice(0, 2) !== 'ed') return; const id = e.target.id, v = e.target.value;
-    if(id === 'edSl') ed.sl = v; else if(id === 'edPs') ed.ps = v; else if(id === 'edPsh') ed.psh = v; else if(id === 'edPs2') ed.ps2 = v; else if(id === 'edPsh2') ed.psh2 = v; else if(id === 'edAddM') ed.addm = v; else if(id === 'edAddP') ed.addp = v; else if(/^edTp\d+$/.test(id)) ed.tp[+id.slice(4)] = v; else if(/^edSh\d+$/.test(id)) ed.sh[+id.slice(4)] = v; edPrev(); });
+    if(id === 'edSl') ed.sl = v; else if(id === 'edPs') ed.ps = v; else if(id === 'edPsh') ed.psh = v; else if(id === 'edPs2') ed.ps2 = v; else if(id === 'edPsh2') ed.psh2 = v; else if(/^edAdd[MP]\d+$/.test(id)){ const q = ed.adds[+id.slice(6)]; if(q) q[id[5] === 'M' ? 'm' : 'p'] = v; } else if(/^edTp\d+$/.test(id)) ed.tp[+id.slice(4)] = v; else if(/^edSh\d+$/.test(id)) ed.sh[+id.slice(4)] = v; edPrev(); });
   B.addEventListener('click', async e => {
     if(!ed) return;
     if(e.target.id === 'edCancel'){ $('rrModal').classList.remove('open'); ed = null; }
+    else if(e.target.id === 'edAddMore'){ ed.adds.push({m: '', p: ''}); drawEdit(); }
+    else if(e.target.dataset && e.target.dataset.edx != null){ if(ed.adds.length > 1) ed.adds.splice(+e.target.dataset.edx, 1); drawEdit(); }
     else if(e.target.id === 'edTpMore'){ ed.ntp = Math.min(NTP, (ed.ntp || 3) + 1); drawEdit(); }
-    else if(e.target.id === 'edLive'){ const x = loadSaved()[ed.i]; let pp = priceOf(x.snap.asset); if(!pp || !pp.live){ const t = await getTickers(); if(t){ PRICES = t.map; PSTAMP = t.t; PUSED = t.used; pp = priceOf(x.snap.asset); } } if(pp){ ed.addp = pp.p >= 1 ? +pp.p.toFixed(4) : +pp.p.toPrecision(5); $('edAddP').value = ed.addp; edPrev(); } else e.target.textContent = 'No live price for ' + x.snap.asset; }
+    else if(e.target.id === 'edLive'){ const x = loadSaved()[ed.i]; let pp = priceOf(x.snap.asset); if(!pp || !pp.live){ const t = await getTickers(); if(t){ PRICES = t.map; PSTAMP = t.t; PUSED = t.used; pp = priceOf(x.snap.asset); } } if(pp){ const lp = pp.p >= 1 ? +pp.p.toFixed(4) : +pp.p.toPrecision(5), q = ed.adds.find(q => !q.p) || ed.adds[ed.adds.length - 1], k = ed.adds.indexOf(q); q.p = lp; $('edAddP' + k).value = lp; edPrev(); } else e.target.textContent = 'No live price for ' + x.snap.asset; }
     else if(e.target.id === 'edSave'){ const c = editCalc(); if(c.errs.length) return; window.ttmTrack && ttmTrack('feat', 'edit_trade'); const list = loadSaved(), x = list[ed.i], old = x.snap;
-      if(c.addM > 0){ ensureOrders(x); x.orders.push({id: uid() + 'a', p: num(ed.addp), m: c.addM, side: 1, filled: true, ft: Date.now()}); }
+      if(c.adds.length){ ensureOrders(x); c.adds.forEach(q => x.orders.push({id: uid() + 'a', p: q.p, m: q.m, side: 1, filled: true, ft: Date.now()})); }
       x.snap = c.snap; x.snap.slMoved = c.SL === c.E; if(x.orders) syncOrders(x);
       const hit = x.hit || [], sent = x.sent || {tp: [], sl: false};
       x.hit = c.tps.map((t, k) => !!hit[k]); x.sent = {tp: c.tps.map((t, k) => !!(sent.tp && sent.tp[k]) && old.tps[k] && old.tps[k].P === t.P), sl: false, psl: !!sent.psl && !!c.snap.psl && !!old.psl && old.psl.P === c.snap.psl.P, psl2: !!sent.psl2 && !!c.snap.psl2 && !!old.psl2 && old.psl2.P === c.snap.psl2.P};
