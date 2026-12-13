@@ -1578,7 +1578,7 @@ function wire(m){
   new ResizeObserver(paint).observe(q('#tcCw'));
 }
 /* ---------- popups ---------- */
-window.TTM_LS = {ls: (k, d) => ls(k, d), lsSet: (k, v) => lsSet(k, v)}; window.TTM_REPAINT = () => paint(); window.TTM_S = () => S; window.TTM_PICK = f => { S.pickCb = f; };
+window.TTM_LS = {ls: (k, d) => ls(k, d), lsSet: (k, v) => lsSet(k, v)}; window.TTM_CAND = (sym, tf, n) => cand(sym, tf, n); window.TTM_REPAINT = () => paint(); window.TTM_S = () => S; window.TTM_PICK = f => { S.pickCb = f; };
 function setPop(ind){ popClose(); const p = document.createElement('div'); p.className = 'pop avs'; p.style.width = '330px'; p.style.maxHeight = '80vh'; p.style.overflow = 'auto'; $('ttc').appendChild(p); setBody(ind, p, ''); }
 
 /* ---- Style templates: save colours + text style of any tool, re-use on others, set as default for new ones ---- */
@@ -1865,7 +1865,7 @@ function indPop(){
       + (() => { const onl = all.filter(i => S.inds[i.id]); return !w.length && onl.length ? `<div data-onb="1" style="border:1px solid #e8b03855;border-radius:10px;padding:6px 8px;margin-bottom:8px"><b style="font-size:12px;color:#e8b038">ON THIS CHART (${onl.length}) · untick to remove</b>${onl.map(i => `<label style="display:flex;gap:6px;align-items:center;padding:2px 0;cursor:pointer"><input type="checkbox" data-i="${i.id}" checked><span style="font-size:12.5px">${esc(i.name)}</span></label>`).join('')}</div>` : ''; })()
       + (w.length && !list.length ? `<div style="font-size:12px;color:#8b8f9a;padding:8px 2px">No indicators match "${esc(q.value.trim())}"${fav ? ' in your favourites. Try All indicators.' : '.'}</div>`
         : fav && !base.length ? '<div style="font-size:12px;color:#8b8f9a;padding:8px 2px">No favourites yet. Switch to All indicators and tap the ☆ next to the ones you use most.</div>'
-        : fav ? list.map(row).join('') : gp('TTM indicators', list.filter(i => i.ttm && !i.sec), true) + gp('TTM lower-timeframe calls (owner only)', list.filter(i => i.sec), !list.some(i => i.ttm && !i.sec)) + std(list.filter(i => !i.ttm), !list.some(i => i.ttm)))
+        : fav ? list.map(row).join('') : gp('TTM indicators', list.filter(i => i.ttm && !i.sec && !i.lab), true) + gp('TTM test lab (owner only)', list.filter(i => i.lab), false) + gp('TTM lower-timeframe calls (owner only)', list.filter(i => i.sec), !list.some(i => i.ttm && !i.sec)) + std(list.filter(i => !i.ttm), !list.some(i => i.ttm)))
       + `<div style="font-size:11px;color:#6b6f7a;margin-top:6px">${fav ? 'Showing only your favourites. ' : ''}Sessions and weekends use UTC time.</div>`; p.scrollTop = w.length ? 0 : top; };
 
   const tplDraw = () => { const T = tplGet().slice().sort((a, b) => (b.fav ? 1 : 0) - (a.fav ? 1 : 0) || (b.t || 0) - (a.t || 0)), on = tplOn(S.inds).length, bs = 'padding:3px 8px;border-radius:6px;border:1px solid #3a3a42;background:#1c1c21;color:#d6d6dc;cursor:pointer';
