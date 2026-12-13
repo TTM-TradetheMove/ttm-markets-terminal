@@ -4,7 +4,8 @@
 (function(){
   if(window.__ttmSess) return; window.__ttmSess = 1;
   var P = location.pathname, BASE = (P.indexOf('/charts/') >= 0 || P.indexOf('/engine/') >= 0 || /\/(crypto|tradfi|holds|levcalls|sessions|pills|invite|privacy|bubbles|recorder|tools)\//.test(P)) ? '../' : '';
-  if(P.indexOf('/charts/') >= 0 || P.indexOf('/engine/') >= 0 || P.indexOf('/cert/') >= 0) return;   // full-screen charts and engine keep their own layout
+  if(P.indexOf('/engine/') >= 0 || P.indexOf('/cert/') >= 0 || /[?&]pane=/.test(location.search)) return;   // the engine, certificates and the small charts inside a LENS split screen keep their own layout
+  var LENSPG = P.indexOf('/charts/') >= 0;
   var TH = {asia: {derive: 1, name: 'Asia', ico: '🌏'}, ldn: {derive: 1, name: 'London', ico: '🇬🇧'}, ny: {zone: 'America/New_York', name: 'New York', ico: '🗽', open: 570, close: 960}};
   var EX = {
     asia: [{z: 'Australia/Sydney', segs: [[600, 960]]}, {z: 'Asia/Tokyo', segs: [[540, 690], [750, 930]]}, {z: 'Asia/Hong_Kong', segs: [[570, 720], [780, 960]]}, {z: 'Asia/Singapore', segs: [[540, 1020]]}],
@@ -48,10 +49,15 @@
     '#ttmSess.open .pn{display:block}#ttmSess .rw{display:flex;justify-content:space-between;gap:10px;padding:5px 0;border-bottom:1px solid #26262c;font-weight:500}#ttmSess .rw:last-of-type{border:0}' +
     '#ttmSess .on{color:#3fb97a;font-weight:700}#ttmSess .lk{display:block;margin-top:6px;color:#f0c14b;text-decoration:none;font-weight:700;font-size:11.5px}' +
     '#ttmSess a.lk{background:none!important;color:#f0c14b!important;padding:0!important;border-radius:0!important;font-weight:700}#ttmSess .pn{z-index:400}'+
+    '#ttc #ttmSess{flex:none;margin:0 2px}#ttc #ttmSess .sp{display:flex;flex:none;padding:4px 11px;font-size:11.5px;box-shadow:none;background:rgba(232,176,56,.06)}#ttc.grid .tb>#ttmSess{display:block!important}#ttc #ttmSess .pn{top:calc(100% + 6px)}' +
     '#ttmSessBar{display:flex;justify-content:center;padding:6px 10px;background:#0a0a0c;border-bottom:1px solid rgba(232,176,56,.35);position:relative;z-index:60}#ttmLive #ttmSess .sp{background:rgba(0,0,0,.45)}@media(max-width:700px){#ttmSess .sp{padding:5px 10px;font-size:11.5px}}';
   document.head.appendChild(css);
   var el = document.createElement('div'); el.id = 'ttmSess'; el.innerHTML = '<div class="pn"></div><div class="sp"><span class="dot off"></span><span class="tx">Sessions…</span></div>';   var bar = null;
   function place(){
+    /* inside TTM LENS (desktop): a compact pill in the chart's own toolbar, next to the time frames. Phones keep LENS as it is. */
+    var T = document.querySelector('#ttc:not(.pane) > .tb');
+    if(T && window.innerWidth > 760){ if(el.parentNode !== T){ var spc = T.querySelector(':scope > .sp'); T.insertBefore(el, spc || null); } if(bar){ bar.remove(); bar = null; } return; }
+    if(LENSPG){ if(el.parentNode) el.parentNode.removeChild(el); return; }
     var b = document.getElementById('ttmLive');
     if(b){ if(el.parentNode !== b) b.appendChild(el); if(bar){ bar.remove(); bar = null; } }
     else { if(!bar){ bar = document.createElement('div'); bar.id = 'ttmSessBar'; document.body.insertBefore(bar, document.body.firstChild); } if(el.parentNode !== bar) bar.appendChild(el); } }
@@ -67,5 +73,5 @@
       return '<div class="rw"><span>' + TH[k].ico + ' ' + TH[k].name + '</span>' + (on ? '<span class="on">Live · closes in ' + fmt((on.c - now) / 1000) + '</span>' : '<span class="mt">' + (x.nx ? 'Opens in ' + fmt((x.nx.o - now) / 1000) : '—') + '</span>') + '</div>'; }).join('') +
       '<a class="lk" href="' + BASE + 'crypto/index.html#tradinghours">Full trading hours →</a><div class="mt" style="font-size:10.5px;margin-top:4px;font-weight:500">Core hours of each region\'s exchanges. Crypto trades 24/7.</div>'; }
   fetch(BASE + 'exchange_holidays.json?' + Date.now().toString(36).slice(0, 6)).then(function(r){ return r.ok ? r.json() : null; }).then(function(j){ if(j && j.exchanges){ HOL = j.exchanges; tick(); } }).catch(function(){});
-  tick(); setInterval(tick, 30000);
+  tick(); setInterval(tick, 30000); setInterval(place, 1000);
 })();
