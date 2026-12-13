@@ -129,7 +129,8 @@ window.addEventListener('error', ev => { if(TRK.errs++ < 5) track('error', Strin
 const trkEnd = () => { if(!TRK.ready || TRK.ended) return; TRK.ended = true; trkDwell(); track('end', null, {dur: Math.round((Date.now() - TRK.t0) / 1000)}); trkFlush(true); };
 document.addEventListener('visibilitychange', () => { if(document.visibilityState === 'hidden'){ trkDwell(); trkFlush(true); } else { TRK.secT = Date.now(); } });
 window.addEventListener('pagehide', trkEnd);
-setInterval(() => { if(!document.hidden) trkFlush(); }, 8000);
+window.TTM_NOPOLL = true;   // Supabase went over its free quota (Dec 2026): background polling is OFF. Set to false to bring live updates back.
+setInterval(() => { if(!window.TTM_NOPOLL && !document.hidden) trkFlush(); }, 8000);
 document.addEventListener('click', ev => { const t = ev.target; if(t && t.id === 'ttmTrkToggle'){ ev.preventDefault(); try{ if(localStorage.getItem('ttm_no_track') === '1') localStorage.removeItem('ttm_no_track'); else localStorage.setItem('ttm_no_track', '1'); }catch(err){} trkNote(); } });
 function trkNote(){ const n = document.getElementById('ttmTrkNote'); if(!n) return; const off = trkOff(); n.innerHTML = 'We count which pages and buttons are used, never what you type, to improve the terminal. Tracking is currently <b>' + (off ? 'off' : 'on') + '</b> for this device. <a href="#" id="ttmTrkToggle" style="color:var(--gold2)">' + (off ? 'Turn on' : 'Turn off') + '</a>'; }
 
@@ -212,7 +213,7 @@ function toast(ev){
   d.querySelector('button').onclick = () => d.remove(); box.appendChild(d); setTimeout(() => { if(d.parentNode) d.remove(); }, 90000);
   track('feat', 'feed_toast');
 }
-setInterval(() => feedPoll(false), 45000); setTimeout(() => feedPoll(true), 4000);
+setInterval(() => { if(!window.TTM_NOPOLL) feedPoll(false); }, 45000); setTimeout(() => feedPoll(true), 4000);
 
 // @name suggestions: typing @ and a few letters in any box marked data-at="1" lists matching members; the pick fills in "@name ".
 // Admin sees every member with a handle; everyone else sees the names that have posted in the chat rooms.
@@ -408,7 +409,7 @@ async function syncInit(){
     else SYNC = {state: 'ok', at: Date.now()};
   }catch(err){ SYNC.state = 'error'; } ui();
 }
-setInterval(() => { if(USER && !document.hidden && can('sync') && !dirtyT) syncInit(); }, 90000);
+setInterval(() => { if(!window.TTM_NOPOLL && USER && !document.hidden && can('sync') && !dirtyT) syncInit(); }, 90000);
 
 
 // ---------- level badges: shows on every section link which plan unlocks it (from the admin access ticks)
@@ -677,7 +678,7 @@ document.addEventListener('click', ev => {
   else if(t.dataset.pcopy){ try{ navigator.clipboard.writeText(t.dataset.pcopy); const o0 = t.textContent; t.textContent = 'Copied'; setTimeout(() => { t.textContent = o0; }, 1500); }catch(err){} }
   else if(t.id === 'ttmRenewX'){ const b = $('ttmRenew'); if(b){ try{ localStorage.setItem('ttm_renew_dismiss', JSON.stringify(b.dataset.k)); }catch(err){} b.remove(); } }
 });
-setInterval(() => { try{ saleBanner(); bundleBanner(); }catch(err){} }, 60000); setInterval(bundleLeftPoll, 30000); setInterval(billLoad, 600000);
+setInterval(() => { try{ saleBanner(); bundleBanner(); }catch(err){} }, 60000); setInterval(() => { if(!window.TTM_NOPOLL) bundleLeftPoll(); }, 30000); setInterval(() => { if(!window.TTM_NOPOLL) billLoad(); }, 600000);
 (function(){ const c = document.createElement('style'); c.textContent = `#ttmSale,#ttmRenew,#ttmBundle{padding:9px 16px;display:flex;gap:12px;align-items:center;justify-content:center;flex-wrap:wrap;font-size:14px;color:var(--text,#eee);text-align:center}#ttmSale{background:linear-gradient(90deg,rgba(229,83,75,.28),rgba(232,176,56,.2));border-bottom:1px solid #e5534b}#ttmRenew{background:linear-gradient(90deg,rgba(142,162,255,.22),rgba(142,162,255,.08));border-bottom:1px solid #8ea2ff}#ttmBundle{background:linear-gradient(90deg,rgba(232,176,56,.13),rgba(232,176,56,.04));border-bottom:1px solid rgba(232,176,56,.35);padding:6px 14px;font-size:12.5px;gap:10px}#ttmBundle a{padding:4px 10px;font-size:12px}#ttmBundle .bl-n{background:rgba(0,0,0,.35);border-radius:999px;padding:2px 10px;color:#ffd36b}#ttmSale a,#ttmRenew a,#ttmBundle a{background:var(--gold,#e8b038);color:#111;border-radius:8px;padding:5px 12px;font-weight:800;text-decoration:none}#ttmRenewX{background:none;border:0;color:inherit;font-size:20px;cursor:pointer;opacity:.7}
 #ttmPay{position:fixed;inset:0;z-index:100000;background:rgba(0,0,0,.72);display:flex;align-items:flex-start;justify-content:center;overflow:auto;padding:24px 14px}.pay-box{position:relative;background:#141416;border:1px solid var(--line,#333);border-radius:18px;max-width:470px;width:100%;padding:22px 20px;box-shadow:0 20px 60px rgba(0,0,0,.6);margin:auto}.pay-box h3{margin:0 0 12px;font-size:20px}.pay-x{position:absolute;right:12px;top:8px;background:none;border:0;color:var(--mute,#999);font-size:26px;cursor:pointer}.pay-tabs{display:flex;gap:6px;margin:0 0 10px}.pay-tabs button{flex:1;padding:10px 6px;border-radius:10px;border:1px solid var(--line,#333);background:rgba(255,255,255,.04);color:var(--text,#eee);font:inherit;font-weight:700;cursor:pointer}.pay-tabs button.on{background:var(--gold,#e8b038);color:#111;border-color:var(--gold,#e8b038)}.pay-price{font-size:15px;margin:12px 0 4px}.pay-price b{font-size:34px;letter-spacing:-.02em}.pay-price span{color:var(--mute,#999)}.pay-price s{color:var(--mute,#999)}.pay-sale{color:#3fb97a;font-size:13px;font-weight:700;margin:2px 0}.pay-ul{margin:12px 0;padding-left:18px;font-size:13px;color:var(--mute,#aaa);line-height:1.5}.pay-acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.pay-acts .rr-btn{flex:1}.pay-lab{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--mute,#999);margin:12px 0 4px}.pay-big{font-size:18px}.pay-big b{font-size:40px;letter-spacing:-.02em;color:var(--gold2,#e8b038)}.pay-net{font-weight:800;font-size:16px}.pay-addr{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.pay-addr code{word-break:break-all;font-size:13px;background:rgba(255,255,255,.06);padding:8px 10px;border-radius:8px;flex:1;min-width:200px}.pay-cp{background:rgba(255,255,255,.08);border:1px solid var(--line,#333);color:var(--text,#eee);border-radius:8px;padding:6px 12px;font:inherit;font-size:13px;cursor:pointer}.pay-wait{display:flex;gap:8px;align-items:center;font-size:14px;margin-top:6px}.pay-dot{width:10px;height:10px;border-radius:50%;background:#3fb97a;animation:payP 1.2s ease-out infinite}@keyframes payP{0%{box-shadow:0 0 0 0 rgba(63,185,122,.7)}100%{box-shadow:0 0 0 12px transparent}}`; document.head.appendChild(c); })();
 
@@ -1321,7 +1322,7 @@ function chatUi(){
       eb.addEventListener('click', ev => { const k = ev.target.closest && ev.target.closest('[data-ce]'); if(!k) return; const ti = $('chIn'), e0 = k.dataset.ce, a = ti.selectionStart == null ? ti.value.length : ti.selectionStart, z = ti.selectionEnd == null ? a : ti.selectionEnd; ti.value = ti.value.slice(0, a) + e0 + ti.value.slice(z); ti.focus(); ti.selectionStart = ti.selectionEnd = a + e0.length; }); } }
 
   const n = chUnread(); b.innerHTML = (isAdm() ? 'Inbox' : 'Message TTM') + (n ? `<i>${n}</i>` : '');
-  if(!CH.t){ CH.t = setInterval(() => { if(!document.hidden) chatLoad(); }, 8000); chatLoad(); }
+  if(!CH.t){ CH.t = setInterval(() => { if(!window.TTM_NOPOLL && !document.hidden) chatLoad(); }, 8000); chatLoad(); }
   if(location.hash === '#chat'){ try{ history.replaceState(null, '', location.pathname + location.search); }catch(err){} chatToggle(true); }
 }
 const css5 = document.createElement('style');
@@ -1347,7 +1348,7 @@ async function rmUnread(){
     if(seen == null || viewing){ rmSeenSet(k, top); RMU[k] = 0; } else RMU[k] = x.json.filter(m => m.id > seen && m.user_id !== USER.id).length; }
   commBtn(); rmTabs();
 }
-setInterval(() => { if(!document.hidden) rmUnread(); }, 30000); setTimeout(rmUnread, 3000);
+setInterval(() => { if(!window.TTM_NOPOLL && !document.hidden) rmUnread(); }, 30000); setTimeout(rmUnread, 3000);
 function commHref(){ return TERM === 'crypto' ? '#community' : BASE + 'crypto/index.html' + (window.innerWidth >= 1100 ? '?dock=1' : '#community'); }
 function commBtn(){
   let b = $('ttmCommBtn'); if(!b){ b = document.createElement('a'); b.id = 'ttmCommBtn'; document.body.appendChild(b); }
@@ -1451,7 +1452,7 @@ function liveBanner(){
   try{ if(window.ttmSessPlace) window.ttmSessPlace(); }catch(x){}
   if(!b.dataset.wired){ b.dataset.wired = '1'; b.addEventListener('click', async ev => { const z = ev.target.closest('[data-lvend]'); if(z){ ev.preventDefault(); const id = z.dataset.lvend, r = await api('/rest/v1/ttm_live?id=eq.' + id, {method: 'PATCH', headers: {Prefer: 'return=minimal'}, body: JSON.stringify({ended_at: new Date().toISOString()})}); if(r.ok){ const row = LIVE.rows.find(x => String(x.id) === String(id)); if(row) row.ended_at = new Date().toISOString(); liveBanner(); } else alert('Could not end the session. Run supabase/live_end.sql in Supabase first.'); return; } const a = ev.target.closest('[data-lvjoin]'); if(!a) return; ev.preventDefault(); liveJoin(a.dataset.lvjoin); }); }
 }
-setInterval(liveLoad, 60000); setInterval(liveBanner, 30000); setTimeout(liveLoad, 2500);
+setInterval(() => { if(!window.TTM_NOPOLL) liveLoad(); }, 60000); setInterval(liveBanner, 30000); setTimeout(liveLoad, 2500);
 const LVD = [[1, 'Mon'], [2, 'Tue'], [3, 'Wed'], [4, 'Thu'], [5, 'Fri'], [6, 'Sat'], [0, 'Sun']], LV = {edit: null};
 const lvDays = () => Array.from(document.querySelectorAll('.lvDow')).filter(c => c.checked).map(c => +c.value);
 const lvDowOf = x => Array.isArray(x.repeat_dow) && x.repeat_dow.length ? x.repeat_dow : x.repeat_days ? [new Date(x.starts_at).getDay()] : [];
@@ -1562,7 +1563,7 @@ document.addEventListener('change', async ev => { const t = ev.target; if(!t || 
   let r = {ok: true}; for(const pid of ids){ r = await api('/rest/v1/rpc/ttm_poll_set_end', {method: 'POST', body: JSON.stringify({p_id: pid, p_ends: ends})}); if(!r.ok) break; }
   if(!r.ok){ if(n) n.textContent = 'Could not change the poll. Run supabase/polls_end.sql in Supabase (the newest version).'; t.value = ''; return; }
   if(n) n.textContent = v === 'now' ? (ids.length > 1 ? ids.length + ' polls closed' : 'Poll closed') + '. You will get the results as an alert' + (ids.length > 1 ? 's' : '') + '.' : v === 'none' ? 'Poll set to stay open with no end.' : 'Poll timeline set: it closes in ' + pollLeft(ends) + '.'; if(n && nSame === 0) n.textContent += ' No poll with the same wording was found in other rooms, so only this one changed.'; RM.sig = ''; rmLoad(true); if(v === 'now' || ends === 0){ setTimeout(pollDoneCheck, 1500); try{ const tk = await window.ttmWho().token(); await fetch(CFG.url + '/functions/v1/holds-watch', {method: 'POST', headers: {apikey: CFG.key, Authorization: 'Bearer ' + tk, 'Content-Type': 'application/json'}, body: JSON.stringify({action: 'polls'})}); }catch(x){} } });
-setTimeout(pollDoneCheck, 7000); setInterval(pollDoneCheck, 300000);
+setTimeout(pollDoneCheck, 7000); setInterval(() => { if(!window.TTM_NOPOLL) pollDoneCheck(); }, 300000);
 function pollForm(){
   const box = $('rmPollBox'); if(!box) return; if(box.dataset.open === '1'){ box.style.display = 'none'; box.dataset.open = ''; return; }
   box.dataset.open = '1'; box.style.display = 'block'; const inp = (id, ph) => `<input id="${id}" placeholder="${ph}" maxlength="100" autocomplete="off" style="width:100%;box-sizing:border-box;margin-bottom:6px">`;
@@ -1786,7 +1787,7 @@ setInterval(() => { let v = null; try{ v = JSON.parse(sessionStorage.getItem('tt
 setTimeout(async () => { let v = null; try{ v = JSON.parse(sessionStorage.getItem('ttm_pend_chart') || 'null'); }catch(x){} if(!v || !document.getElementById('community')) return; try{ sessionStorage.removeItem('ttm_pend_chart'); }catch(x){} for(let k = 0; k < 40 && !(USER && chatOK()); k++) await new Promise(z => setTimeout(z, 400)); const b = await (await fetch(v.d)).blob(); window.ttmPostImage(b, v.t); }, 1500);
 document.addEventListener('change', ev => { if(ev.target && ev.target.id === 'rmGap'){ try{ localStorage.setItem('ttm_rm_gap', ev.target.value); }catch(x){} } });
 setInterval(() => { const g = $('rmGap'); if(g && !g.dataset.init){ g.dataset.init = '1'; try{ g.value = localStorage.getItem('ttm_rm_gap') || '0'; }catch(x){} } }, 1500);
-setInterval(() => { if($('rmSched') && !document.hidden) schedLoad(); }, 20000);
+setInterval(() => { if(!window.TTM_NOPOLL && $('rmSched') && !document.hidden) schedLoad(); }, 20000);
 setTimeout(() => { const g = $('rmGap'); if(g){ try{ g.value = localStorage.getItem('ttm_rm_gap') || '0'; }catch(x){} g.dataset.init = '1'; } schedLoad(); }, 2500);
 // Dock the chat on the right (desktop): the terminal shrinks to make room, so you can chat and still move around.
 function rmLive(){ return location.hash === '#community' || document.body.classList.contains('rm-dock'); }
@@ -1803,7 +1804,7 @@ window.addEventListener('resize', () => { if(document.body.classList.contains('r
 document.addEventListener('click', ev => { const t = ev.target && ev.target.closest ? ev.target.closest('#ttmCommBtn') : null; if(t && TERM !== 'crypto') t.href = commHref(); }, true);
 setTimeout(() => { try{ if(TERM === 'crypto' && $('rmApp') && new URLSearchParams(location.search).get('dock') === '1'){ const u = new URL(location.href); u.searchParams.delete('dock'); history.replaceState(null, '', u.pathname + u.search + u.hash); if(location.hash !== '#community') rmDock(true); } }catch(x){} }, 1600);
 setTimeout(() => { try{ if(TERM === 'crypto' && $('rmApp') && localStorage.getItem('ttm_rm_dock') === '1' && location.hash !== '#community' && window.innerWidth >= RMDW) rmDock(true); }catch(x){} }, 2200);
-function rmStart(){ if(!$('rmApp')) return; clearInterval(RM.timer); RM.timer = setInterval(() => { if(!document.hidden && rmLive()) rmLoad(false); }, 4000); }
+function rmStart(){ if(!$('rmApp')) return; clearInterval(RM.timer); RM.timer = setInterval(() => { if(!window.TTM_NOPOLL && !document.hidden && rmLive()) rmLoad(false); }, 4000); }
 function rmAdminHtml(){ return `<div class="rr-card"><h3>Chat room mutes</h3><p class="calendar-note" style="margin:0 0 10px">Who can read and write each room is set in the access table above (rows "Chat room"). Muted members can still read but cannot post. Mute someone below, or press <b>mute</b> on any of their messages in the room. Delete any message with <b>delete</b> (tap twice).</p>
 <div style="display:flex;gap:8px;flex-wrap:wrap;margin:0 0 10px"><input id="rmMuteWho" placeholder="@X name or email" autocomplete="off" style="flex:1;min-width:180px"><select id="rmMuteRoom"><option value="all">All rooms</option><option value="free">Free room</option><option value="premium">Premium room</option><option value="pro">Pro room</option></select><button class="rr-btn sm" id="rmMuteBtn">Mute</button></div><p class="calendar-note" id="rmMuteNote" style="margin:0 0 8px"></p><div id="rmMutes"></div></div>`; }
 async function rmMute(uid, room){ const r = await api('/rest/v1/ttm_room_mutes', {method: 'POST', headers: {Prefer: 'resolution=ignore-duplicates,return=minimal'}, body: JSON.stringify({user_id: uid, room})}); rmMutesLoad(); return r.ok; }
@@ -1872,7 +1873,7 @@ document.addEventListener('click', async ev => { const t = ev.target; if(!t || !
     if(r.ok){ UN.edit = null; unLoad(); } else n.textContent = 'Could not save. Run supabase/unlocks.sql in Supabase first.'; }
 });
 window.addEventListener('hashchange', () => { if(location.hash === '#tokenevents') unLoad(); });
-setTimeout(unLoad, 2500); setInterval(() => { if(!document.hidden && UN.edit == null) unLoad(); }, 120000);
+setTimeout(unLoad, 2500); setInterval(() => { if(!window.TTM_NOPOLL && !document.hidden && UN.edit == null) unLoad(); }, 120000);
 
 // ---------- Disclaimer gate ----------
 const DISC_VER = '2026-11-02';
@@ -1917,7 +1918,7 @@ async function presLoad(){ const box = $('rmOnline'); if(!box || !USER) return; 
   const r = await api('/rest/v1/ttm_presence?select=user_id,name&hidden=eq.false&seen=gt.' + encodeURIComponent(since) + '&order=name.asc&limit=100');
   if(!r.ok || !Array.isArray(r.json)){ box.textContent = ''; return; } const l = r.json; PRES.list = l;
   box.innerHTML = l.length ? `<span style="color:#3fb47a">●</span> <b>${l.length} online now</b> <span style="color:var(--mute)">· ${l.slice(0, 12).map(x => e(x.name)).join(', ')}${l.length > 12 ? ' and ' + (l.length - 12) + ' more' : ''}</span>` : '<span style="color:var(--mute)">Nobody else is online right now.</span>'; }
-setInterval(presBeat, 30000); setInterval(() => { if(rmLive() && !document.hidden) presLoad(); }, 12000);
+setInterval(() => { if(!window.TTM_NOPOLL) presBeat(); }, 30000); setInterval(() => { if(!window.TTM_NOPOLL && rmLive() && !document.hidden) presLoad(); }, 12000);
 document.addEventListener('visibilitychange', () => { if(!document.hidden){ presBeat(); if(rmLive()) presLoad(); } });
 setTimeout(presBeat, 3500);
 

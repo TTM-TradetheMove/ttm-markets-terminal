@@ -429,7 +429,7 @@ app.addEventListener('change', ev => { if(ev.target && ev.target.id === 'srt'){ 
 window.addEventListener('resize', () => { const h = edit ? null : R.find(x => x.id === sel); if(h) drawChart(h); });
 ratesLoad().then(() => { try{ if(R && R.length) paint(); }catch(e){} });
 let tries = 0, shown = false; const boot = setInterval(() => { const w = window.ttmWho ? window.ttmWho() : null; tries++; if(w && w.user && w.ready){ clearInterval(boot); load(); } else if(tries === 50){ shown = true; OK = false; paint(); } else if(tries > 400){ clearInterval(boot); } }, 150);
-setInterval(() => { if(OK && !edit && document.visibilityState === 'visible') liveRefresh(); }, 90000);
+setInterval(() => { if(!window.TTM_NOPOLL && OK && !edit && document.visibilityState === 'visible') liveRefresh(); }, 90000);
 })();
 </script>
 <script src="../sessionclock.js?v=1796895000"></script>

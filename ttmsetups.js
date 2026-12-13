@@ -78,7 +78,7 @@ async function boot(){
       }catch(err){ say(err.message || 'Could not post.'); } finally { t.disabled = false; }
     }
   });
-  await load(body); timer = setInterval(() => { if(location.hash === '#setups' && !document.hidden) load(body); }, 60000);
+  await load(body); timer = setInterval(() => { if(!window.TTM_NOPOLL && location.hash === '#setups' && !document.hidden) load(body); }, 60000);
 }
 window.addEventListener('hashchange', () => { if(location.hash === '#setups') boot(); });
 let tries = 0; const iv = setInterval(() => { boot(); if(started || ++tries > 60) clearInterval(iv); }, 700);

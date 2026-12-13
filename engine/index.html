@@ -458,6 +458,6 @@ window.addEventListener('ttm-hide', paint);
 let tries = 0; try{ if(localStorage.getItem('ttm_auth_v1') && window.ttmApi) load(); }catch(e){}
 const setHH = () => { const h = document.querySelector('header'); if(h) document.documentElement.style.setProperty('--hh', h.offsetHeight + 'px'); }; setHH(); window.addEventListener('resize', setHH); setTimeout(setHH, 600);
 const boot = setInterval(() => { const w = window.ttmWho ? window.ttmWho() : null; if(w && w.ready){ clearInterval(boot); if(w.user && w.tester){ load(); paint(); } else paint(); } else if(++tries > 120){ clearInterval(boot); paint(); } }, 100);
-setInterval(() => { const w = window.ttmWho ? window.ttmWho() : null; if(w && w.user && w.tester && !document.hidden){ load(); if(tab === 'calls') cbLoad(); } }, 30000);
+setInterval(() => { const w = window.ttmWho ? window.ttmWho() : null; if(w && w.user && w.tester && !document.hidden && (!window.TTM_NOPOLL || w.admin)){ load(); if(tab === 'calls') cbLoad(); } }, 30000);
 })();
 </script></body></html>

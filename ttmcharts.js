@@ -1892,7 +1892,7 @@ let ALSRV = {t: 0, rows: []};
 /* alerts sent to your phone also pop up here, whichever chart you have open (the chart only checks its own ticker) */
 const ALSEEN = {t: new Date().toISOString(), on: 0};
 async function alSrvPoll(){ if(PANE || !window.ttmApi) return; try{ const r = await window.ttmApi('/rest/v1/ttm_my_alerts?select=ukey,title,body,ts&order=ts.asc&limit=10&ts=gt.' + encodeURIComponent(ALSEEN.t)), j = r && r.json; if(!Array.isArray(j)) return; j.forEach(x => { ALSEEN.t = x.ts; if(Date.now() - (ALREC[x.title] || 0) < 180000) return; const p = String(x.ukey || '').split('~'); if(!x.title || String(x.title).indexOf('TTM test') >= 0) return; alToast(x.title, x.body || '', p.length >= 4 ? p[1] : '', p.length >= 4 ? p[2] : '', p.length >= 4 ? p[3] : ''); try{ playTone(null, 'other'); }catch(e){} }); }catch(e){} }
-function alSrvStart(){ if(ALSEEN.on || PANE) return; ALSEEN.on = setInterval(alSrvPoll, 20000); alKeepAwake(); }
+function alSrvStart(){ if(ALSEEN.on || PANE) return; ALSEEN.on = setInterval(() => { if(!window.TTM_NOPOLL) alSrvPoll(); }, 20000); alKeepAwake(); }
 /* alerts must keep working and sounding when LENS is minimised or on another tab: a timer inside a worker is not slowed down like the page's own timers, and the sound is unlocked by your first click */
 let ALW = null, ALHB = 0;
 function alKeepAwake(){ if(ALW) return; try{ const un = () => { try{ AC = AC || new (window.AudioContext || window.webkitAudioContext)(); if(AC.state === 'suspended') AC.resume(); }catch(e){} }; ['pointerdown', 'keydown', 'touchstart'].forEach(ev => document.addEventListener(ev, un, {passive: true})); document.addEventListener('visibilitychange', () => { if(!document.hidden) un(); });
