@@ -1,0 +1,36 @@
+name: TTM indicators on 15m / 1h / 2h backtest
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - scripts/backtest_ttmind.py
+
+permissions:
+  contents: write
+
+concurrency:
+  group: backtest-ttmind
+  cancel-in-progress: false
+
+jobs:
+  backtest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 170
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install numpy pandas
+      - name: Run backtest (top 50 coins, taker and maker costs)
+        run: timeout 160m python3 -u scripts/backtest_ttmind.py
+      - name: Commit results to this branch
+        run: |
+          git config user.name "ttm-calendar-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add backtest_ttmind.json backtest_ttmind.md
+          if git diff --cached --quiet; then echo "No changes"; else
+            git commit -m "TTM indicators lower-timeframe backtest results"
+            for i in 1 2 3 4; do git pull --rebase -X theirs origin "$GITHUB_REF_NAME" && git push origin HEAD:"$GITHUB_REF_NAME" && break; sleep 5; done
+          fi

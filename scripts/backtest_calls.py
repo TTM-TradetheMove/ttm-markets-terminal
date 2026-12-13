@@ -99,6 +99,17 @@ def portfolio(T, risk=RISK, lev=LEV):
     return account(sorted(T, key=lambda x: x['t0']), risk, lev)
 
 
+def btc_regime():
+    """BTC daily close vs its 200-day average, from btc_daily.json (in the repo). Returns {date: 'bull'|'bear'}; a trade uses the regime of the day BEFORE it opens (no look-ahead)."""
+    b = json.load(open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "btc_daily.json")))
+    c = pd.Series(b["closes"], index=pd.date_range(b["first"], periods=len(b["closes"]), freq="D", tz="UTC")); sma = c.rolling(200).mean()
+    return {d.date(): ("bull" if c[d] > sma[d] else "bear") for d in c.index if not np.isnan(sma[d])}
+
+
+def reg_of(t, REG):
+    return REG.get((t["t0"].normalize() - pd.Timedelta(days=1)).date())
+
+
 def main():
     res = {}; ALLT = {}; spans = []
     for k, y in ASSETS.items():
@@ -148,6 +159,30 @@ def main():
                 full = [x for g in grp for x in ALLT[g] if x["side"] in sides]; last = [x for x in full if x["t0"] >= cutT]
                 f = portfolio(full, rk); l = portfolio(last, rk)
                 md.append(f"| {bname} | {dname} | {rk*100:.0f}% | {(f[0]/START-1)*100:+.0f}% | {(l[0]/START-1)*100:+.0f}% | {f[1]*100:.0f}% | {l[1]*100:.0f}% |")
+    # ---- market regime: BTC above / below its 200-day average. Should the bot only go long in a bull market and only short in a bear market? ----
+    fm = lambda v, d=1: "-" if v is None else f"{v:.{d}f}"
+    REG = btc_regime(); RT = {k: [dict(x, reg=reg_of(x, REG)) for x in T] for k, T in ALLT.items()}
+    allr = [x for T in RT.values() for x in T if x["reg"]]
+    nb = sum(1 for d, v in REG.items() if v == "bull" and pd.Timestamp(d, tz="UTC") >= t_lo); nr = sum(1 for d, v in REG.items() if v == "bear" and pd.Timestamp(d, tz="UTC") >= t_lo)
+    md += ["", "## Bull vs bear: should the bot go directional?", "", f"Regime = BTC daily close above (bull) or below (bear) its 200-day average, taken from the day before each trade opens. In the test window: {nb} bull days, {nr} bear days.", "",
+           "### Every trade on every coin, split by regime", "", "| Regime | Side | Trades | Win % | Avg R | Profit factor |", "|---|---|---|---|---|---|"]
+    for rg in ("bull", "bear"):
+        for sd, nm in (("b", "long"), ("s", "short")):
+            st = stats([x for x in allr if x["reg"] == rg and x["side"] == sd])
+            md.append(f"| {rg} | {nm} | {st['n']} | {fm(st.get('win'),0)} | {fm(st.get('avgR'),3)} | {fm(st.get('pf'),2)} |")
+    rules = (("Both ways, always (now)", lambda x: True), ("Directional: longs in bull, shorts in bear", lambda x: (x["reg"] == "bull" and x["side"] == "b") or (x["reg"] == "bear" and x["side"] == "s")),
+             ("Shorts always", lambda x: x["side"] == "s"), ("Longs always", lambda x: x["side"] == "b"), ("Both in bull, shorts only in bear", lambda x: x["reg"] == "bull" or x["side"] == "s"))
+    baskets = (("Live list (JUP, AVAX, LINK, INJ, LDO, AAVE)", ["JUP", "AVAX", "LINK", "INJ", "LDO", "AAVE"]), ("AAVE+LDO+INJ+LINK", ["AAVE", "LDO", "INJ", "LINK"]), (f"All {len(RT)} coins", list(RT)))
+    md += ["", "### Account results by rule (one shared balance, $1,000, 4% risk, 5x)", "", "| Coins | Rule | Trades | Full period | Max DD | Last 40% only | Max DD last 40% |", "|---|---|---|---|---|---|---|"]
+    for bn, grp in baskets:
+        grp = [g for g in grp if g in RT]
+        for rn, fn in rules:
+            full = [x for g in grp for x in RT[g] if x["reg"] and fn(x)]; last = [x for x in full if x["t0"] >= cutT]; F = portfolio(full); L = portfolio(last)
+            md.append(f"| {bn} | {rn} | {len(full)} | {(F[0]/START-1)*100:+.0f}% | {F[1]*100:.0f}% | {(L[0]/START-1)*100:+.0f}% | {L[1]*100:.0f}% |")
+    md += ["", "### Per coin: both ways vs directional (full period, own $1,000 each)", "", "| Coin | Both ways | Directional | Longs in bull | Shorts in bear | Shorts in bull | Longs in bear |", "|---|---|---|---|---|---|---|"]
+    for k, T in sorted(RT.items()):
+        T = [x for x in T if x["reg"]]; r = lambda fn: (account([x for x in T if fn(x)])[0] / START - 1) * 100
+        md.append(f"| {k} | {r(lambda x: True):+.0f}% | {r(rules[1][1]):+.0f}% | {r(lambda x: x['reg']=='bull' and x['side']=='b'):+.0f}% | {r(lambda x: x['reg']=='bear' and x['side']=='s'):+.0f}% | {r(lambda x: x['reg']=='bull' and x['side']=='s'):+.0f}% | {r(lambda x: x['reg']=='bear' and x['side']=='b'):+.0f}% |")
     open(f"backtest_calls{TAG}.md", "w").write("\n".join(md) + "\n"); print("\n".join(md))
 
 
