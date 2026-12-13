@@ -201,4 +201,45 @@ push({id: 'lab_ls4', name: '4hr Long & Short, Stoch RSI (test)', pane: 'sub', ra
     c.lineWidth = 2; for(let i = Math.max(1, i0); i <= i1; i++){ if(k[i] == null || k[i - 1] == null) continue; const t = Math.max(0, Math.min(1, k[i] / 100)); c.strokeStyle = 'rgb(' + Math.round(128 * (1 - t)) + ',0,' + Math.round(128 * (1 - t) + 255 * t) + ')'; c.beginPath(); c.moveTo(X(i - 1), yy(k[i - 1])); c.lineTo(X(i), yy(k[i])); c.stroke(); } c.lineWidth = 1;
     const CO = {l: ['#40ff00', 4], s: ['#ff0000', 4], lc: ['#62ff00', 6.5], sc: ['#fc0000', 6.5], el2: ['#e7eaf1', 3.5], el3: ['#fff700', 3.5], es2: ['#ff7878', 3.5], es3: ['#ff00f2', 3.5]};
     all.forEach(e => { if(e.i < i0 || e.i > i1 || k[e.i] == null) return; const z = CO[e.k]; c.strokeStyle = z[0]; c.lineWidth = 2.2; c.beginPath(); c.arc(X(e.i), yy(k[e.i]), z[1], 0, 7); c.stroke(); if(e.k === 'lc' || e.k === 'sc'){ c.fillStyle = z[0]; c.fill(); } }); c.lineWidth = 1; }});
+
+/* ============ 11. TTM Long/Short with Targets (RSI 30 / 70 entries, ATR stop, Fibonacci targets) ============ */
+function lstCalc(r){ const q = P('lab_lst'), n = r.length, cl = r.map(x => x.c), rsi = rsiA(cl, Math.round(pn(q, 'rsi', 14))), A = atrA(r, Math.round(pn(q, 'atr', 14))), st = step(r), mins = st / 6e4;
+  const LB = Math.round(+q.lb > 0 ? +q.lb : mins <= 5 ? 50 : mins <= 60 ? 100 : 150), OS = pn(q, 'os', 30), OB = pn(q, 'ob', 70), SLM = pn(q, 'sl', 1.5), F = [pn(q, 'f1', 1.272), pn(q, 'f2', 1.618), pn(q, 'f3', 2)], CU = [+q.c1 || 0, +q.c2 || 0, +q.c3 || 0, +q.c4 || 0], part = q.ex === 'part', dir = q.dir || 'both';
+  const out = []; let tr = null;
+  for(let i = LB; i < n; i++){ const x = r[i];
+    if(tr){ const L = tr.side === 'b', ev = tr.ev;
+      for(let k = 0; k < tr.tps.length; k++){ const t = tr.tps[k]; if(t.hit < 0 && (L ? x.c >= t.p : x.c <= t.p)){ t.hit = i; ev.push({i, k: 'tp' + t.n}); if(part){ tr.part += t.w * (L ? 1 : -1) * (t.p - tr.e) / tr.e; tr.left -= t.w; } if(!tr.be){ tr.be = true; tr.sl = tr.e; ev.push({i, k: 'be'}); } } }
+      const last = tr.tps[tr.tps.length - 1], slHit = L ? x.c <= tr.sl : x.c >= tr.sl;
+      if(slHit || last.hit >= 0){ const px = slHit ? x.c : last.p; tr.part += tr.left * (L ? 1 : -1) * (px - tr.e) / tr.e; tr.left = 0; tr.end = i; tr.res = slHit ? (tr.be ? 'be' : 'sl') : 'tp'; if(slHit) ev.push({i, k: 'sl'}); out.push(tr); tr = null; }
+      continue; }
+    if(rsi[i] == null || rsi[i - 1] == null || A[i] == null) continue; let side = null; if(rsi[i - 1] <= OS && rsi[i] > OS) side = 'b'; else if(rsi[i - 1] >= OB && rsi[i] < OB) side = 's'; if(!side || (dir !== 'both' && dir !== side)) continue;
+    let hi = -Infinity, lo = Infinity; for(let k = i - LB + 1; k <= i; k++){ hi = Math.max(hi, r[k].h); lo = Math.min(lo, r[k].l); } const rg = hi - lo, e = x.c, L = side === 'b'; if(!(rg > 0)) continue;
+    let hp = -Infinity; for(let k = i - LB + 1; k < i; k++) hp = Math.max(hp, r[k].h); const brk = x.c > hp;   /* closed above the range's earlier high = breakout (uses the candles before this one) */
+    let t4 = L ? [lo + rg * .379, lo + rg * .49, lo + rg * .615, lo + rg * .78] : [hi - rg * .379, hi - rg * .49, hi - rg * .615, hi - rg * .78];
+    if(L && brk){ t4[0] = hi + rg * F[0]; t4[1] = hi + rg * F[1]; t4[2] = hi + rg * F[2]; }
+    t4 = t4.map((v, k) => CU[k] > 0 ? CU[k] : v);
+    /* skip targets on the wrong side of the entry; no trade if even the last target is on the wrong side */
+    if(L ? t4[3] <= e : t4[3] >= e) continue; const tps = t4.map((p, k) => ({n: k + 1, p, hit: -1, w: .25})).filter(t => L ? t.p > e : t.p < e); if(!tps.length) continue; tps.forEach(t => { t.w = 1 / tps.length; });
+    tr = {i, side, e, sl: e - (L ? 1 : -1) * SLM * A[i], sl0: e - (L ? 1 : -1) * SLM * A[i], tps, be: false, part: 0, left: 1, end: -1, res: 'open', ev: [{i, k: side === 'b' ? 'long' : 'short'}], slD: SLM * A[i] / e, skipped: 4 - tps.length}; }
+  if(tr){ tr.end = n - 1; out.push(tr); }
+  const risk = pn(q, 'risk', 2) / 100, lev = pn(q, 'lev', 5), fee = (+q.fee >= 0 ? +q.fee : .06) / 100; let bal = 1000, peak = 1000, dd = 0, gw = 0, gl = 0, wins = 0, sumR = 0, nC = 0;
+  out.forEach(t => { if(t.res === 'open') return; nC++; const net = t.part - 2 * fee, notional = Math.min(bal * risk / t.slD, bal * lev), pnl = notional * net; bal += pnl; if(pnl > 0){ wins++; gw += pnl; } else gl -= pnl; sumR += net / t.slD; peak = Math.max(peak, bal); dd = Math.max(dd, (peak - bal) / peak); });
+  return {t: out, LB, st: {n: nC, win: nC ? wins / nC * 100 : 0, avgR: nC ? sumR / nC : 0, pf: gl ? gw / gl : null, ret: (bal / 1000 - 1) * 100, dd: dd * 100, days: n > 1 ? Math.round((r[n - 1].t - r[0].t) / DAY) : 0}}; }
+push({id: 'lab_lst', name: 'TTM Long/Short with Targets (test)', pane: 'overlay',
+  prm: {defs: {rsi: 14, os: 30, ob: 70, atr: 14, sl: 1.5, lb: 0, f1: 1.272, f2: 1.618, f3: 2, c1: 0, c2: 0, c3: 0, c4: 0, ex: 'tp4', dir: 'both', show: 6, risk: 2, lev: 5, fee: .06},
+    nums: [NUMP('rsi', 'RSI length', 2, 100), NUMP('os', 'Long when RSI crosses up through', 1, 50), NUMP('ob', 'Short when RSI crosses down through', 50, 99), NUMP('atr', 'ATR length', 2, 100), NUMP('sl', 'Stop: x ATR', .1, 10, .1), NUMP('lb', 'Fib range: candles back (0 = auto 50 / 100 / 150)', 0, 1000), NUMP('f1', 'Breakout TP1 extension', 1, 5, .001), NUMP('f2', 'Breakout TP2 extension', 1, 5, .001), NUMP('f3', 'Breakout TP3 extension', 1, 5, .001), NUMP('c1', 'Custom TP1 price (0 = auto)', 0, 1e9, 'any'), NUMP('c2', 'Custom TP2 price (0 = auto)', 0, 1e9, 'any'), NUMP('c3', 'Custom TP3 price (0 = auto)', 0, 1e9, 'any'), NUMP('c4', 'Custom TP4 price (0 = auto)', 0, 1e9, 'any'), NUMP('show', 'Trades drawn on the chart', 1, 50), NUMP('risk', 'Test account: risk per trade (%)', .1, 20, .1), NUMP('lev', 'Test account: max leverage (x)', 1, 50), NUMP('fee', 'Fee per side (%)', 0, 1, .01)],
+    sels: [['ex', 'Taking profit', [['tp4', 'All at TP4, stop to entry after TP1 (original)'], ['part', 'Equal parts at each target']]], ['dir', 'Direction', [['both', 'Longs and shorts'], ['b', 'Longs only'], ['s', 'Shorts only']]]]},
+  colNames: {'149,127,5': 'Entry label', '255,0,0': 'Stop label and line', '0,118,20': 'Target labels and lines', '46,253,0': 'Target hit 🎯', '180,185,198': 'Entry line', '232,176,56': 'Stop moved to entry'},
+  alerts: [{k: 'long', name: 'LONG entry (RSI crossed up through 30)'}, {k: 'short', name: 'SHORT entry (RSI crossed down through 70)'}, {k: 'tp1', name: 'TP1 hit: stop moved to entry'}, {k: 'tp2', name: 'TP2 hit'}, {k: 'tp3', name: 'TP3 hit'}, {k: 'tp4', name: 'TP4 hit: trade complete'}, {k: 'sl', name: 'Stop hit (or stopped at entry after TP1)'}],
+  calc: r => lstCalc(r),
+  alertHits: (r, R) => { const h = []; (R && R.t || []).forEach(t => t.ev.forEach(e => { if(e.k !== 'be') h.push({i: e.i, k: e.k}); })); return h.sort((a, b) => a.i - b.i); },
+  over: a => { const {c, g, X, Y, res, i0, i1, d} = a; if(!res) return; const q = P('lab_lst'), N = Math.round(pn(q, 'show', 6)), w = g.w, f = v => v >= 100 ? v.toFixed(2) : v >= 1 ? v.toFixed(4) : v.toPrecision(4);
+    const lab = (x, y, text, bg, fg) => { c.font = '700 10px system-ui,sans-serif'; const tw = c.measureText(text).width + 10; c.fillStyle = bg; c.beginPath(); if(c.roundRect) c.roundRect(x, y - 8, tw, 16, 4); else c.rect(x, y - 8, tw, 16); c.fill(); c.fillStyle = fg; c.textBaseline = 'middle'; c.fillText(text, x + 5, y + .5); c.textBaseline = 'alphabetic'; };
+    res.t.slice(-N).forEach(t => { if(t.end < i0 - 2 || t.i > i1 + 2) return; const xs = X(t.i), xe = Math.max(X(t.end) + w / 2, xs + 8 * w), L = t.side === 'b', end = Math.min(xe, g.pw - 4);
+      hline(a, t.e, xs, xe, '#b4b9c6', 1, [4, 3]); hline(a, t.sl0, xs, xe, '#ff0000', 1.3); if(t.be){ const xb = X(t.ev.find(e => e.k === 'be').i); hline(a, t.e, xb, xe, '#e8b038', 2); }
+      t.tps.forEach(tp => { hline(a, tp.p, xs, xe, '#007614', 1.3); lab(end - 96, Y(tp.p), 'TP' + tp.n + ' ' + f(tp.p) + (tp.hit >= 0 ? ' 🎯' : ''), tp.hit >= 0 ? 'rgba(46,253,0,.18)' : '#007614', tp.hit >= 0 ? '#2efd00' : '#dedede'); });
+      lab(end - 96, Y(t.sl0), 'SL ' + f(t.sl0), '#ff0000', '#f8f5f5'); lab(xs + 2, Y(t.e), (L ? 'LONG ' : 'SHORT ') + f(t.e), '#957f05', '#faf9f8');
+      const r0 = d[t.i]; tag(c, xs, L ? Y(r0.l) : Y(r0.h), L ? '▲ LONG' : '▼ SHORT', L ? '#007614' : '#ff0000', '#fff', !L); }); },
+  panel: a => { const r = a.res; if(!r) return null; const s = r.st, q = P('lab_lst'), col = s.ret >= 0 ? '#3fb97a' : '#e5534b';
+    return {pos: 'bl', title: 'TTM Long/Short with Targets: last ' + s.days + ' days', rows: [[['Trades ' + s.n + ' · won ' + s.win.toFixed(0) + '%', '#e8e8ea'], ['Avg ' + (s.avgR >= 0 ? '+' : '') + s.avgR.toFixed(2) + 'R · PF ' + (s.pf == null ? '-' : s.pf.toFixed(2)), s.avgR >= 0 ? '#3fb97a' : '#e5534b']], [['$1,000 at ' + (+q.risk || 2) + '% risk, ' + (+q.lev || 5) + 'x', '#8b8f9a'], [(s.ret >= 0 ? '+' : '') + s.ret.toFixed(1) + '%, max DD ' + s.dd.toFixed(1) + '%', col]], [['Fib range: last ' + r.LB + ' candles. Targets on the wrong side of the entry are skipped. Not a promise.', '#8b8f9a']]]}; }});
 })();
