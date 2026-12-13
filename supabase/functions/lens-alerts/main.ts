@@ -3,7 +3,7 @@
 // pulls fresh candles from Bybit / Binance, and sends a phone alert through the same ttm_my_alerts table the open chart uses.
 // Indicator alerts use the same message id as the chart, so a member with the chart open never gets the same alert twice.
 // Keep Verify JWT OFF (the function checks the ENGINE_KEY secret, same as engine-tick). Uses SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY.
-import {Row, DEF, NAMES, ALERT_NAME, SUPPORTED, hits, alKind, drawVal} from "./calc.ts";
+import {Row, DEF, NAMES, ALERT_NAME, SUPPORTED, NEEDS_DAILY, hits, alKind, drawVal} from "./calc.ts";
 
 const URL_ = Deno.env.get("SUPABASE_URL")!, KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, ENGINE_KEY = Deno.env.get("ENGINE_KEY");
 const H = {apikey: KEY, Authorization: "Bearer " + KEY, "Content-Type": "application/json"};
@@ -77,8 +77,9 @@ Deno.serve(async (req) => {
     const d = await candles(w.ex, w.sym, w.tf, 500); if (!d || d.length < 30) { stat.nodata++; return; }
     const c = d.length - 2; if (c < 1) return; const byInd: any = {}; w.on.forEach((k) => { const [id, a] = k.split("."); (byInd[id] = byInd[id] || []).push(a); });
     // the chart uses 'pu' for the moving averages' alert keys (no id prefix in the key list), so those are stored as e.g. ema50.pu
+    const D = Object.keys(byInd).some((k) => NEEDS_DAILY.has(k)) ? await candles(w.ex, w.sym, "1d", 400) : null;   // the level alerts work from daily candles
     for (const id of Object.keys(byInd)) {
-      const hs = hits(id, d, w.P).filter((h) => h.i >= c - 2 && h.i <= c && byInd[id].indexOf(h.k) >= 0);
+      const hs = hits(id, d, w.P, D || undefined).filter((h) => h.i >= c - 2 && h.i <= c && byInd[id].indexOf(h.k) >= 0);
       for (const h of hs) {
         const ukey = ["ttmv", w.sym, w.tf, id, h.k, d[h.i].t].join("-");
         if (!(await claim(w.uid, ukey))) { stat.skipped++; continue; }

@@ -23,6 +23,7 @@ const DEF: Record<string, any> = {
   ema13: {len: 13}, ema21: {len: 21}, ema50: {len: 50}, ema100: {len: 100}, ema200: {len: 200}, sma20: {len: 20},
   rsi: {len: 14, hi: 70, lo: 30}, stochrsi: {rl: 14, sl: 14, ks: 3, ds: 3, hi: 80, lo: 20}, macd: {f: 12, sl: 26, sg: 9},
   bb: {len: 20, m: 2}, st: {len: 10, m: 3}, ichi: {cv: 9, bs: 26, sb: 52, ds: 26}, rsic: {}, bbfade: {},
+  mon: {}, wkh: {}, kl_d: {}, kl_w: {}, kl_m: {}, kl_q: {}, kl_y: {},   // level alerts: they need the daily candles, see levelHits
 };
 const NAMES: Record<string, string> = {ema13: 'EMA 13', ema21: 'EMA 21', ema50: 'EMA 50', ema100: 'EMA 100', ema200: 'EMA 200', sma20: 'SMA 20', rsi: 'RSI', stochrsi: 'Stoch RSI', macd: 'MACD', bb: 'Bollinger Bands', st: 'Supertrend', ichi: 'Ichimoku', rsic: 'Trade with Confluence', bbfade: 'TTM Mid-Low TF Calls (experimental)'};
 const ALERT_NAME: Record<string, string> = {
@@ -37,10 +38,30 @@ const ALERT_NAME: Record<string, string> = {
   'bbfade.t1': 'TP1 hit: take 40% profit and move your stop loss to entry (experimental)', 'bbfade.t2': 'TP2 hit: take 30% profit (experimental)', 'bbfade.t3': 'TP3 hit: last target, trade complete (experimental)', 'bbfade.sl': 'Stop hit (or stopped out at entry after TP1) (experimental)',
   'ichi.tu': 'Tenkan crossed above Kijun (bullish)', 'ichi.td': 'Tenkan crossed below Kijun (bearish)', 'ichi.ca': 'Price closed above the cloud', 'ichi.cb': 'Price closed below the cloud',
 };
+const NEEDS_DAILY = new Set(['mon', 'wkh', 'kl_d', 'kl_w', 'kl_m', 'kl_q', 'kl_y']);
+Object.assign(NAMES, {mon: 'Monday high / low', wkh: 'Weekend high / low', kl_d: 'Daily levels', kl_w: 'Weekly levels', kl_m: 'Monthly levels', kl_q: 'Quarterly levels', kl_y: 'Yearly levels'});
+Object.assign(ALERT_NAME, {'mon.mh': 'Price touched MON HIGH', 'mon.ml': 'Price touched MON LOW', 'wkh.wh': 'Price touched WEEKEND HIGH', 'wkh.wl': 'Price touched WEEKEND LOW'});
+const KLP: Record<string, {n: string, P: string, k: (t: number) => number}> = {
+  d: {n: 'Daily', P: 'D', k: (t) => Math.floor(t / 864e5)}, w: {n: 'Weekly', P: 'W', k: (t) => Math.floor((t - 3 * 864e5) / 6048e5)},
+  m: {n: 'Monthly', P: 'M', k: (t) => { const x = new Date(t); return x.getUTCFullYear() * 12 + x.getUTCMonth(); }},
+  q: {n: 'Quarterly', P: 'Q', k: (t) => { const x = new Date(t); return x.getUTCFullYear() * 4 + Math.floor(x.getUTCMonth() / 3); }}, y: {n: 'Yearly', P: 'Y', k: (t) => new Date(t).getUTCFullYear()},
+};
+Object.keys(KLP).forEach((id) => { const L = KLP[id]; const nm: any = {o: L.n + ' open (' + L.P + 'O)', h: 'previous ' + L.n.toLowerCase() + ' high (P' + L.P + 'H)', l: 'previous ' + L.n.toLowerCase() + ' low (P' + L.P + 'L)', c: 'previous ' + L.n.toLowerCase() + ' close (P' + L.P + 'C)'}; ['o', 'h', 'l', 'c'].forEach((k) => { ALERT_NAME['kl_' + id + '.' + k] = 'Price touched ' + nm[k]; }); });
 const SUPPORTED = new Set(Object.keys(DEF));
+const dow = (t: number) => new Date(t).getUTCDay();
+// a closed candle reached the level from the other side (wick counts); `from` = the level only counts after this time
+function lvHits(r: Row[], lv: {k: string, v: number | null, from: number}[]) { const h: {i: number, k: string}[] = [], n = r.length; for (let i = Math.max(1, n - 6); i < n; i++) lv.forEach((L) => { if (L.v == null || !(r[i].t >= L.from)) return; const p = r[i - 1]; if ((p.c < L.v && r[i].h >= L.v) || (p.c > L.v && r[i].l <= L.v)) h.push({i, k: L.k}); }); return h; }
+function levelHits(id: string, r: Row[], D: Row[] | undefined) {
+  if (!D || D.length < 3) return [];
+  if (id === 'mon') { let m = -1; for (let i = D.length - 1; i >= 0; i--) if (dow(D[i].t) === 1) { m = i; break; } if (m < 0) return []; const f = D[m].t + 864e5; return lvHits(r, [{k: 'mh', v: D[m].h, from: f}, {k: 'ml', v: D[m].l, from: f}]); }
+  if (id === 'wkh') { let e = -1; for (let i = D.length - 1; i >= 0; i--) { const w = dow(D[i].t); if (w === 6 || w === 0) { e = i; break; } } if (e < 0) return []; let st = e; while (st > 0 && [6, 0].includes(dow(D[st - 1].t))) st--; let hi = -1, lo = 1e18; for (let i = st; i <= e; i++) { hi = Math.max(hi, D[i].h); lo = Math.min(lo, D[i].l); } const f = D[st].t + 2 * 864e5; return lvHits(r, [{k: 'wh', v: hi, from: f}, {k: 'wl', v: lo, from: f}]); }
+  const L = KLP[id.slice(3)]; if (!L) return []; const G: any[] = []; D.forEach((x) => { const key = L.k(x.t), g = G[G.length - 1]; if (g && g.key === key) { g.h = Math.max(g.h, x.h); g.l = Math.min(g.l, x.l); g.c = x.c; } else G.push({key, t: x.t, o: x.o, h: x.h, l: x.l, c: x.c}); });
+  if (G.length < 2) return []; const cur = G[G.length - 1], pv = G[G.length - 2]; return lvHits(r, [{k: 'o', v: cur.o, from: cur.t}, {k: 'h', v: pv.h, from: cur.t}, {k: 'l', v: pv.l, from: cur.t}, {k: 'c', v: pv.c, from: cur.t}]);
+}
 
 // returns the hits [{i, k}] for one indicator id over the candles. `p` = that indicator's merged settings; `P(id)` fetches another's (ema50 needs ema200).
-function hits(id: string, r: Row[], P: (id: string) => any): {i: number, k: string}[] {
+function hits(id: string, r: Row[], P: (id: string) => any, D?: Row[]): {i: number, k: string}[] {
+  if (NEEDS_DAILY.has(id)) return levelHits(id, r, D);
   const h: {i: number, k: string}[] = [], q = P(id);
   if (/^(ema|sma)/.test(id)) {
     const res = (id.startsWith('sma') ? sma : ema)(r, q.len), e2 = id === 'ema50' ? ema(r, P('ema200').len) : null;
@@ -222,8 +243,9 @@ Deno.serve(async (req) => {
     const d = await candles(w.ex, w.sym, w.tf, 500); if (!d || d.length < 30) { stat.nodata++; return; }
     const c = d.length - 2; if (c < 1) return; const byInd: any = {}; w.on.forEach((k) => { const [id, a] = k.split("."); (byInd[id] = byInd[id] || []).push(a); });
     // the chart uses 'pu' for the moving averages' alert keys (no id prefix in the key list), so those are stored as e.g. ema50.pu
+    const D = Object.keys(byInd).some((k) => NEEDS_DAILY.has(k)) ? await candles(w.ex, w.sym, "1d", 400) : null;   // the level alerts work from daily candles
     for (const id of Object.keys(byInd)) {
-      const hs = hits(id, d, w.P).filter((h) => h.i >= c - 2 && h.i <= c && byInd[id].indexOf(h.k) >= 0);
+      const hs = hits(id, d, w.P, D || undefined).filter((h) => h.i >= c - 2 && h.i <= c && byInd[id].indexOf(h.k) >= 0);
       for (const h of hs) {
         const ukey = ["ttmv", w.sym, w.tf, id, h.k, d[h.i].t].join("-");
         if (!(await claim(w.uid, ukey))) { stat.skipped++; continue; }
