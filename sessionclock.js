@@ -49,7 +49,7 @@
     '#ttmSess.open .pn{display:block}#ttmSess .rw{display:flex;justify-content:space-between;gap:10px;padding:5px 0;border-bottom:1px solid #26262c;font-weight:500}#ttmSess .rw:last-of-type{border:0}' +
     '#ttmSess .on{color:#3fb97a;font-weight:700}#ttmSess .lk{display:block;margin-top:6px;color:#f0c14b;text-decoration:none;font-weight:700;font-size:11.5px}' +
     '#ttmSess a.lk{background:none!important;color:#f0c14b!important;padding:0!important;border-radius:0!important;font-weight:700}#ttmSess .pn{z-index:400}'+
-    '#ttc #ttmSess{flex:none;margin:0 2px}#ttc #ttmSess .sp{display:flex;flex:none;padding:4px 11px;font-size:11.5px;box-shadow:none;background:rgba(232,176,56,.06)}#ttc.grid .tb>#ttmSess{display:block!important}#ttc #ttmSess .pn{top:calc(100% + 6px)}' +
+    '#ttc #ttmSess{flex:none;margin:0 2px}#ttc #ttmSess .sp{display:flex;flex:none;padding:6px 15px;font-size:14.5px;line-height:1.3;gap:8px;box-shadow:none;background:rgba(232,176,56,.08);border-width:1.5px}#ttc #ttmSess .dot{width:10px;height:10px}#ttc #ttmSess .mt{color:#c9c4b8}#ttc #ttmSess .pn{width:300px;font-size:14px}#ttc #ttmSess .rw{padding:7px 0}#ttc.grid .tb>#ttmSess{display:block!important}#ttc #ttmSess .pn{top:calc(100% + 6px)}' +
     '#ttmSessBar{display:flex;justify-content:center;padding:6px 10px;background:#0a0a0c;border-bottom:1px solid rgba(232,176,56,.35);position:relative;z-index:60}#ttmLive #ttmSess .sp{background:rgba(0,0,0,.45)}@media(max-width:700px){#ttmSess .sp{padding:5px 10px;font-size:11.5px}}';
   document.head.appendChild(css);
   var el = document.createElement('div'); el.id = 'ttmSess'; el.innerHTML = '<div class="pn"></div><div class="sp"><span class="dot off"></span><span class="tx">Sessions…</span></div>';   var bar = null;
