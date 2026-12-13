@@ -6031,40 +6031,52 @@ function paintTC(){
   if(!tc || !$('tcChart')) return; const x = loadSaved()[tc.i]; if(!x || !x.snap) return;
   $('tcChart').innerHTML = tc.busy ? '<p class="calendar-note">Loading candles…</p>' : tc.rows ? tcSvg(x, tc.rows.slice(-90)) + `<div style="margin:6px 0 0"><button class="rr-btn ghost sm" data-tcall="1">${tc.all ? 'Zoom in on the candles' : 'Show all levels (stop and targets)'}</button></div><p class="calendar-note" style="margin:6px 0 0">${esc(x.snap.asset)}/USDT · ${esc(tfName(tc.tf))} · ${esc(SRCS[tc.src] || tc.src)}. Gold = limit orders (dashed while waiting, triangle where one filled), white = average entry, red = stop, green = targets, blue = live price.</p>` : `<div class="rr-warn y">${esc(tc.err || 'No candles.')}</div>`;
   $('tcOrders').innerHTML = tcOrdersHtml(x);
-  const full = (x.orders || []).length >= MAXLO; $('tcAdd').disabled = full; $('tcAddNote').textContent = full ? 'This trade already has the maximum of 12 orders.' : '';
+  const full = (x.orders || []).length >= MAXLO; $('tcAdd').disabled = full; $('tcMore').disabled = full; $('tcAddNote').textContent = full ? 'This trade already has the maximum of 12 orders.' : '';
 }
+const tcInp = (id, ph) => `<input id="${id}" type="number" step="any" inputmode="decimal" placeholder="${ph}" style="width:100%;box-sizing:border-box;background:rgba(255,255,255,.04);border:1px solid var(--line);color:var(--text);border-radius:8px;padding:9px 10px;font:inherit">`;
+function tcRowHtml(inp){ const n = 'tcRow' + (tcRowHtml.n = (tcRowHtml.n || 0) + 1); return `<div class="rr-tp tcRow" style="margin-bottom:6px;align-items:center"><div>${inp(n + 'P', 'Order price').replace('id="' + n + 'P"', 'class="tcP"')}</div><div style="display:flex;gap:6px">${inp(n + 'M', 'Margin ($)').replace('id="' + n + 'M"', 'class="tcM"')}<button type="button" class="rr-btn ghost sm" data-tcx="1" title="Remove this row" style="padding:0 10px">✕</button></div></div>`; }
 function drawTC(){
   const x = loadSaved()[tc.i], sn = x.snap, pp = priceOf(sn.asset);
-  const inp = (id, ph) => `<input id="${id}" type="number" step="any" inputmode="decimal" placeholder="${ph}" style="width:100%;box-sizing:border-box;background:rgba(255,255,255,.04);border:1px solid var(--line);color:var(--text);border-radius:8px;padding:9px 10px;font:inherit">`;
+  const inp = tcInp;
+  const _unused = (id, ph) => `<input id="${id}" type="number" step="any" inputmode="decimal" placeholder="${ph}" style="width:100%;box-sizing:border-box;background:rgba(255,255,255,.04);border:1px solid var(--line);color:var(--text);border-radius:8px;padding:9px 10px;font:inherit">`;
   $('rrModalBody').innerHTML = `<h3>${esc(x.name)} <span style="font-weight:400;color:var(--mute);font-size:13px">· ${esc(accName(accOf(x)))} · ${sn.long ? 'long' : 'short'} ${sn.mkt === 'spot' ? 'spot' : sn.lev + '×'}</span></h3>
     <div class="filter-row" id="tcTf" style="margin:0 0 10px">${TFS.map(t => `<button class="filter-chip ${t[0] === tc.tf ? 'active' : ''}" data-tf="${t[0]}">${t[1]}</button>`).join('')}</div>
     <div id="tcChart" style="margin-bottom:12px"></div><div id="tcOrders"></div>
-    <div style="font-size:12px;color:var(--mute);margin:14px 0 6px">Add another limit order (up to 5 in total)</div>
-    <div class="rr-tp" style="margin-bottom:6px">${inp('tcAddP', 'Order price')}${inp('tcAddM', 'Margin ($)')}</div>
-    <div class="rr-acts" style="margin:0 0 6px"><button type="button" class="rr-btn ghost sm" id="tcLive" ${pp ? '' : 'disabled'}>Use live price${pp ? ' (' + pr(pp.p) + ')' : ''}</button><button type="button" class="rr-btn sm" id="tcAdd">Add order</button></div>
+    <div style="font-size:12px;color:var(--mute);margin:14px 0 6px">Add limit orders (up to ${MAXLO} in total). Fill in as many rows as you like and add them all at once.</div>
+    <div id="tcRows">${tcRowHtml(inp)}</div>
+    <div class="rr-acts" style="margin:0 0 6px"><button type="button" class="rr-btn ghost sm" id="tcMore">+ Another order</button><button type="button" class="rr-btn ghost sm" id="tcLive" ${pp ? '' : 'disabled'}>Use live price${pp ? ' (' + pr(pp.p) + ')' : ''}</button><button type="button" class="rr-btn sm" id="tcAdd">Add orders</button></div>
     <p class="calendar-note" id="tcAddNote" style="margin:0 0 10px"></p>
     <p class="calendar-note" style="margin:0 0 12px">An order at (or within 0.1% of) the live price counts as filled straight away. Otherwise it waits and the tracker marks it filled when price reaches it. This only updates the tracker; place the real order on your exchange yourself.</p>
     <div class="rr-acts" style="margin:0"><button type="button" class="rr-btn ghost" id="tcClose">Close</button></div>`;
   paintTC();
 }
 function tcAddOrder(){
-  const x0 = loadSaved()[tc.i], note = t => { $('tcAddNote').textContent = t; $('tcAddNote').style.color = '#e0554d'; };
-  const p = num($('tcAddP').value), m = num($('tcAddM').value), sn = x0.snap;
-  if(!(p > 0)) return note('Enter the order price.'); if(!(m > 0)) return note('Enter how much margin to put in this order.');
-  if(sn.long ? p <= sn.SL : p >= sn.SL) return note('That price is on the wrong side of your stop-loss.');
-  if((x0.orders || []).length >= MAXLO) return note('This trade already has 12 orders.');
-  const list = loadSaved(), x = list[tc.i], lv0 = priceOf(sn.asset), lv = lv0 && lv0.live ? lv0 : null, near = lv && Math.abs(lv.p / p - 1) <= 0.001, A = acct(accOf(x));
-  if(near && m > A.avail + 0.005) return note(`That is more than the ${usd(A.avail)} available in this account.`);
-  ensureOrders(x); x.orders.push({id: uid() + 'l', p, m, side: lv ? (lv.p > p ? 1 : -1) : null, filled: !!near, ft: near ? Date.now() : null}); syncOrders(x);
-  if(near) spotEv(x, 'add', 'fill:' + x.orders[x.orders.length - 1].id);
-  window.ttmTrack && ttmTrack('feat', 'add_limit_order', {n: x.orders.length, filled: !!near}); saveAll(list); $('tcAddP').value = ''; $('tcAddM').value = ''; $('tcAddNote').style.color = ''; render(); renderSaved(); paintTC();
+  const x0 = loadSaved()[tc.i], note = t => { $('tcAddNote').textContent = t; $('tcAddNote').style.color = '#e0554d'; }, sn = x0.snap;
+  const rows = [...document.querySelectorAll('#tcRows .tcRow')].map((r, k) => ({k: k + 1, r, p: num(r.querySelector('.tcP').value), m: num(r.querySelector('.tcM').value), empty: !r.querySelector('.tcP').value && !r.querySelector('.tcM').value})).filter(q => !q.empty);
+  if(!rows.length) return note('Enter an order price and margin.');
+  if((x0.orders || []).length + rows.length > MAXLO) return note(`This trade has ${(x0.orders || []).length} orders and the limit is ${MAXLO}, so you can add ${Math.max(0, MAXLO - (x0.orders || []).length)} more.`);
+  const list = loadSaved(), x = list[tc.i], lv0 = priceOf(sn.asset), lv = lv0 && lv0.live ? lv0 : null, A = acct(accOf(x)); let avail = A.avail;
+  const ok = [];
+  for(const q of rows){ const w = rows.length > 1 ? `Row ${q.k}: ` : '';
+    if(!(q.p > 0)) return note(w + 'Enter the order price.'); if(!(q.m > 0)) return note(w + 'Enter how much margin to put in this order.');
+    if(sn.long ? q.p <= sn.SL : q.p >= sn.SL) return note(w + 'That price is on the wrong side of your stop-loss.');
+    const near = lv && Math.abs(lv.p / q.p - 1) <= 0.001;
+    if(near){ if(q.m > avail + 0.005) return note(w + `That is more than the ${usd(avail)} available in this account.`); avail -= q.m; }
+    ok.push({p: q.p, m: q.m, near}); }
+  ensureOrders(x); const fresh = [];
+  ok.forEach(o => { const ord = {id: uid() + 'l', p: o.p, m: o.m, side: lv ? (lv.p > o.p ? 1 : -1) : null, filled: !!o.near, ft: o.near ? Date.now() : null}; x.orders.push(ord); fresh.push(ord); });
+  syncOrders(x); fresh.forEach(o => { if(o.filled) spotEv(x, 'add', 'fill:' + o.id); });
+  window.ttmTrack && ttmTrack('feat', 'add_limit_order', {n: x.orders.length, added: fresh.length, filled: fresh.filter(o => o.filled).length}); saveAll(list);
+  $('tcRows').innerHTML = tcRowHtml(tcInp); $('tcAddNote').style.color = ''; $('tcAddNote').textContent = fresh.length > 1 ? `Added ${fresh.length} orders.` : ''; render(); renderSaved(); paintTC();
 }
 $('rrModalBody').addEventListener('click', e => {
   if(!tc || !$('rrModal').classList.contains('open') || !$('tcChart')) return; const t = e.target;
   if(t.id === 'tcClose'){ $('rrModal').classList.remove('open'); tc = null; }
   else if(t.dataset && t.dataset.tcall != null){ tc.all = !tc.all; paintTC(); }
   else if(t.dataset && t.dataset.tf){ tc.tf = t.dataset.tf; document.querySelectorAll('#tcTf .filter-chip').forEach(b => b.classList.toggle('active', b.dataset.tf === tc.tf)); loadTC(); }
-  else if(t.id === 'tcLive'){ const pp = priceOf(loadSaved()[tc.i].snap.asset); if(pp) $('tcAddP').value = String(pp.p); }
+  else if(t.id === 'tcLive'){ const pp = priceOf(loadSaved()[tc.i].snap.asset); if(pp){ const ps = [...document.querySelectorAll('#tcRows .tcP')], e0 = ps.find(q => !q.value) || ps[ps.length - 1]; if(e0) e0.value = String(pp.p); } }
+  else if(t.id === 'tcMore'){ const room = MAXLO - (loadSaved()[tc.i].orders || []).length; if(document.querySelectorAll('#tcRows .tcRow').length >= room){ $('tcAddNote').textContent = 'That is the most orders this trade can hold.'; return; } $('tcRows').insertAdjacentHTML('beforeend', tcRowHtml(tcInp)); const ps = document.querySelectorAll('#tcRows .tcP'); ps[ps.length - 1].focus(); }
+  else if(t.dataset && t.dataset.tcx){ const rs = document.querySelectorAll('#tcRows .tcRow'); if(rs.length > 1) t.closest('.tcRow').remove(); else { rs[0].querySelector('.tcP').value = ''; rs[0].querySelector('.tcM').value = ''; } }
   else if(t.id === 'tcAdd') tcAddOrder();
   else if(t.dataset && t.dataset.tc){ const list = loadSaved(), x = list[tc.i], k = +t.dataset.o; if(!x.orders || !x.orders[k]) return;
     if(t.dataset.tc === 'fill'){ x.orders[k].filled = true; x.orders[k].ft = Date.now(); spotEv(x, 'fill', 'fill:' + x.orders[k].id); } else if(t.dataset.tc === 'rm' && x.orders.length > 1){ x.orders.splice(k, 1); }
