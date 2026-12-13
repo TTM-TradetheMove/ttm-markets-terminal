@@ -46,10 +46,12 @@ const KLP: Record<string, {n: string, P: string, k: (t: number) => number}> = {
   q: {n: 'Quarterly', P: 'Q', k: (t) => { const x = new Date(t); return x.getUTCFullYear() * 4 + Math.floor(x.getUTCMonth() / 3); }}, y: {n: 'Yearly', P: 'Y', k: (t) => new Date(t).getUTCFullYear()},
 };
 Object.keys(KLP).forEach((id) => { const L = KLP[id]; const nm: any = {o: L.n + ' open (' + L.P + 'O)', h: 'previous ' + L.n.toLowerCase() + ' high (P' + L.P + 'H)', l: 'previous ' + L.n.toLowerCase() + ' low (P' + L.P + 'L)', c: 'previous ' + L.n.toLowerCase() + ' close (P' + L.P + 'C)'}; ['o', 'h', 'l', 'c'].forEach((k) => { ALERT_NAME['kl_' + id + '.' + k] = 'Price touched ' + nm[k]; }); });
+Object.keys(ALERT_NAME).forEach((k) => { const v = ALERT_NAME[k]; if (/^(mon|wkh|kl_[dwmqy])\./.test(k) && v.indexOf('Price touched ') === 0) { const lv = v.slice(14); ALERT_NAME[k + '_xu'] = 'Price crossed above ' + lv + ' (candle closed above)'; ALERT_NAME[k + '_xd'] = 'Price crossed below ' + lv + ' (candle closed below)'; } });
 export const SUPPORTED = new Set(Object.keys(DEF));
 const dow = (t: number) => new Date(t).getUTCDay();
 // a closed candle reached the level from the other side (wick counts); `from` = the level only counts after this time
-function lvHits(r: Row[], lv: {k: string, v: number | null, from: number}[]) { const h: {i: number, k: string}[] = [], n = r.length; for (let i = Math.max(1, n - 6); i < n; i++) lv.forEach((L) => { if (L.v == null || !(r[i].t >= L.from)) return; const p = r[i - 1]; if ((p.c < L.v && r[i].h >= L.v) || (p.c > L.v && r[i].l <= L.v)) h.push({i, k: L.k}); }); return h; }
+// plus a crossing: a candle CLOSED on the other side of the level from the one before (k + '_xu' crossed above, k + '_xd' crossed below)
+function lvHits(r: Row[], lv: {k: string, v: number | null, from: number}[]) { const h: {i: number, k: string}[] = [], n = r.length; for (let i = Math.max(1, n - 6); i < n; i++) lv.forEach((L) => { if (L.v == null || !(r[i].t >= L.from)) return; const p = r[i - 1]; if ((p.c < L.v && r[i].h >= L.v) || (p.c > L.v && r[i].l <= L.v)) h.push({i, k: L.k}); if (p.c <= L.v && r[i].c > L.v) h.push({i, k: L.k + '_xu'}); else if (p.c >= L.v && r[i].c < L.v) h.push({i, k: L.k + '_xd'}); }); return h; }
 function levelHits(id: string, r: Row[], D: Row[] | undefined) {
   if (!D || D.length < 3) return [];
   if (id === 'mon') { let m = -1; for (let i = D.length - 1; i >= 0; i--) if (dow(D[i].t) === 1) { m = i; break; } if (m < 0) return []; const f = D[m].t + 864e5; return lvHits(r, [{k: 'mh', v: D[m].h, from: f}, {k: 'ml', v: D[m].l, from: f}]); }
