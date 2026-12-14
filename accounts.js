@@ -1807,13 +1807,14 @@ document.addEventListener('click', ev => { const t = ev.target && ev.target.clos
   const lim = w => Math.max(340, Math.min(Math.round(w), Math.min(900, Math.round(window.innerWidth * 0.7))));
   const setW = (w, keep) => { if(w == null){ R.style.removeProperty('--rmw'); try{ localStorage.removeItem(K); }catch(x){} return; } w = lim(w); R.style.setProperty('--rmw', w + 'px'); if(keep) try{ localStorage.setItem(K, w); }catch(x){} };
   try{ const v = +localStorage.getItem(K); if(v) setW(v); }catch(x){}
-  const st = document.createElement('style'); st.textContent = '#rmResize{display:none;position:absolute;left:0;top:0;bottom:0;width:12px;cursor:col-resize;z-index:60;touch-action:none}#rmResize:after{content:"";position:absolute;left:3px;top:50%;height:46px;width:3px;margin-top:-23px;border-radius:3px;background:rgba(232,176,56,.55)}#rmResize:hover:after,#rmResize.dg:after{background:#e8b038}body.rm-dock #rmResize{display:block}body.rm-rs,body.rm-rs *{user-select:none!important;cursor:col-resize!important}'; document.head.appendChild(st);
-  function mk(){ const c = $('community'); if(!c || $('rmResize')) return; const h = document.createElement('div'); h.id = 'rmResize'; h.title = 'Drag to resize the chat. Double-click to reset.'; c.appendChild(h);
-    h.addEventListener('dblclick', () => setW(null));
+  window.__rmLim = lim; window.__rmSetW = setW;
+  const st = document.createElement('style'); st.textContent = '#rmResize{display:none;position:absolute;left:0;top:0;bottom:0;width:12px;cursor:col-resize;z-index:60;touch-action:none}#rmResize:after{content:"";position:absolute;left:3px;top:50%;height:46px;width:3px;margin-top:-23px;border-radius:3px;background:rgba(232,176,56,.55)}#rmResize:hover:after,#rmResize.dg:after{background:#e8b038}body.rm-dock #rmResize,#rmFrame #rmResize{display:block}body.rm-rs,body.rm-rs *{user-select:none!important;cursor:col-resize!important}'; document.head.appendChild(st);
+  function mk(){ const c = $('rmFrame') || $('community'); if(!c || $('rmResize')) return; const h = document.createElement('div'); h.id = 'rmResize'; h.title = 'Drag to resize the chat. Double-click to reset.'; c.appendChild(h);
+    h.addEventListener('dblclick', () => { setW(null); if($('rmFrame') && window.__rmFrameUpd) window.__rmFrameUpd(); });
     h.addEventListener('pointerdown', ev => { ev.preventDefault(); h.setPointerCapture(ev.pointerId); h.classList.add('dg'); document.body.classList.add('rm-rs');
-      const mv = e => setW(window.innerWidth - e.clientX, false), up = () => { h.removeEventListener('pointermove', mv); h.removeEventListener('pointerup', up); h.removeEventListener('pointercancel', up); h.classList.remove('dg'); document.body.classList.remove('rm-rs'); const w = parseFloat(R.style.getPropertyValue('--rmw')); if(w) setW(w, true); };
+      const mv = e => { setW(window.innerWidth - e.clientX, false); if($('rmFrame') && window.__rmFrameUpd) window.__rmFrameUpd(); }, up = () => { h.removeEventListener('pointermove', mv); h.removeEventListener('pointerup', up); h.removeEventListener('pointercancel', up); h.classList.remove('dg'); document.body.classList.remove('rm-rs'); const w = parseFloat(R.style.getPropertyValue('--rmw')); if(w) setW(w, true); if($('rmFrame') && window.__rmFrameUpd) window.__rmFrameUpd(); };
       h.addEventListener('pointermove', mv); h.addEventListener('pointerup', up); h.addEventListener('pointercancel', up); }); }
-  setInterval(() => { if(document.body.classList.contains('rm-dock')){ const h = $('rmResize'), c = $('community'); if(!h || h.parentNode !== c){ if(h) h.remove(); mk(); } } }, 1000);
+  setInterval(() => { if(document.body.classList.contains('rm-dock') || $('rmFrame')){ const h = $('rmResize'), c = $('rmFrame') || $('community'); if(!h || h.parentNode !== c){ if(h) h.remove(); mk(); } } }, 1000);
   window.addEventListener('resize', () => { const w = parseFloat(R.style.getPropertyValue('--rmw')); if(w) setW(w, false); }); })();
 window.addEventListener('resize', () => { if(document.body.classList.contains('rm-dock') && window.innerWidth < RMDW) document.body.classList.remove('rm-dock'); else if(!document.body.classList.contains('rm-dock') && window.innerWidth >= RMDW && location.hash !== '#community'){ try{ if(localStorage.getItem('ttm_rm_dock') === '1') rmDock(true); }catch(x){} } });
 document.addEventListener('click', ev => { const t = ev.target && ev.target.closest ? ev.target.closest('#ttmCommBtn') : null; if(t && TERM !== 'crypto') t.href = commHref(); }, true);
@@ -2002,7 +2003,7 @@ hidInit();
 fxLoad().then(() => { if(FX) ui(); });
 boot();
 // Keep the docked chat pinned on every terminal page (desktop). The main terminal docks it itself; other pages show the same chat in a side frame.
-const rmW = () => Math.round(Math.min(460, window.innerWidth * 0.32));
+const rmW = () => { const v = parseFloat(document.documentElement.style.getPropertyValue('--rmw')); return v && window.__rmLim ? window.__rmLim(v) : Math.round(Math.min(460, window.innerWidth * 0.32)); };
 function rmFrame(on){
   if(TERM === 'crypto' || window.top !== window || RMEMB) return;
   let wr = $('rmFrame');
@@ -2010,10 +2011,10 @@ function rmFrame(on){
   if(!on){ if(wr){ wr.remove(); document.body.style.paddingRight = ''; } document.body.classList.remove('rm-frame'); return; }
   if(!USER){ return; }
   const w = rmW(); document.documentElement.style.setProperty('--rmw', w + 'px');
-  if(wr){ wr.style.width = w + 'px'; document.body.style.paddingRight = w + 'px'; try{ wr.firstChild.contentWindow.postMessage({ttm: 'rm-w', w}, location.origin); }catch(x){} return; }
+  if(wr){ try{ wr.firstChild.style.width = Math.max(760, w) + 'px'; }catch(x){} wr.style.width = w + 'px'; document.body.style.paddingRight = w + 'px'; try{ wr.firstChild.contentWindow.postMessage({ttm: 'rm-w', w}, location.origin); }catch(x){} return; }
   wr = document.createElement('div'); wr.id = 'rmFrame'; wr.style.cssText = 'position:fixed;top:0;right:0;bottom:0;width:' + w + 'px;overflow:hidden;z-index:70;background:#0b0b0c;border-left:1px solid #2a2a2e';
   const f = document.createElement('iframe'); f.title = 'TTM community chat'; f.src = BASE + 'crypto/index.html?embed=chat&w=' + w;
-  f.style.cssText = 'position:absolute;top:0;left:0;width:760px;height:100%;border:0;opacity:0;transition:opacity .18s';   // wide inside so the chat uses the full desktop layout, clipped to the side width
+  f.style.cssText = 'position:absolute;top:0;left:0;width:' + Math.max(760, w) + 'px;height:100%;border:0;opacity:0;transition:opacity .18s';   // wide inside so the chat uses the full desktop layout, clipped to the side width
   const show = () => { f.style.opacity = '1'; }; f.addEventListener('load', () => setTimeout(show, 2600)); window.__rmShow = show;
   wr.appendChild(f); document.body.appendChild(wr); document.body.style.paddingRight = w + 'px'; document.body.classList.add('rm-frame');
   if(!$('rmFrameCss')){ const st = document.createElement('style'); st.id = 'rmFrameCss'; st.textContent = 'body.rm-frame #ttmChatBtn{right:calc(var(--rmw,460px) + 16px)!important}body.rm-frame .bh-tab{right:var(--rmw,460px)!important}body.rm-frame #ttmCommBtn.fab{right:calc(var(--rmw,460px) + 16px)!important}body.rm-frame #ttmChat{right:calc(var(--rmw,460px) + 16px)!important}'; document.head.appendChild(st); }
@@ -2028,6 +2029,7 @@ window.addEventListener('message', ev => {
 document.addEventListener('click', ev => { const t = ev.target && ev.target.closest ? ev.target.closest('#ttmCommBtn') : null;
   if(!t || TERM === 'crypto' || RMEMB || window.innerWidth < RMDW || ev.metaKey || ev.ctrlKey || ev.shiftKey) return;
   ev.preventDefault(); ev.stopImmediatePropagation(); const on = !$('rmFrame'); try{ localStorage.setItem('ttm_rm_dock', on ? '1' : '0'); }catch(x){} rmFrame(on); }, true);
+window.__rmFrameUpd = () => rmFrame(true);
 window.addEventListener('resize', () => { if(rmWant()) rmFrame(window.innerWidth >= RMDW); else rmFrame(false); });
 setTimeout(() => { if(rmWant()) rmFrame(true); }, 1800);
 setTimeout(() => { if(rmWant()) rmFrame(true); }, 5000);
