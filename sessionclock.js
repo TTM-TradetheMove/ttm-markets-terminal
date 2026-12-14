@@ -31,9 +31,14 @@
     var spans = EX[k].map(function(e){ var mn = Math.min.apply(null, e.segs.map(function(g){ return g[0]; })), mx = Math.max.apply(null, e.segs.map(function(g){ return g[1]; })); return wins(now, e.z, [[mn, mx]]); }), cur = spans[0];
     for(var i = 1; i < spans.length; i++){ var nx = []; cur.forEach(function(a){ spans[i].forEach(function(b){ var s = new Date(Math.max(a.o, b.o)), e = new Date(Math.min(a.c, b.c)); if(s < e) nx.push({o: s, c: e}); }); }); cur = nx; }
     return cur; }
+  var ZN = {'Australia/Sydney': 'Sydney', 'Asia/Tokyo': 'Tokyo', 'Asia/Hong_Kong': 'Hong Kong', 'Asia/Singapore': 'Singapore'};
+  function miniAsia(now){   /* part of Asia trading: two or more Asian exchanges open (lunch breaks respected) while the full Asia overlap is not on */
+    var on = EX.asia.filter(function(e){ return wins(now, e.z, e.segs).some(function(x){ return x.o <= now && now < x.c; }); });
+    return on.length >= 2 ? on.map(function(e){ return ZN[e.z]; }) : null; }
   function fmt(sec){ sec = Math.max(0, Math.floor(sec)); var h = Math.floor(sec / 3600), m = Math.floor(sec % 3600 / 60); return h > 0 ? h + 'h ' + String(m).padStart(2, '0') + 'm' : m + 'm'; }
   function state(now){
     var st = {live: [], next: null};
+    st.mini = miniAsia(now);
     ['asia', 'ldn', 'ny'].forEach(function(k){
       var w = core(now, k).sort(function(a, b){ return a.o - b.o; }), cur = w.filter(function(x){ return x.o <= now && now < x.c; })[0], nx = w.filter(function(x){ return x.o > now; })[0];
       if(cur) st.live.push({k: k, left: (cur.c - now) / 1000, since: (now - cur.o) / 1000});
@@ -68,9 +73,10 @@
   function tick(){
     place(); var now = new Date(), s = state(now);
     if(s.live.length){ dot.className = 'dot'; tx.innerHTML = s.live.map(function(l){ return TH[l.k].ico + ' <b>' + TH[l.k].name + '</b>'; }).join(' + ') + ' <span class="mt">live' + (s.next ? ' · ' + TH[s.next.k].name + ' opens in ' + fmt(s.next.in) : '') + '</span>'; }
+    else if(s.mini){ dot.className = 'dot'; tx.innerHTML = TH.asia.ico + ' <b>Mini Asia session</b> <span class="mt">· ' + s.mini.join(' + ') + ' open' + (s.next ? ' · ' + TH[s.next.k].name + ' opens in ' + fmt(s.next.in) : '') + '</span>'; }
     else { dot.className = 'dot off'; tx.innerHTML = '<b>No major session</b> <span class="mt">' + (s.next ? '· ' + TH[s.next.k].name + ' opens in ' + fmt(s.next.in) : '') + '</span>'; }
     pn.innerHTML = ['asia', 'ldn', 'ny'].map(function(k){ var x = s[k], on = x.cur;
-      return '<div class="rw"><span>' + TH[k].ico + ' ' + TH[k].name + '</span>' + (on ? '<span class="on">Live · closes in ' + fmt((on.c - now) / 1000) + '</span>' : '<span class="mt">' + (x.nx ? 'Opens in ' + fmt((x.nx.o - now) / 1000) : '—') + '</span>') + '</div>'; }).join('') +
+      return '<div class="rw"><span>' + TH[k].ico + ' ' + TH[k].name + '</span>' + (on ? '<span class="on">Live · closes in ' + fmt((on.c - now) / 1000) + '</span>' : (k === 'asia' && s.mini) ? '<span class="on">Mini · ' + s.mini.length + ' exchanges open</span>' : '<span class="mt">' + (x.nx ? 'Opens in ' + fmt((x.nx.o - now) / 1000) : '—') + '</span>') + '</div>'; }).join('') +
       '<a class="lk" href="' + BASE + 'crypto/index.html#tradinghours">Full trading hours →</a><div class="mt" style="font-size:10.5px;margin-top:4px;font-weight:500">Core hours of each region\'s exchanges. Crypto trades 24/7.</div>'; }
   fetch(BASE + 'exchange_holidays.json?' + Date.now().toString(36).slice(0, 6)).then(function(r){ return r.ok ? r.json() : null; }).then(function(j){ if(j && j.exchanges){ HOL = j.exchanges; tick(); } }).catch(function(){});
   tick(); setInterval(tick, 30000); setInterval(place, 1000);
