@@ -305,7 +305,7 @@ push({id: 'fgi', name: 'Fear & Greed, crypto (TTM)', pane: 'sub', range: [0, 100
 
 /* 13. TTM RSI combo (sub pane): smoothed RSI + volume-weighted RSI, exhaustion, divergences, warning dots, reversals */
 const piv = (a, n, hi) => a.map((v, i) => { const c = i - n; if(c < n || v == null || a[c] == null) return null; for(let k = c - n; k <= c + n; k++){ if(k === c || a[k] == null) { if(a[k] == null && k !== c) return null; continue; } if(hi ? a[k] > a[c] : a[k] < a[c]) return null; } return {c, v: a[c]}; });
-push({id: 'rsic', name: 'Trade with Confluence (TTM)', pane: 'sub', range: [0, 100], lines: [30, 50, 70], colNames: {'0,229,255': 'Volume line and Vol Bull', '255,145,0': 'Vol Bear'}, prm: {defs: {rsi: 14, sm: 5}, nums: [NUMP('rsi', 'RSI length', 2, 100), NUMP('sm', 'Smoothing (EMA)', 1, 50)]}, calc: r => {
+push({id: 'rsic', name: 'Trade with Confluence (TTM)', pane: 'sub', range: [0, 100], lines: [30, 50, 70], colNames: {'250,250,250': 'Volume line', '0,229,255': 'Vol Bull', '255,145,0': 'Vol Bear'}, prm: {defs: {rsi: 14, sm: 5}, nums: [NUMP('rsi', 'RSI length', 2, 100), NUMP('sm', 'Smoothing (EMA)', 1, 50)]}, calc: r => {
   const q = P('rsic'), RL = Math.round(pn(q, 'rsi', 14)), SM = Math.round(pn(q, 'sm', 5)), n = r.length, osc = emaA(rsiA(closes(r), RL), SM), ov = emaA(rsiA(r.map(x => x.v * x.c), RL), SM);
   const slope = osc.map((v, i) => v != null && i && osc[i - 1] != null ? v - osc[i - 1] : null);
   // PVSRA volume columns
@@ -334,7 +334,7 @@ push({id: 'rsic', name: 'Trade with Confluence (TTM)', pane: 'sub', range: [0, 1
     for(let i = i0; i <= i1; i++){ const o = R.osc[i]; if(o == null) continue; if(o >= 70 || o <= 30){ c.fillStyle = o >= 70 ? 'rgba(255,60,60,.14)' : 'rgba(60,200,90,.14)'; c.fillRect(X(i) - g.w / 2, top, g.w + .5, bot - top); } }
     const ln = (s, col, w) => { c.strokeStyle = col; c.lineWidth = w; c.beginPath(); let on = false; for(let i = i0; i <= i1; i++){ const v = s[i]; if(v == null){ on = false; continue; } if(on) c.lineTo(X(i), yy(v)); else { c.moveTo(X(i), yy(v)); on = true; } } c.stroke(); c.lineWidth = 1; };
     const glow = (s, w, fx) => { for(let i = Math.max(1, i0); i <= i1; i++){ const v = s[i], u = s[i - 1], sl = R.slope[i]; if(v == null || u == null) continue; const col = fx || (sl == null ? '#8b8f9a' : sl > 0 ? '#2ecc71' : sl < 0 ? '#4f8cff' : '#8b8f9a'); [[w + 3, .22], [w + 1.5, .3], [w, 1]].forEach(z => { c.globalAlpha = z[1]; c.strokeStyle = col; c.lineWidth = z[0]; c.beginPath(); c.moveTo(X(i - 1), yy(u)); c.lineTo(X(i), yy(v)); c.stroke(); }); } c.globalAlpha = 1; c.lineWidth = 1; };
-    glow(R.ov, 1.3, '#00e5ff'); glow(R.osc, 2);
+    glow(R.ov, 1.8, '#fafafa'); glow(R.osc, 2);
     const dv = (arr, cb, cs, t1, t2) => arr.forEach(d => { if(d.b < i0 - 50 || d.a > i1) return; const col = d.k === 'bull' ? cb : cs; c.strokeStyle = col; c.lineWidth = 2; c.beginPath(); c.moveTo(X(d.a), yy(d.ya)); c.lineTo(X(d.b), yy(d.yb)); c.stroke(); c.lineWidth = 1; if(d.b >= i0 && d.b <= i1) tagL(c, X(d.b), yy(d.yb), d.k === 'bull' ? t1 : t2, col, d.k === 'bull' ? '#000' : '#fff', d.k !== 'bull'); });
     dv(R.divs, '#93ff7d', '#ff3b30', 'Bull', 'Bear'); dv(R.vdivs, '#00E5FF', '#FF9100', 'Vol Bull', 'Vol Bear');
     R.ev.forEach(e => { if(e.i < i0 || e.i > i1) return; const x = X(e.i), o = R.osc[e.i];
