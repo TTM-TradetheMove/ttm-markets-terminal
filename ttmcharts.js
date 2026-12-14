@@ -1908,7 +1908,13 @@ function alToast(title, body, ex0, sym0, tf0){ ALREC[title] = Date.now(); let w 
   const ex = ex0 || S.ex, sym = sym0 || S.sym, tf = tf0 || S.tf, d = document.createElement('div'); d.className = 'alt'; d.style.cssText = 'cursor:pointer;position:relative;padding-right:30px;pointer-events:auto';
   d.innerHTML = '<b style="color:#e8b038">' + esc(title) + '</b><div style="margin-top:2px;border:0;padding:0;box-shadow:none;background:none;max-width:none">' + esc(body) + '</div><div style="margin-top:3px;border:0;padding:0;box-shadow:none;background:none;max-width:none;font-size:10.5px;color:#8b8f9a">Tap to open this chart</div><span data-x style="position:absolute;right:8px;top:6px;font-size:15px;line-height:1;color:#8b8f9a;padding:2px 4px">✕</span>';
   d.onclick = e => { if(e.target.closest('[data-x]')){ d.remove(); return; } d.remove(); try{ if($('tcRail') && typeof viewSet === 'function') viewSet('chart'); }catch(x){} if(ex !== S.ex || sym !== S.sym){ goEx(ex); setSym(sym); } if(tf && tf !== S.tf && TFMS[tf]){ S.tf = tf; lsSet('tf', tf); syncTf(); loadAll(); } };
-  w.appendChild(d); const all = w.querySelectorAll('.alt'); if(all.length > 5) all[0].remove(); }
+  if(!w.__mo){ w.__mo = 1; new MutationObserver(() => alSync(w)).observe(w, {childList: true}); }
+  w.appendChild(d); const all = w.querySelectorAll('.alt'); if(all.length > 5) all[0].remove(); alSync(w); }
+/* two or more alert pop-ups: a "Close all" button on top of the stack */
+function alSync(w){ const n = w.querySelectorAll('.alt').length; let b = w.querySelector(':scope > .alx');
+  if(n < 2){ if(b) b.remove(); return; }
+  if(!b){ b = document.createElement('div'); b.className = 'alx'; b.style.cssText = 'pointer-events:auto;cursor:pointer;align-self:flex-end;margin:0 0 4px auto;width:max-content;background:#e8b038;color:#111;font:800 12.5px/1 system-ui,sans-serif;padding:7px 12px;border-radius:99px;box-shadow:0 4px 14px #000a;user-select:none'; b.onclick = e => { e.stopPropagation(); w.querySelectorAll('.alt').forEach(x => x.remove()); b.remove(); }; w.insertBefore(b, w.firstChild); }
+  b.textContent = 'Close all ' + n + ' ✕'; }
 /* a small row of bell chips on the chart: one for each indicator that is switched on and can send alerts. Tap a chip to set that indicator's alerts without leaving the chart. */
 function alChips(){ const cw = $('tcCw'); if(!cw || !S) return; let b = $('tcAlChips'); const A = S.alerts || {on: {}}, list = allInd().filter(i => i.alerts && S.inds && S.inds[i.id] && !i.always);
   if(!list.length || PANE){ if(b) b.remove(); return; } let hide = false; try{ hide = localStorage.getItem('ttm_alchips') === '0'; }catch(e){}
