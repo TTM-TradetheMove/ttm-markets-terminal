@@ -1,18 +1,25 @@
-social run 2026-12-13T23:34:09.481627+00:00
+social run 2026-12-14T10:58:43.436670+00:00
 truth: 80 posts seen, 15 key (crypto/market) kept
+  GET fail https://syndication.twitter.com/srv/timeline-profile/screen-name/elonmusk?showReplies=fals -> HTTPError: HTTP Error 429: Too Many Requests
+  rate limited (429) - waiting 25s then one retry
 news Decrypt: 37 items
 news The Block: 20 items
-  GET fail https://www.coindesk.com/arc/outboundfeeds/rss/ -> HTTPError: HTTP Error 429: Too Many Requests
 news CryptoSlate: 10 items
 news Cointelegraph: 30 items
+  GET fail https://www.coindesk.com/arc/outboundfeeds/rss/ -> HTTPError: HTTP Error 429: Too Many Requests
 news Bitcoin Magazine: 10 items
-x @elonmusk: via syndication, 100 fetched, 0 key, 0 kept
+  GET fail https://syndication.twitter.com/srv/timeline-profile/screen-name/elonmusk?showReplies=fals -> HTTPError: HTTP Error 429: Too Many Requests
+  GET fail https://cdn.syndication.twimg.com/srv/timeline-profile/screen-name/elonmusk?showReplies=fa -> HTTPError: HTTP Error 429: Too Many Requests
+  rate limited (429) - waiting 25s then one retry
+  GET fail https://cdn.syndication.twimg.com/srv/timeline-profile/screen-name/elonmusk?showReplies=fa -> HTTPError: HTTP Error 429: Too Many Requests
+x @elonmusk: via None, 0 fetched, 0 key, 0 kept
   GET fail https://syndication.twitter.com/srv/timeline-profile/screen-name/saylor?showReplies=false -> HTTPError: HTTP Error 429: Too Many Requests
   rate limited (429) - waiting 25s then one retry
   GET fail https://syndication.twitter.com/srv/timeline-profile/screen-name/saylor?showReplies=false -> HTTPError: HTTP Error 429: Too Many Requests
   GET fail https://cdn.syndication.twimg.com/srv/timeline-profile/screen-name/saylor?showReplies=fals -> HTTPError: HTTP Error 429: Too Many Requests
   rate limited (429) - waiting 25s then one retry
-x @saylor: via syndication, 99 fetched, 76 key, 8 kept
+  GET fail https://cdn.syndication.twimg.com/srv/timeline-profile/screen-name/saylor?showReplies=fals -> HTTPError: HTTP Error 429: Too Many Requests
+x @saylor: via None, 0 fetched, 0 key, 8 kept
   GET fail https://syndication.twitter.com/srv/timeline-profile/screen-name/VitalikButerin?showReplie -> HTTPError: HTTP Error 429: Too Many Requests
   rate limited (429) - waiting 25s then one retry
   GET fail https://syndication.twitter.com/srv/timeline-profile/screen-name/VitalikButerin?showReplie -> HTTPError: HTTP Error 429: Too Many Requests
@@ -20,18 +27,4 @@ x @saylor: via syndication, 99 fetched, 76 key, 8 kept
   rate limited (429) - waiting 25s then one retry
   GET fail https://cdn.syndication.twimg.com/srv/timeline-profile/screen-name/VitalikButerin?showRepl -> HTTPError: HTTP Error 429: Too Many Requests
 x @VitalikButerin: via None, 0 fetched, 0 key, 8 kept
-  GET fail https://syndication.twitter.com/srv/timeline-profile/screen-name/cz_binance?showReplies=fa -> HTTPError: HTTP Error 429: Too Many Requests
-  rate limited (429) - waiting 25s then one retry
-  GET fail https://syndication.twitter.com/srv/timeline-profile/screen-name/cz_binance?showReplies=fa -> HTTPError: HTTP Error 429: Too Many Requests
-  GET fail https://cdn.syndication.twimg.com/srv/timeline-profile/screen-name/cz_binance?showReplies= -> HTTPError: HTTP Error 429: Too Many Requests
-  rate limited (429) - waiting 25s then one retry
-  GET fail https://cdn.syndication.twimg.com/srv/timeline-profile/screen-name/cz_binance?showReplies= -> HTTPError: HTTP Error 429: Too Many Requests
-x @cz_binance: via None, 0 fetched, 0 key, 8 kept
-  GET fail https://syndication.twitter.com/srv/timeline-profile/screen-name/brian_armstrong?showRepli -> HTTPError: HTTP Error 429: Too Many Requests
-  rate limited (429) - waiting 25s then one retry
-  GET fail https://syndication.twitter.com/srv/timeline-profile/screen-name/brian_armstrong?showRepli -> HTTPError: HTTP Error 429: Too Many Requests
-  GET fail https://cdn.syndication.twimg.com/srv/timeline-profile/screen-name/brian_armstrong?showRep -> HTTPError: HTTP Error 429: Too Many Requests
-  rate limited (429) - waiting 25s then one retry
-  GET fail https://cdn.syndication.twimg.com/srv/timeline-profile/screen-name/brian_armstrong?showRep -> HTTPError: HTTP Error 429: Too Many Requests
-x @brian_armstrong: via None, 0 fetched, 0 key, 8 kept
-wrote social_data.json: truth=15, x accounts with posts=2/9; 227s
+wrote social_data.json: truth=15, x accounts with posts=0/9; 163s
