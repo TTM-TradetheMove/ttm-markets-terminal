@@ -1802,6 +1802,19 @@ document.addEventListener('click', ev => { const t = ev.target && ev.target.clos
   else if(t.id === 'rmDockBtn'){ rmDock(true); const b = $('rmBack'); if(b) b.click(); }
   else if(t.id === 'rmDockX') rmDock(false);
   else if(t.id === 'rmFullBtn'){ rmDock(false); location.hash = '#community'; } });
+/* drag the left edge of the docked chat to make it wider or narrower (double-click the edge to reset); the width is remembered */
+(function(){ if(RMEMB) return; const K = 'ttm_rm_w', R = document.documentElement;
+  const lim = w => Math.max(340, Math.min(Math.round(w), Math.min(900, Math.round(window.innerWidth * 0.7))));
+  const setW = (w, keep) => { if(w == null){ R.style.removeProperty('--rmw'); try{ localStorage.removeItem(K); }catch(x){} return; } w = lim(w); R.style.setProperty('--rmw', w + 'px'); if(keep) try{ localStorage.setItem(K, w); }catch(x){} };
+  try{ const v = +localStorage.getItem(K); if(v) setW(v); }catch(x){}
+  const st = document.createElement('style'); st.textContent = '#rmResize{display:none;position:absolute;left:-5px;top:0;bottom:0;width:11px;cursor:col-resize;z-index:5;touch-action:none}#rmResize:after{content:"";position:absolute;left:4px;top:50%;height:46px;width:3px;margin-top:-23px;border-radius:3px;background:rgba(232,176,56,.55)}#rmResize:hover:after,#rmResize.dg:after{background:#e8b038}body.rm-dock #rmResize{display:block}body.rm-rs,body.rm-rs *{user-select:none!important;cursor:col-resize!important}'; document.head.appendChild(st);
+  function mk(){ const c = $('community'); if(!c || $('rmResize')) return; const h = document.createElement('div'); h.id = 'rmResize'; h.title = 'Drag to resize the chat. Double-click to reset.'; c.appendChild(h);
+    h.addEventListener('dblclick', () => setW(null));
+    h.addEventListener('pointerdown', ev => { ev.preventDefault(); h.setPointerCapture(ev.pointerId); h.classList.add('dg'); document.body.classList.add('rm-rs');
+      const mv = e => setW(window.innerWidth - e.clientX, false), up = () => { h.removeEventListener('pointermove', mv); h.removeEventListener('pointerup', up); h.removeEventListener('pointercancel', up); h.classList.remove('dg'); document.body.classList.remove('rm-rs'); const w = parseFloat(R.style.getPropertyValue('--rmw')); if(w) setW(w, true); };
+      h.addEventListener('pointermove', mv); h.addEventListener('pointerup', up); h.addEventListener('pointercancel', up); }); }
+  let n = 0; const t = setInterval(() => { mk(); if($('rmResize') || ++n > 40) clearInterval(t); }, 500);
+  window.addEventListener('resize', () => { const w = parseFloat(R.style.getPropertyValue('--rmw')); if(w) setW(w, false); }); })();
 window.addEventListener('resize', () => { if(document.body.classList.contains('rm-dock') && window.innerWidth < RMDW) document.body.classList.remove('rm-dock'); else if(!document.body.classList.contains('rm-dock') && window.innerWidth >= RMDW && location.hash !== '#community'){ try{ if(localStorage.getItem('ttm_rm_dock') === '1') rmDock(true); }catch(x){} } });
 document.addEventListener('click', ev => { const t = ev.target && ev.target.closest ? ev.target.closest('#ttmCommBtn') : null; if(t && TERM !== 'crypto') t.href = commHref(); }, true);
 setTimeout(() => { try{ if(TERM === 'crypto' && $('rmApp') && new URLSearchParams(location.search).get('dock') === '1'){ const u = new URL(location.href); u.searchParams.delete('dock'); history.replaceState(null, '', u.pathname + u.search + u.hash); if(location.hash !== '#community') rmDock(true); } }catch(x){} }, 1600);
