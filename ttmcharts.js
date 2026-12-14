@@ -1119,7 +1119,7 @@ function zoom(f, cxr){ const n = vd().length, a = S.v0 + S.vn * (cxr == null ? 1
 /* ---------- geometry ---------- */
 const fxOn = () => { const e = document.getElementById('ttc'); return !!(e && e.classList.contains('fx')); }; const P = {R: 68, get T(){ return fxOn() ? 26 : 46; }, B: 22};
 function geo(){ const r = cv.getBoundingClientRect(); dpr = window.devicePixelRatio || 1; const W = Math.round(r.width), H = Math.round(r.height); if(cv.width !== W * dpr || cv.height !== H * dpr){ cv.width = W * dpr; cv.height = H * dpr; }
-  const subs = allInd().filter(i => S.inds[i.id] && i.pane === 'sub'), avail = H - P.T - P.B, def = Math.round(avail * .2); S.subH = S.subH || ls('subh', {});
+  const subs = allInd().filter(i => S.inds[i.id] && i.pane === 'sub'), avail = H - P.T - P.B, def = Math.round(avail * .2); S.subH = S.subH || ls('subh', {}); S.subOrd = S.subOrd || ls('subord', []); { const rk = i => { const k = S.subOrd.indexOf(i.id); return k < 0 ? 1e6 + subs.indexOf(i) : k; }; subs.sort((x, y) => rk(x) - rk(y)); }
   let shs = subs.map(i => Math.max(40, Math.min(Math.round(avail * .6), S.subH[i.id] || def))); const room = avail - 120 - subs.length * 6; let tot = shs.reduce((a, b) => a + b, 0); if(tot > room && tot > 0){ const f = Math.max(0, room) / tot; shs = shs.map(v => Math.max(30, Math.floor(v * f))); }
   const total = avail - shs.reduce((a, b) => a + b, 0) - subs.length * 6, mB = P.T + total, tops = []; let y = mB + 6; shs.forEach(v => { tops.push(y); y += v + 6; });
   S.g = {W, H, pw: W - P.R, mT: P.T, mB, subs, sh: shs[0] || 0, shs, tops, w: (W - P.R) / S.vn}; }
@@ -1194,10 +1194,12 @@ function paint0(){
     if(!S.rp.on){ c.fillStyle = up ? '#2c8a5c' : '#b8433c'; c.fillRect(g.pw, yl + 9, P.R - 2, 16); c.fillStyle = '#fff'; c.textAlign = 'left'; c.textBaseline = 'middle'; c.fillText(tt, g.pw + 4, yl + 17, P.R - 6); } } (HID.pos ? [] : S.orders).forEach(o => tag(g.pw, Y(o), fx(o), '#e8b038', '#111'));
   // sub panes
   c.fillStyle = '#2a2a31'; g.tops.forEach(t => { c.fillRect(g.pw / 2 - 18, t - 4, 36, 2); });
+  S.subBtn = [];
   g.subs.forEach((ind, n) => { const sh = g.shs[n], top = g.tops[n], bot = top + sh; c.fillStyle = '#000'; c.fillRect(0, top, g.pw, sh); c.strokeStyle = '#23232a'; c.strokeRect(.5, top + .5, g.pw - 1, sh - 1);
     const ro = (() => { try{ return R(ind, d); }catch(e){ return null; } })(); let s = Array.isArray(ro) ? ro : []; const vv = s.slice(i0, i1 + 1).filter(v => v != null), rng = ind.range || (ind.rangeOf ? ind.rangeOf(ro, i0, i1) : [Math.min.apply(null, vv), Math.max.apply(null, vv)]), yy = v => bot - (v - rng[0]) / ((rng[1] - rng[0]) || 1) * (sh - 4) - 2;
     (ind.lines || []).forEach(L => { c.strokeStyle = '#2d2d36'; c.beginPath(); c.moveTo(0, yy(L)); c.lineTo(g.pw, yy(L)); c.stroke(); c.fillStyle = '#d6d9e0'; c.textAlign = 'left'; c.fillText(String(L), g.pw + 6, yy(L)); });
     c.save(); c.beginPath(); c.rect(0, top, g.pw, sh); c.clip(); if(ind.subPaint){ try{ styRun(c, ind, () => ind.subPaint({c, g, X, yy, top, bot, i0, i1, d, S, res: ro, fx})); }catch(e){} } c.strokeStyle = ind.color || '#b18cff'; c.lineWidth = 1.5; c.beginPath(); let on = false; for(let i = i0; i <= i1 && !ind.subPaint; i++){ const v = s[i]; if(v == null){ on = false; continue; } const x = X(i), y = yy(v); if(on) c.lineTo(x, y); else { c.moveTo(x, y); on = true; } } c.stroke(); c.restore(); c.lineWidth = 1; vtDraw(c, g);
+    if(g.subs.length > 1){ S.subBtn = S.subBtn || []; [[-1, 'M-5 2 L0 -3 L5 2 Z'], [1, 'M-5 -2 L0 3 L5 -2 Z']].forEach((q, k) => { const dis = (q[0] < 0 && n === 0) || (q[0] > 0 && n === g.subs.length - 1), bx = g.pw - 50 + k * 24, by = top + 4; if(!dis) S.subBtn.push({n, dir: q[0], x: bx, y: by, w: 22, h: 16}); c.save(); c.fillStyle = 'rgba(16,16,22,.92)'; c.strokeStyle = dis ? '#2a2a33' : '#6b5a2a'; c.lineWidth = 1; c.beginPath(); c.rect(bx + .5, by + .5, 21, 15); c.fill(); c.stroke(); c.translate(bx + 11, by + 8); c.fillStyle = dis ? '#3a3a44' : '#f0c75a'; c.fill(new Path2D(q[1])); c.restore(); }); }
     const lv = s[d.length - 1]; c.fillStyle = '#8b8f9a'; c.textAlign = 'left'; c.fillText(ind.name + (ind.label ? ind.label(s, d.length - 1) : (lv != null ? '  ' + lv.toFixed(1) : '')), 6, top + 10); });
   // crosshair + readout
   let hi_ = d[d.length - 1];
@@ -1506,6 +1508,7 @@ function wire(m){
   cv.addEventListener('pointerdown', e => { if(!S.data.length) return; if(e.button === 2) return; e.preventDefault(); ptrs[e.pointerId] = {x: e.clientX, y: e.clientY}; const np = Object.keys(ptrs).length;
     if(np === 2){ const k = Object.values(ptrs); pinch = {d: Math.hypot(k[0].x - k[1].x, k[0].y - k[1].y), vn: S.vn, v0: S.v0}; drag = null; return; }
     const p = ptr(e);
+    if(!S.tool && S.subBtn){ const sb = S.subBtn.find(z => p.x >= z.x && p.x <= z.x + z.w && p.y >= z.y && p.y <= z.y + z.h); if(sb){ e.preventDefault(); const ids = S.g.subs.map(z => z.id), j = sb.n + sb.dir; if(j >= 0 && j < ids.length){ const t = ids[sb.n]; ids[sb.n] = ids[j]; ids[j] = t; S.subOrd = ids; lsSet('subord', ids); paint(); } return; } }
     if(!S.tool && !S.pickCb && !S.rp.pick){ const eh = evHit(p.x, p.y); if(eh){ e.preventDefault(); e.stopPropagation(); evPop(eh, e); return; } }
     if(S.pickCb){ const i = Math.max(0, Math.min(S.data.length - 1, Math.round(p.i))), f = S.pickCb, cd = S.data[i]; S.pickCb = null; f(cd.t, (p.p != null && Math.abs(p.p - cd.h) < Math.abs(p.p - cd.l)) ? 'h' : 'l'); paint(); return; }
     if(S.rp.pick){ const i = Math.max(1, Math.min(S.data.length - 1, Math.round(p.i))); S.rp.pick = false; S.rp.idx = i; setStatus(''); fit(); paint(); return; }
@@ -1535,7 +1538,7 @@ function wire(m){
     if(rs){ S.subH[rs.id] = Math.round(rs.h + (rs.y - e.clientY)); lsSet('subh', S.subH); paint(); return; }
     if(tx){ const nv = Math.max(12, Math.min(Math.max(vd().length + 20, 60), tx.vn * Math.exp((e.clientX - tx.x) / 180))); S.vn = nv; S.v0 = tx.v0 + tx.vn - nv; clampV(); paint(); return; }
     if(!drag && !S.tool && !S.hd){ const hi0 = S.sel ? hitHandle(S.cross.x, S.cross.y) : -1, ch0 = (S.hh ? S.hh.i : -1) !== hi0 || (S.hh && S.hh.s !== S.sel); if(ch0){ S.hh = hi0 >= 0 ? {s: S.sel, i: hi0} : null; paint(); } }
-    if(!drag && !S.tool) cv.style.cursor = evHit(S.cross.x, S.cross.y) ? 'pointer' : lvHit(S.cross.x, S.cross.y) ? 'ns-resize' : divAt(S.cross.y) >= 0 ? 'ns-resize' : (S.cross.y > S.g.H - P.B ? 'ew-resize' : ((papHit(S.cross.x, S.cross.y) || trkHit(S.cross.x, S.cross.y)) ? 'ns-resize' : hitHandle(S.cross.x, S.cross.y) >= 0 ? (S.hd ? 'grabbing' : 'grab') : hitDraw(S.cross.x, S.cross.y) ? 'move' : ''));
+    if(!drag && !S.tool) cv.style.cursor = (S.subBtn || []).some(z => S.cross.x >= z.x && S.cross.x <= z.x + z.w && S.cross.y >= z.y && S.cross.y <= z.y + z.h) ? 'pointer' : evHit(S.cross.x, S.cross.y) ? 'pointer' : lvHit(S.cross.x, S.cross.y) ? 'ns-resize' : divAt(S.cross.y) >= 0 ? 'ns-resize' : (S.cross.y > S.g.H - P.B ? 'ew-resize' : ((papHit(S.cross.x, S.cross.y) || trkHit(S.cross.x, S.cross.y)) ? 'ns-resize' : hitHandle(S.cross.x, S.cross.y) >= 0 ? (S.hd ? 'grabbing' : 'grab') : hitDraw(S.cross.x, S.cross.y) ? 'move' : ''));
     if(drag){ const dx = e.clientX - drag.x, dy = e.clientY - drag.y, ph = S.g.mB - S.g.mT;
       if(drag.axis){ const c0 = (drag.hi + drag.lo) / 2, h = (drag.hi - drag.lo) / 2 * Math.exp(dy / 160); S.pv = {lo: c0 - h, hi: c0 + h}; } else { S.v0 = drag.v0 - dx / S.g.w; const sh = dy / ph * (drag.hi - drag.lo); S.pv = {lo: drag.lo + sh, hi: drag.hi + sh}; clampV(); if(S.v0 < 15) more(); }
       paint(); return; }
