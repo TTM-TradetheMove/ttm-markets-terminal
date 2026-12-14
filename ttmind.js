@@ -10,7 +10,7 @@ const rsiA = (a, n) => { const o = a.map(() => null); let g = 0, l = 0; for(let 
 const atrA = (r, n) => { const o = []; let a = null; r.forEach((x, i) => { const tr = i ? Math.max(x.h - x.l, Math.abs(x.h - r[i - 1].c), Math.abs(x.l - r[i - 1].c)) : x.h - x.l; a = i === 0 ? tr : (a * (n - 1) + tr) / n; o.push(i >= n - 1 ? a : null); }); return o; };
 const closes = r => r.map(x => x.c);
 function line(a, s, color, w){ const {c, X, Y, i0, i1} = a; c.strokeStyle = color; c.lineWidth = w || 1.5; c.beginPath(); let on = false; for(let i = i0; i <= i1; i++){ const v = s[i]; if(v == null){ on = false; continue; } if(on) c.lineTo(X(i), Y(v)); else { c.moveTo(X(i), Y(v)); on = true; } } c.stroke(); c.lineWidth = 1; }
-function tagL(c, x, y, text, bg, fg, up){ c.font = '700 9px system-ui,sans-serif'; const w = c.measureText(text).width + 8, h = 14, yy = up ? y - h - 3 : y + 3; c.fillStyle = bg; c.beginPath(); c.roundRect ? c.roundRect(x - w / 2, yy, w, h, 3) : c.rect(x - w / 2, yy, w, h); c.fill(); c.fillStyle = fg; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(text, x, yy + h / 2 + .5); c.font = '11px system-ui,sans-serif'; }
+function tagL(c, x, y, text, bg, fg, up, dark){ c.font = dark ? '700 12px system-ui,sans-serif' : '700 9px system-ui,sans-serif'; const w = c.measureText(text).width + (dark ? 14 : 8), h = dark ? 19 : 14, yy = up ? y - h - 3 : y + 3; c.fillStyle = dark ? 'rgba(8,8,10,.94)' : bg; c.beginPath(); c.roundRect ? c.roundRect(x - w / 2, yy, w, h, dark ? 5 : 3) : c.rect(x - w / 2, yy, w, h); c.fill(); if(dark){ c.strokeStyle = bg; c.lineWidth = 1.5; c.stroke(); c.lineWidth = 1; } c.fillStyle = fg; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(text, x, yy + h / 2 + .5); c.font = '11px system-ui,sans-serif'; }
 function box(a, x1, x2, yT, yB, fill, stroke){ const {c} = a; c.fillStyle = fill; c.fillRect(x1, yT, x2 - x1, yB - yT); if(stroke){ c.strokeStyle = stroke; c.strokeRect(x1 + .5, yT + .5, x2 - x1 - 1, yB - yT - 1); } }
 const push = o => { o.ttm = true; L.push(o); };
 /* adjustable numbers: each indicator lists them in prm (shown in its settings box); P(id) reads the member's values, with the defaults filled in */
@@ -72,7 +72,7 @@ push({id: 'cme', name: 'Old Style CME (TTM)', pane: 'overlay', calc: (r, S) => c
   alerts: [{k: 'fill', name: 'Old Style CME filled'}], alertHits: (r, R) => R && R.g && R.g.fill != null ? [{i: R.g.fill, k: 'fill'}] : [],
   over: a => { const R = cmeRes(a), {c, g, X, Y, S} = a; if(!R || !/^(BTC|ETH|XRP|SOL)$/.test(S.sym)) return; const w = g.w;
     if(R.fri){ const y = Y(R.fri.c); c.strokeStyle = '#ffd600'; c.beginPath(); c.moveTo(X(R.fri.i), y); c.lineTo(g.pw, y); c.stroke(); tagL(c, X(R.fri.i), y, 'CME Friday close', '#ffd600', '#000', true); }
-    if(R.g && R.g.fill == null){ const gp = R.g, col = gp.pct >= .5 ? '#ff9800' : '#ff3b30', yT = Y(gp.top), yB = Y(gp.bot); box(a, X(gp.a), g.pw, yT, Math.max(yB, yT + 2), col + '30', col); tagL(c, Math.min(g.pw - 40, (X(gp.a) + g.pw) / 2), yT, 'OLD STYLE CME ' + Math.round(gp.pct * 100) + '% filled', col, '#fff', true); } }});
+    if(R.g && R.g.fill == null){ const gp = R.g, col = gp.pct >= .5 ? '#ff9800' : '#ff3b30', yT = Y(gp.top), yB = Y(gp.bot); box(a, X(gp.a), g.pw, yT, Math.max(yB, yT + 2), col + '30', col); tagL(c, Math.min(g.pw - 40, (X(gp.a) + g.pw) / 2), yT, 'OLD STYLE CME ' + Math.round(gp.pct * 100) + '% filled', col, '#fff', true, true); } }});
 
 /* Monday and weekend levels come from daily candles (UTC days), so they are exact on every chart timeframe. */
 const DLV = {};
