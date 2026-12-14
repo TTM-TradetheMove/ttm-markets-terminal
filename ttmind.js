@@ -72,7 +72,7 @@ push({id: 'cme', name: 'Old Style CME (TTM)', pane: 'overlay', calc: (r, S) => c
   alerts: [{k: 'fill', name: 'Old Style CME filled'}], alertHits: (r, R) => R && R.g && R.g.fill != null ? [{i: R.g.fill, k: 'fill'}] : [],
   over: a => { const R = cmeRes(a), {c, g, X, Y, S} = a; if(!R || !/^(BTC|ETH|XRP|SOL)$/.test(S.sym)) return; const w = g.w;
     if(R.fri){ const y = Y(R.fri.c); c.strokeStyle = '#ffd600'; c.beginPath(); c.moveTo(X(R.fri.i), y); c.lineTo(g.pw, y); c.stroke(); tagL(c, X(R.fri.i), y, 'CME Friday close', '#ffd600', '#000', true); }
-    if(R.g && R.g.fill == null){ const gp = R.g, col = gp.pct >= .5 ? '#ff9800' : '#ff3b30', yT = Y(gp.top), yB = Y(gp.bot); box(a, X(gp.a), g.pw, yT, Math.max(yB, yT + 2), col + '30', col); tagL(c, Math.min(g.pw - 40, (X(gp.a) + g.pw) / 2), yT, 'OLD STYLE CME ' + Math.round(gp.pct * 100) + '% filled', col, '#fff', true, true); } }});
+    if(R.g && R.g.fill == null){ const gp = R.g, col = gp.pct >= .5 ? '#ff9800' : '#ff3b30', yT = Y(gp.top), yB = Y(gp.bot); box(a, X(gp.a), g.pw, yT, Math.max(yB, yT + 2), col + '30', col); const bx0 = Math.max(X(gp.a), 0), inside = yB - yT >= 30, lt = 'OLD STYLE CME ' + Math.round(gp.pct * 100) + '% filled'; tagL(c, Math.max(bx0 + 110, Math.min(g.pw - 110, (bx0 + g.pw) / 2)), yT + (inside ? 5 : 0), lt, col, '#fff', !inside, true);   /* inside the box, just under its top edge, when the box is tall enough; above the edge when it is a thin strip */ } }});
 
 /* Monday and weekend levels come from daily candles (UTC days), so they are exact on every chart timeframe. */
 const DLV = {};
