@@ -1582,9 +1582,15 @@ async function pollCreate(){
   if(res.bad.length){ b.style.display = ''; b.dataset.open = '1'; document.querySelectorAll('.rmToBox').forEach(c => { c.checked = res.bad.some(x => x.room === c.value); }); }
   await rmLoad(true); schedLoad();
 }
+/* hover a reaction to see who gave it */
+(function(){ let tip = null; const hide = () => { if(tip){ tip.remove(); tip = null; } };
+  document.addEventListener('mouseover', ev => { const b = ev.target && ev.target.closest ? ev.target.closest('.rm-rx[data-who]') : null; if(!b){ hide(); return; } if(tip && tip.__b === b) return; hide();
+    tip = document.createElement('div'); tip.__b = b; tip.textContent = b.dataset.who; tip.style.cssText = 'position:fixed;z-index:2000;max-width:240px;background:#0a0a0c;color:#f3efe4;border:1px solid #e8b038;border-radius:8px;padding:6px 9px;font:600 12.5px/1.35 system-ui,sans-serif;box-shadow:0 6px 20px #000a;pointer-events:none;word-break:break-word'; document.body.appendChild(tip);
+    const r = b.getBoundingClientRect(), t = tip.getBoundingClientRect(); tip.style.left = Math.max(6, Math.min(r.left + r.width / 2 - t.width / 2, window.innerWidth - t.width - 6)) + 'px'; tip.style.top = (r.top - t.height - 6 < 4 ? r.bottom + 6 : r.top - t.height - 6) + 'px'; });
+  document.addEventListener('scroll', hide, true); document.addEventListener('click', hide, true); })();
 function rxHtml(m){
   const l = RM.rx[m.id] || [], by = {}; l.forEach(x => { (by[x.emoji] = by[x.emoji] || []).push(x.user_id); });
-  let h = Object.keys(by).map(k => `<button class="rm-rx${USER && by[k].includes(USER.id) ? ' me' : ''}" data-rx="${m.id}|${k}">${k} ${by[k].length}</button>`).join('');
+  let h = Object.keys(by).map(k => { const who = by[k].map(u => USER && u === USER.id ? 'You' : ((RM.nm || {})[u] || 'A member')).join(', ').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;'); return `<button class="rm-rx${USER && by[k].includes(USER.id) ? ' me' : ''}" data-rx="${m.id}|${k}" data-who="${who}">${k} ${by[k].length}</button>`; }).join('');
   h += RM.rxpick === m.id ? RXS.map(k => `<button class="rm-rx" data-rx="${m.id}|${k}">${k}</button>`).join('') : `<button class="rm-rx add" data-rxopen="${m.id}" title="React">☺ +</button>`;
   return `<div class="rm-rxw">${h}</div>`;
 }
@@ -1666,6 +1672,9 @@ async function rmLoad(force){
     { const ro = rmRO(); document.body.classList.toggle('rm-ro', ro); let nt = $('rmRoNote'); if(ro && !nt){ const row = $('rmInRow'); if(row){ nt = document.createElement('div'); nt.id = 'rmRoNote'; nt.style.cssText = 'padding:12px;border-top:1px solid var(--line);font-size:13px;color:var(--mute)'; nt.innerHTML = 'Free members can <b>react with emojis</b> but cannot post or reply. <a href="#account" style="color:var(--gold2)">See the plans</a> to join the conversation.'; row.insertAdjacentElement('beforebegin', nt); } } else if(!ro && nt) nt.remove(); }
     if(!r.ok || !Array.isArray(r.json)){ l.innerHTML = '<p style="color:var(--mute);font-size:13px;margin:4px 2px">Could not open this room. If you just upgraded, refresh. The chat database step may also be missing.</p>'; return; }
     { const ids = r.json.map(x => x.id); RM.rx = {}; if(ids.length){ const q = await api('/rest/v1/ttm_room_reacts?select=msg_id,user_id,emoji&msg_id=in.(' + ids.join(',') + ')'); if(q.ok && Array.isArray(q.json)) q.json.forEach(x => { (RM.rx[x.msg_id] = RM.rx[x.msg_id] || []).push(x); }); } }
+    { RM.nm = RM.nm || {}; RM.nmTry = RM.nmTry || {}; r.json.forEach(x => { if(x.user_id && x.name) RM.nm[x.user_id] = String(x.name).replace(/^@/, ''); });   // who reacted: names from their own posts, then their TTM handle
+      const need = [...new Set([].concat(...Object.values(RM.rx).map(l => l.map(x => x.user_id))))].filter(u => u && RM.nm[u] == null && !RM.nmTry[u]);
+      if(need.length){ need.forEach(u => { RM.nmTry[u] = 1; }); try{ const q = await api('/rest/v1/ttm_profiles?select=id,tg_handle&id=in.(' + need.join(',') + ')'); if(q.ok && Array.isArray(q.json)) q.json.forEach(x => { if(x.tg_handle) RM.nm[x.id] = String(x.tg_handle).replace(/^@/, ''); }); }catch(err){} } }
     { const ids = r.json.filter(x => x.poll).map(x => x.id); RM.votes = {}; if(ids.length){ const q = await api('/rest/v1/ttm_room_votes?select=msg_id,user_id,opt&msg_id=in.(' + ids.join(',') + ')'); if(q.ok && Array.isArray(q.json)) q.json.forEach(x => { (RM.votes[x.msg_id] = RM.votes[x.msg_id] || []).push(x); }); } }
     { RM.seen = {}; const mine = USER && PROF && PROF.is_admin ? r.json.filter(x => x.user_id === USER.id).map(x => x.id) : []; if(mine.length){ const q = await api('/rest/v1/rpc/ttm_seen_counts', {method: 'POST', body: JSON.stringify({rm: RM.room, ids: mine})}); if(q.ok && Array.isArray(q.json)) q.json.forEach(x => { RM.seen[x.id] = x.n; }); } }
     RM.rows = r.json;
