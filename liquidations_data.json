@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-13T11:54:22.244618+00:00",
+  "generated_at": "2026-12-14T02:47:19.891215+00:00",
   "window_hours": 24,
   "sources": [
     "wss://fstream.binance.com/ws/!forceOrder@arr",
@@ -12,31 +12,37 @@
       "count": 1
     },
     "ETHUSDT": {
-      "longUsd": 0,
-      "shortUsd": 604.48,
-      "count": 1
+      "longUsd": 611.27,
+      "shortUsd": 17903.55,
+      "count": 6
     }
   },
   "buckets": {
     "BTCUSDT": {
-      "mark": 47635.53,
+      "mark": 47797.84,
       "buckets": [
         {
-          "pricePct": 0.0,
-          "price": 47635.53,
+          "pricePct": -0.5,
+          "price": 47558.85,
           "longUsd": 0.0,
           "shortUsd": 381.25
         }
       ]
     },
     "ETHUSDT": {
-      "mark": 1473.71,
+      "mark": 1481.76,
       "buckets": [
         {
-          "pricePct": 0.0,
-          "price": 1473.71,
+          "pricePct": -0.5,
+          "price": 1474.35,
           "longUsd": 0.0,
           "shortUsd": 604.48
+        },
+        {
+          "pricePct": 0.5,
+          "price": 1489.17,
+          "longUsd": 611.27,
+          "shortUsd": 17299.08
         }
       ]
     }
@@ -44,26 +50,44 @@
   "priceHistory": {
     "BTCUSDT": [
       {
-        "time": 1797119938097.3083,
-        "price": 47592.83
-      },
-      {
         "time": 1797162862180.1213,
         "price": 47635.53
+      },
+      {
+        "time": 1797216439747.6685,
+        "price": 47797.84
       }
     ],
     "ETHUSDT": [
       {
-        "time": 1797119938097.3083,
-        "price": 1457.3
-      },
-      {
         "time": 1797162862180.1213,
         "price": 1473.71
+      },
+      {
+        "time": 1797216439747.6685,
+        "price": 1481.76
       }
     ]
   },
   "biggest": [
+    {
+      "exchange": "Binance",
+      "symbol": "ETHUSDT",
+      "side": "short",
+      "price": 1486.37,
+      "qty": 9.511,
+      "usd": 14136.865069999998,
+      "time": 1797216186151
+    },
+    {
+      "exchange": "Binance",
+      "symbol": "ETHUSDT",
+      "side": "short",
+      "price": 1486.0,
+      "qty": 2.0,
+      "usd": 2972.0,
+      "time": 1797216188481
+    },
     {
       "exchange": "Binance",
       "symbol": "ETHUSDT",
@@ -74,6 +98,15 @@
       "time": 1797162588142
     },
     {
+      "exchange": "Bybit",
+      "symbol": "ETHUSDT",
+      "side": "long",
+      "price": 1490.9,
+      "qty": 0.4,
+      "usd": 596.36,
+      "time": 1797216185610
+    },
+    {
       "exchange": "Binance",
       "symbol": "BTCUSDT",
       "side": "short",
@@ -81,9 +114,72 @@
       "qty": 0.008,
       "usd": 381.2488,
       "time": 1797162588142
+    },
+    {
+      "exchange": "Binance",
+      "symbol": "ETHUSDT",
+      "side": "short",
+      "price": 1486.05,
+      "qty": 0.128,
+      "usd": 190.2144,
+      "time": 1797216187164
+    },
+    {
+      "exchange": "Bybit",
+      "symbol": "ETHUSDT",
+      "side": "long",
+      "price": 1491.0,
+      "qty": 0.01,
+      "usd": 14.91,
+      "time": 1797216184922
     }
   ],
   "events": [
+    {
+      "exchange": "Binance",
+      "symbol": "ETHUSDT",
+      "side": "short",
+      "price": 1486.0,
+      "qty": 2.0,
+      "usd": 2972.0,
+      "time": 1797216188481
+    },
+    {
+      "exchange": "Binance",
+      "symbol": "ETHUSDT",
+      "side": "short",
+      "price": 1486.05,
+      "qty": 0.128,
+      "usd": 190.2144,
+      "time": 1797216187164
+    },
+    {
+      "exchange": "Binance",
+      "symbol": "ETHUSDT",
+      "side": "short",
+      "price": 1486.37,
+      "qty": 9.511,
+      "usd": 14136.865069999998,
+      "time": 1797216186151
+    },
+    {
+      "exchange": "Bybit",
+      "symbol": "ETHUSDT",
+      "side": "long",
+      "price": 1490.9,
+      "qty": 0.4,
+      "usd": 596.36,
+      "time": 1797216185610
+    },
+    {
+      "exchange": "Bybit",
+      "symbol": "ETHUSDT",
+      "side": "long",
+      "price": 1491.0,
+      "qty": 0.01,
+      "usd": 14.91,
+      "time": 1797216184922
+    },
     {
       "exchange": "Binance",
       "symbol": "ETHUSDT",
