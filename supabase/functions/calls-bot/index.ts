@@ -48,10 +48,12 @@ const KLP: Record<string, {n: string, P: string, k: (t: number) => number}> = {
   q: {n: 'Quarterly', P: 'Q', k: (t) => { const x = new Date(t); return x.getUTCFullYear() * 4 + Math.floor(x.getUTCMonth() / 3); }}, y: {n: 'Yearly', P: 'Y', k: (t) => new Date(t).getUTCFullYear()},
 };
 Object.keys(KLP).forEach((id) => { const L = KLP[id]; const nm: any = {o: L.n + ' open (' + L.P + 'O)', h: 'previous ' + L.n.toLowerCase() + ' high (P' + L.P + 'H)', l: 'previous ' + L.n.toLowerCase() + ' low (P' + L.P + 'L)', c: 'previous ' + L.n.toLowerCase() + ' close (P' + L.P + 'C)'}; ['o', 'h', 'l', 'c'].forEach((k) => { ALERT_NAME['kl_' + id + '.' + k] = 'Price touched ' + nm[k]; }); });
+Object.keys(ALERT_NAME).forEach((k) => { const v = ALERT_NAME[k]; if (/^(mon|wkh|kl_[dwmqy])\./.test(k) && v.indexOf('Price touched ') === 0) { const lv = v.slice(14); ALERT_NAME[k + '_xu'] = 'Price crossed above ' + lv + ' (candle closed above)'; ALERT_NAME[k + '_xd'] = 'Price crossed below ' + lv + ' (candle closed below)'; } });
 const SUPPORTED = new Set(Object.keys(DEF));
 const dow = (t: number) => new Date(t).getUTCDay();
 // a closed candle reached the level from the other side (wick counts); `from` = the level only counts after this time
-function lvHits(r: Row[], lv: {k: string, v: number | null, from: number}[]) { const h: {i: number, k: string}[] = [], n = r.length; for (let i = Math.max(1, n - 6); i < n; i++) lv.forEach((L) => { if (L.v == null || !(r[i].t >= L.from)) return; const p = r[i - 1]; if ((p.c < L.v && r[i].h >= L.v) || (p.c > L.v && r[i].l <= L.v)) h.push({i, k: L.k}); }); return h; }
+// plus a crossing: a candle CLOSED on the other side of the level from the one before (k + '_xu' crossed above, k + '_xd' crossed below)
+function lvHits(r: Row[], lv: {k: string, v: number | null, from: number}[]) { const h: {i: number, k: string}[] = [], n = r.length; for (let i = Math.max(1, n - 6); i < n; i++) lv.forEach((L) => { if (L.v == null || !(r[i].t >= L.from)) return; const p = r[i - 1]; if ((p.c < L.v && r[i].h >= L.v) || (p.c > L.v && r[i].l <= L.v)) h.push({i, k: L.k}); if (p.c <= L.v && r[i].c > L.v) h.push({i, k: L.k + '_xu'}); else if (p.c >= L.v && r[i].c < L.v) h.push({i, k: L.k + '_xd'}); }); return h; }
 function levelHits(id: string, r: Row[], D: Row[] | undefined) {
   if (!D || D.length < 3) return [];
   if (id === 'mon') { let m = -1; for (let i = D.length - 1; i >= 0; i--) if (dow(D[i].t) === 1) { m = i; break; } if (m < 0) return []; const f = D[m].t + 864e5; return lvHits(r, [{k: 'mh', v: D[m].h, from: f}, {k: 'ml', v: D[m].l, from: f}]); }
@@ -331,8 +333,8 @@ Deno.serve(async (req) => {
       if (openLive >= num(cfg.live_max_open)) { status = "blocked"; note = "Live max open trades reached (" + cfg.live_max_open + ")"; }
     }
     let useScale = scale;
-    if (cfg.live_auto_scale && status === "dry") {   // AUTO SIZE: live size = your real Bitget equity / the paper account, so every trade risks the same % of the real balance as paper does
-      try { useScale = await autoScale(); } catch (e) { status = "blocked"; note = "Auto size could not read the Bitget balance: " + String(e).slice(0, 100); }
+    if (cfg.live_auto_scale && status === "dry") {   // AUTO SIZE: live size = your real Bitget equity / the paper account, so every trade risks the same % of the real balance as paper does, times live_risk_pct / risk_pct when you set a separate live risk
+      try { useScale = await autoScale(); const lr = num(cfg.live_risk_pct), pr = num(cfg.risk_pct); if (lr > 0 && pr > 0) useScale = useScale * lr / pr; } catch (e) { status = "blocked"; note = "Auto size could not read the Bitget balance: " + String(e).slice(0, 100); }
     }
     const notional = num(p.notional) * useScale;
     let text = kind === "entry" ? `${String(p.side).toUpperCase()} ${name(p.pair)} market, size $${notional.toFixed(2)}, stop ${px(num(p.sl0 ?? p.sl))}, TP1 ${px(num(p.tp1))} / TP2 ${px(num(p.tp2))} / TP3 ${px(num(p.tp3))}`

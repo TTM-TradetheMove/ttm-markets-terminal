@@ -165,8 +165,8 @@ Deno.serve(async (req) => {
       if (openLive >= num(cfg.live_max_open)) { status = "blocked"; note = "Live max open trades reached (" + cfg.live_max_open + ")"; }
     }
     let useScale = scale;
-    if (cfg.live_auto_scale && status === "dry") {   // AUTO SIZE: live size = your real Bitget equity / the paper account, so every trade risks the same % of the real balance as paper does
-      try { useScale = await autoScale(); } catch (e) { status = "blocked"; note = "Auto size could not read the Bitget balance: " + String(e).slice(0, 100); }
+    if (cfg.live_auto_scale && status === "dry") {   // AUTO SIZE: live size = your real Bitget equity / the paper account, so every trade risks the same % of the real balance as paper does, times live_risk_pct / risk_pct when you set a separate live risk
+      try { useScale = await autoScale(); const lr = num(cfg.live_risk_pct), pr = num(cfg.risk_pct); if (lr > 0 && pr > 0) useScale = useScale * lr / pr; } catch (e) { status = "blocked"; note = "Auto size could not read the Bitget balance: " + String(e).slice(0, 100); }
     }
     const notional = num(p.notional) * useScale;
     let text = kind === "entry" ? `${String(p.side).toUpperCase()} ${name(p.pair)} market, size $${notional.toFixed(2)}, stop ${px(num(p.sl0 ?? p.sl))}, TP1 ${px(num(p.tp1))} / TP2 ${px(num(p.tp2))} / TP3 ${px(num(p.tp3))}`
