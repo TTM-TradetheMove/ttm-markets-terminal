@@ -207,7 +207,7 @@ function liveAcct(c, adm){
 let cbSub = null; try{ cbSub = localStorage.getItem('ttm_cb_sub'); }catch(e){}
 
 /* ---------- TTM Autopilot: members' view (built and previewed here; closed to members until you open it) ---------- */
-const AP_SECS = [['sum', 'Status and key numbers'], ['eq', 'Equity curve (% return)'], ['open', 'Open trades'], ['closed', 'Closed trades'], ['feed', 'Activity feed'], ['tk', 'Tickers it trades'], ['rule', 'How it works']];
+const AP_SECS = [['sum', 'Status and key numbers'], ['eq', 'Equity curve (% return)'], ['open', 'Open trades'], ['closed', 'Closed trades'], ['feed', 'Activity feed'], ['tk', 'Tickers it trades']];
 const AP_LV = [['admin', 'Admin only'], ['team', 'Team'], ['pro', 'Pro'], ['premium', 'Premium'], ['free', 'Everyone']];
 const AP_RANK = {free: 0, premium: 1, pro: 2, team: 3, admin: 4};
 let APS = {as: 'pro', msg: '', draft: null};

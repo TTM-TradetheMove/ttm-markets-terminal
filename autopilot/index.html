@@ -76,7 +76,7 @@ button.tk{background:transparent;border:0;border-bottom:1px dashed var(--gold);c
 <script>
 (function(){
 const app = document.getElementById('app'), esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
-const AP_SECS = [['sum', 'Status and key numbers'], ['eq', 'Equity curve (% return)'], ['open', 'Open trades'], ['closed', 'Closed trades'], ['feed', 'Activity feed'], ['tk', 'Tickers it trades'], ['rule', 'How it works']];
+const AP_SECS = [['sum', 'Status and key numbers'], ['eq', 'Equity curve (% return)'], ['open', 'Open trades'], ['closed', 'Closed trades'], ['feed', 'Activity feed'], ['tk', 'Tickers it trades']];
 const AP_LV = [['admin', 'Admin only'], ['team', 'Team'], ['pro', 'Pro'], ['premium', 'Premium'], ['free', 'Everyone']];
 const AP_RANK = {free: 0, premium: 1, pro: 2, team: 3, admin: 4};
 const px = v => v == null ? '' : v >= 1000 ? Number(v).toLocaleString(undefined, {maximumFractionDigits: 1}) : v >= 100 ? String(+Number(v).toFixed(2)) : v >= 1 ? String(+Number(v).toFixed(3)) : String(+Number(v).toPrecision(4));
