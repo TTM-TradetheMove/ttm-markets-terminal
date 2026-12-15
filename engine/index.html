@@ -224,7 +224,7 @@ function apModel(c){
     feed: CB.ev.slice(0, 25).map(x => ({pair: cbName(x.pair), side: x.side, kind: x.kind, ts: x.ts}))};
 }
 const apPct = (v, plus) => v == null || !isFinite(v) ? '-' : (plus && v > 0 ? '+' : '') + v.toFixed(Math.abs(v) >= 10 ? 1 : 2) + '%';
-function apCurve(a){ if(!a || a.length < 2) return '<p class="note">The curve appears once the bot has some history.</p>'; const W = 640, H = 170, mn = Math.min(0, ...a), mx = Math.max(0.5, ...a), X = i => 8 + i / (a.length - 1) * (W - 16), Y = v => H - 16 - (v - mn) / (mx - mn || 1) * (H - 32), pts = a.map((v, i) => X(i).toFixed(1) + ',' + Y(v).toFixed(1)).join(' '), up = a[a.length - 1] >= 0;
+function apCurve(a){ if(!a || a.length < 2) return '<p class="note">The curve appears once there are some closed trades.</p>'; const W = 640, H = 170, mn = Math.min(0, ...a), mx = Math.max(0.5, ...a), X = i => 8 + i / (a.length - 1) * (W - 16), Y = v => H - 16 - (v - mn) / (mx - mn || 1) * (H - 32), pts = a.map((v, i) => X(i).toFixed(1) + ',' + Y(v).toFixed(1)).join(' '), up = a[a.length - 1] >= 0;
   return '<svg viewBox="0 0 ' + W + ' ' + H + '" style="width:100%;height:auto" role="img" aria-label="Return curve"><line x1="8" x2="' + (W - 8) + '" y1="' + Y(0).toFixed(1) + '" y2="' + Y(0).toFixed(1) + '" stroke="#2a2a2e" stroke-dasharray="4 4"/><polyline fill="none" stroke="' + (up ? '#3fb47a' : '#e0554d') + '" stroke-width="2.2" points="' + pts + '"/><text x="' + (W - 8) + '" y="14" text-anchor="end" font-size="12" fill="#9a968c">' + apPct(a[a.length - 1], true) + ' since start</text></svg>'; }
 function apSections(m){
   const kd = {entry: 'Call', tp1: 'TP1 hit', tp2: 'TP2 hit', tp3: 'TP3 hit', be: 'Stopped at entry', sl: 'Stop hit', timeout: 'Timed out', skip: 'Skipped'};
