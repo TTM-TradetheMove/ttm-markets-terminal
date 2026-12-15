@@ -458,10 +458,11 @@ Deno.serve(async (req) => {
             const eqNow = num(us.accountEquity ?? us.usdtEquity ?? 0) - num(us.unrealizedPL ?? 0), pnlAll = trs.reduce((t: number, x: any) => t + x.pnl, 0);
             const deps = (Array.isArray(cfg.live_deposits) ? cfg.live_deposits : []).map((d: any) => ({t: new Date(d.t).getTime(), a: num(d.a)})).filter((d: any) => d.t && d.a), depSum = deps.reduce((t: number, d: any) => t + d.a, 0);
             const evs: any[] = deps.map((d: any) => ({t: d.t, k: "d", a: d.a})).concat([{t: trs[0].t - 1, k: "d", a: eqNow - pnlAll - depSum}], trs.map((x: any) => ({t: x.t, k: "t", x}))).sort((p: any, q: any) => p.t - q.t || (p.k === "d" ? -1 : 1));
+            const fails = await get("ttm_cbot_orders?select=pair,ts&status=eq.failed&action=eq.entry&ts=gte." + new Date(since).toISOString());   // an entry whose protective stop could not be placed is closed again straight away: mark it as a protection close
             let bl = 0; const rows: any[] = [];
             for (const e of evs) {
               if (e.k === "d") { bl += e.a; continue; }
-              if (bl > 0) rows.push({key: e.x.symbol + "|" + e.x.t, pair: e.x.symbol, side: e.x.side, entry: e.x.entry, exit_price: e.x.exit, ret_pct: Math.round(e.x.pnl / bl * 100000) / 1000, closed_at: new Date(e.x.t).toISOString()});
+              if (bl > 0) rows.push({key: e.x.symbol + "|" + e.x.t, pair: e.x.symbol, side: e.x.side, entry: e.x.entry, exit_price: e.x.exit, ret_pct: Math.round(e.x.pnl / bl * 100000) / 1000, closed_at: new Date(e.x.t).toISOString(), why: fails.some((f: any) => f.pair === e.x.symbol && e.x.t - new Date(f.ts).getTime() >= 0 && e.x.t - new Date(f.ts).getTime() <= 900000) ? "protect" : null});
               bl += e.x.pnl;
             }
             if (rows.length) { const w = await rest("ttm_cbot_live_pub?on_conflict=key", {method: "POST", headers: {Prefer: "resolution=merge-duplicates,return=minimal"}, body: JSON.stringify(rows)}); log.push(w.ok ? "live results saved: " + rows.length : "live results NOT saved (" + w.status + "): " + (await w.text()).slice(0, 120)); }

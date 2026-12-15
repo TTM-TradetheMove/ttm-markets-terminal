@@ -15,6 +15,7 @@ create table if not exists public.ttm_cbot_live_pub (
   key text primary key, pair text not null, side text not null, entry numeric, exit_price numeric,
   ret_pct numeric not null, closed_at timestamptz not null
 );
+alter table public.ttm_cbot_live_pub add column if not exists why text;
 create index if not exists ttm_cbot_live_pub_idx on public.ttm_cbot_live_pub (closed_at desc);
 alter table public.ttm_cbot_live_pub enable row level security;
 revoke all on public.ttm_cbot_live_pub from anon, authenticated;
@@ -59,7 +60,7 @@ begin
   end if;
   if rk >= public.ttm_ap_rank(coalesce(secs->>'closed', 'admin')) then
     res := res || jsonb_build_object('closed_trades', coalesce((select jsonb_agg(jsonb_build_object(
-      'pair', pair, 'side', side, 'entry', entry, 'exit', exit_price, 'res', ret_pct, 'at', closed_at) order by closed_at desc)
+      'pair', pair, 'side', side, 'entry', entry, 'exit', exit_price, 'res', ret_pct, 'why', why, 'at', closed_at) order by closed_at desc)
       from (select * from public.ttm_cbot_live_pub order by closed_at desc limit 30) z), '[]'::jsonb));
   end if;
   if rk >= public.ttm_ap_rank(coalesce(secs->>'feed', 'admin')) then
