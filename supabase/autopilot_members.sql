@@ -1,5 +1,5 @@
 -- TTM Autopilot: MEMBERS' VIEW (server side). Run this ONLY when you are ready to open it to members. Safe to run again.
--- Until you tick "Open to members" in Engine > TTM Autopilot > Members' view, members get nothing back from this function.
+-- Accounts with the Moderator badge (e.g. TTMMod) can see it even while it is closed, so you can check it as a member. Until you tick "Open to members" in Engine > TTM Autopilot > Members' view, members get nothing back from this function.
 -- Members never read the bot's tables (those stay admin/tester-only). They call ttm_autopilot_view(), which returns percentages only:
 -- no dollar amounts, balances, order sizes or notional, and only the sections their plan is allowed to see.
 alter table public.ttm_cbot_config add column if not exists public_view jsonb not null default '{"on":false,"secs":{}}'::jsonb;
@@ -19,7 +19,7 @@ begin
   select * into p from public.ttm_profiles where id = auth.uid();
   if c.id is null or p.id is null then return jsonb_build_object('open', false); end if;
   rk := case when p.is_admin then 4 when p.team or 'team' = any(coalesce(p.badges, '{}')) then 3 else public.ttm_ap_rank(p.plan) end;
-  if rk < 4 and not coalesce((c.public_view->>'on')::boolean, false) then return jsonb_build_object('open', false); end if;
+  if rk < 4 and not coalesce((c.public_view->>'on')::boolean, false) and not ('mod' = any(coalesce(p.badges, '{}'))) then return jsonb_build_object('open', false); end if;
   secs := coalesce(c.public_view->'secs', '{}'::jsonb);
   sb := greatest(coalesce(c.start_balance, 1), 1);
   res := jsonb_build_object('open', true, 'rank', rk, 'secs', secs);
