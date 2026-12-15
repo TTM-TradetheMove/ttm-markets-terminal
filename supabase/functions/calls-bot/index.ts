@@ -443,6 +443,30 @@ Deno.serve(async (req) => {
     const realAll = start + (await get("ttm_cbot_positions?select=pnl&status=eq.closed")).reduce((t: number, x: any) => t + num(x.pnl || 0), 0) + still.reduce((t, p) => t + p.realised, 0);
     const lastEq = (await get("ttm_cbot_equity?select=ts&order=ts.desc&limit=1"))[0];
     if (changed || !lastEq || now - new Date(lastEq.ts).getTime() > 3300000) await rest("ttm_cbot_equity", {method: "POST", headers: {Prefer: "return=minimal"}, body: JSON.stringify({equity: realAll + unreal, cash: realAll - still.reduce((t, p) => t + num(p.margin), 0), unrealised: unreal})});
+    // 4) publish the REAL Bitget results for the members' page: one row per closed live trade, as a % of the account balance just before it closed (cash you added or took out does not count as profit). Only percentages are stored in ttm_cbot_live_pub, never dollar amounts.
+    if (liveMode === "live") {
+      try {
+        const first = await get("ttm_cbot_orders?select=ts&status=eq.sent&action=eq.entry&order=ts.asc&limit=1");
+        if (first.length) {
+          const since = new Date(first[0].ts).getTime() - 120000;
+          const acc = await bg("GET", "/api/v2/mix/account/accounts", {productType: PT}), us = (acc || []).find((x: any) => String(x.marginCoin).toUpperCase() === "USDT") || (acc || [])[0];
+          const hh = await bg("GET", "/api/v2/mix/position/history-position", {productType: PT, startTime: String(since), endTime: String(now), limit: "100"});
+          const trs = ((hh && hh.list) || []).map((x: any) => ({symbol: String(x.symbol), side: String(x.holdSide).toLowerCase(), entry: num(x.openAvgPrice), exit: num(x.closeAvgPrice), pnl: num(x.netProfit ?? x.pnl ?? 0), t: num(x.utime ?? x.ctime ?? 0)})).filter((x: any) => x.t >= since).sort((p: any, q: any) => p.t - q.t);
+          if (us && trs.length) {
+            const eqNow = num(us.accountEquity ?? us.usdtEquity ?? 0) - num(us.unrealizedPL ?? 0), pnlAll = trs.reduce((t: number, x: any) => t + x.pnl, 0);
+            const deps = (Array.isArray(cfg.live_deposits) ? cfg.live_deposits : []).map((d: any) => ({t: new Date(d.t).getTime(), a: num(d.a)})).filter((d: any) => d.t && d.a), depSum = deps.reduce((t: number, d: any) => t + d.a, 0);
+            const evs: any[] = deps.map((d: any) => ({t: d.t, k: "d", a: d.a})).concat([{t: trs[0].t - 1, k: "d", a: eqNow - pnlAll - depSum}], trs.map((x: any) => ({t: x.t, k: "t", x}))).sort((p: any, q: any) => p.t - q.t || (p.k === "d" ? -1 : 1));
+            let bl = 0; const rows: any[] = [];
+            for (const e of evs) {
+              if (e.k === "d") { bl += e.a; continue; }
+              if (bl > 0) rows.push({key: e.x.symbol + "|" + e.x.t, pair: e.x.symbol, side: e.x.side, entry: e.x.entry, exit_price: e.x.exit, ret_pct: Math.round(e.x.pnl / bl * 100000) / 1000, closed_at: new Date(e.x.t).toISOString()});
+              bl += e.x.pnl;
+            }
+            if (rows.length) await rest("ttm_cbot_live_pub?on_conflict=key", {method: "POST", headers: {Prefer: "resolution=merge-duplicates,return=minimal"}, body: JSON.stringify(rows)});
+          }
+        }
+      } catch (e) { log.push("could not publish live results: " + String(e).slice(0, 80)); }
+    }
   } catch (e) { err = String(e).slice(0, 300); }
   await rest("ttm_cbot_config?id=eq.1", {method: "PATCH", headers: {Prefer: "return=minimal"}, body: JSON.stringify({last_tick: new Date().toISOString(), last_error: err || null})});
   return out({ok: !err, error: err || undefined, log});

@@ -97,7 +97,7 @@ function apSections(m){
 }
 const DEMO = /[?&]demo=1/.test(location.search);
 function demoData(){ const h = n => new Date(Date.now() - n * 3600000).toISOString(), curve = []; let v = 0; for(let i = 0; i < 60; i++){ v += Math.sin(i / 4) * .9 + .35; curve.push(+v.toFixed(2)); }
-  return {open: true, demo: true, secs: {sum: 'free', eq: 'premium', open: 'pro', closed: 'pro', feed: 'admin', tk: 'free', rule: 'free'}, sum: {running: true, direction: 'both', ret: curve[59], trades: 28, wr: 63, wr_long: 66, wr_short: 58, avg: 2.01}, curve,
+  return {open: true, demo: true, live: true, secs: {sum: 'free', eq: 'premium', open: 'pro', closed: 'pro', feed: 'admin', tk: 'free', rule: 'free'}, sum: {running: true, direction: 'both', ret: curve[59], trades: 28, wr: 63, wr_long: 66, wr_short: 58, avg: 2.01}, curve,
     open_trades: [{pair: 'XPLUSDT', side: 'short', lev: 8, entry: .2, sl: .22, tp: [.19, .185, .17], hits: 1, now: .195, res: 4, opened: h(30)}],
     closed_trades: [['JUPUSDT', 'long', 10, 11, 0, 4.44, 'tp', 2], ['AVAXUSDT', 'short', 11, 12, 1, -2.78, 'sl', 11], ['LINKUSDT', 'long', 12, 13, 2, 6.67, 'be', 20], ['JUPUSDT', 'short', 13, 14, 3, 3.89, 'tp', 30], ['AVAXUSDT', 'long', 14, 15, 0, -3.33, 'sl', 50]].map(z => ({pair: z[0], side: z[1], entry: z[2], exit: z[3], hits: z[4], res: z[5], why: z[6], at: h(z[7])})), tickers: ['JUPUSDT', 'AVAXUSDT', 'LINKUSDT']}; }
 function model(d){ const s = d.sum || {}, nm = p => String(p).replace(/USDT$/, '');
@@ -107,11 +107,11 @@ const HAS = {sum: 'sum', eq: 'curve', open: 'open_trades', closed: 'closed_trade
 function show(d){
   if(!d || !d.open){ app.innerHTML = '<div class="card"><h1>TTM Autopilot</h1><p><span class="chip gold">COMING SOON</span></p><p class="note">TTM Autopilot is not open to members yet. It will show results as percentages only.</p><p><a class="btn" style="display:inline-block;text-decoration:none;background:var(--gold);color:#16120a;border-radius:10px;padding:9px 14px;font-weight:800" href="../index.html">Back to the terminal</a></p></div>'; return; }
   const m = model(d), sec = apSections(m), banner = d.demo ? '<div class="warn">DEMO DATA. These numbers are made up, to show the layout. Real data appears once the setup is run.</div>' : '';
-  app.innerHTML = banner + '<div class="card statusc"><div class="status"><b style="font-size:18px">TTM Autopilot</b><span class="chip gold">PAPER RESULTS</span></div><p class="note" style="margin:8px 0 0">Automated trade calls with fixed rules. Results are shown as percentages. Paper results do not predict real results. Educational only, not financial advice.</p></div>'
+  app.innerHTML = banner + '<div class="card statusc"><div class="status"><b style="font-size:18px">TTM Autopilot</b><span class="chip gold">' + (d.live ? 'LIVE RESULTS' : 'PAPER RESULTS') + '</span></div><p class="note" style="margin:8px 0 0">Automated trade calls with fixed rules. Results are shown as percentages. ' + (d.live ? 'Real results from the TTM Bitget account. Past results do not predict future results.' : 'Paper results do not predict real results.') + ' Educational only, not financial advice.</p></div>'
    + AP_SECS.filter(x => d.secs && d.secs[x[0]] !== 'admin' || d[HAS[x[0]]] != null).map(x => { const k = x[0], lvl = d.secs && d.secs[k] || 'admin';
      if(d[HAS[k]] != null) return '<div class="card"><h2>' + x[1] + '</h2>' + sec[k]() + '</div>';
      return '<div class="card"><h2>' + x[1] + '</h2><div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:14px;border:1px dashed var(--line);border-radius:12px"><span style="font-size:22px">🔒</span><div style="flex:1;min-width:160px"><b>' + (lvl === 'admin' ? 'Coming soon' : ((AP_LV.find(z => z[0] === lvl) || [0, lvl])[1]) + ' and above') + '</b><div class="m">' + (lvl === 'admin' ? 'Not open yet.' : 'Upgrade to unlock this section.') + '</div></div></div></div>'; }).join('')
-   + '<p class="note">Paper results do not predict real results. Simulated fills ignore slippage and funding. This is not financial advice.</p>'; }
+   + '<p class="note">' + (d.live ? 'Past results do not predict future results. Returns are measured on the account balance and include fees.' : 'Paper results do not predict real results. Simulated fills ignore slippage and funding.') + ' This is not financial advice.</p>'; }
 let tries = 0;
 async function go(){ const w = window.ttmWho ? window.ttmWho() : null;
   if(!w || !w.ready){ if(++tries < 100){ setTimeout(go, 150); } return; }
