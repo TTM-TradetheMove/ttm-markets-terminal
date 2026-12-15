@@ -114,7 +114,8 @@ function show(d){
    + '<p class="note">Paper results do not predict real results. Simulated fills ignore slippage and funding. This is not financial advice.</p>'; }
 let tries = 0;
 async function go(){ const w = window.ttmWho ? window.ttmWho() : null;
-  if(!w || !w.ready){ if(++tries < 150){ setTimeout(go, 100); } return; }
+  if(!w || !w.ready){ if(++tries < 100){ setTimeout(go, 150); } return; }
+  if(!w.user && ++tries < 100){ setTimeout(go, 150); return; }
   if(!w.user){ app.innerHTML = '<div class="card"><h1>TTM Autopilot</h1><p>Sign in to see TTM Autopilot.</p></div>'; return; }
   const r = await window.ttmApi('/rest/v1/rpc/ttm_autopilot_view', {method: 'POST', body: '{}'});
   if(r.ok && r.json && r.json.open) return show(r.json);
