@@ -279,11 +279,13 @@ Deno.serve(async (req) => {
     if (liveMode === "live") {
       try {
         const first = await get("ttm_cbot_orders?select=ts&status=eq.sent&action=eq.entry&order=ts.asc&limit=1");
+        if (!first.length) log.push("live results: no sent entry orders found");
         if (first.length) {
           const since = new Date(first[0].ts).getTime() - 120000;
           const acc = await bg("GET", "/api/v2/mix/account/accounts", {productType: PT}), us = (acc || []).find((x: any) => String(x.marginCoin).toUpperCase() === "USDT") || (acc || [])[0];
           const hh = await bg("GET", "/api/v2/mix/position/history-position", {productType: PT, startTime: String(since), endTime: String(now), limit: "100"});
           const trs = ((hh && hh.list) || []).map((x: any) => ({symbol: String(x.symbol), side: String(x.holdSide).toLowerCase(), entry: num(x.openAvgPrice), exit: num(x.closeAvgPrice), pnl: num(x.netProfit ?? x.pnl ?? 0), t: num(x.utime ?? x.ctime ?? 0)})).filter((x: any) => x.t >= since).sort((p: any, q: any) => p.t - q.t);
+          log.push("live results: Bitget gave " + (((hh && hh.list) || []).length) + " closed positions since the first live order, " + trs.length + " counted" + (us ? "" : ", no account found"));
           if (us && trs.length) {
             const eqNow = num(us.accountEquity ?? us.usdtEquity ?? 0) - num(us.unrealizedPL ?? 0), pnlAll = trs.reduce((t: number, x: any) => t + x.pnl, 0);
             const deps = (Array.isArray(cfg.live_deposits) ? cfg.live_deposits : []).map((d: any) => ({t: new Date(d.t).getTime(), a: num(d.a)})).filter((d: any) => d.t && d.a), depSum = deps.reduce((t: number, d: any) => t + d.a, 0);
@@ -294,7 +296,8 @@ Deno.serve(async (req) => {
               if (bl > 0) rows.push({key: e.x.symbol + "|" + e.x.t, pair: e.x.symbol, side: e.x.side, entry: e.x.entry, exit_price: e.x.exit, ret_pct: Math.round(e.x.pnl / bl * 100000) / 1000, closed_at: new Date(e.x.t).toISOString()});
               bl += e.x.pnl;
             }
-            if (rows.length) await rest("ttm_cbot_live_pub?on_conflict=key", {method: "POST", headers: {Prefer: "resolution=merge-duplicates,return=minimal"}, body: JSON.stringify(rows)});
+            if (rows.length) { const w = await rest("ttm_cbot_live_pub?on_conflict=key", {method: "POST", headers: {Prefer: "resolution=merge-duplicates,return=minimal"}, body: JSON.stringify(rows)}); log.push(w.ok ? "live results saved: " + rows.length : "live results NOT saved (" + w.status + "): " + (await w.text()).slice(0, 120)); }
+            else log.push("live results: no rows (balance before the trades could not be worked out)");
           }
         }
       } catch (e) { log.push("could not publish live results: " + String(e).slice(0, 80)); }
