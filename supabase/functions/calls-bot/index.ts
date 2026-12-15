@@ -256,8 +256,12 @@ async function bgOpen(p: any, wanted: number): Promise<{note: string, ex: any}> 
   await bg("POST", "/api/v2/mix/account/set-leverage", {symbol: sym, productType: PT, marginCoin: "USDT", leverage: String(lev)});
   const o = await bg("POST", "/api/v2/mix/order/place-order", {symbol: sym, productType: PT, marginMode: "isolated", marginCoin: "USDT", size: f(total), side: long ? "buy" : "sell", tradeSide: "open", orderType: "market", clientOid: `ttm${p.id}e`});
   const ex: any = {size: f(total), entryId: (o && o.orderId) || "", stop: "", tps: [] as string[]}; let lastErr = "";
-  for (let a = 0; a < 3 && !ex.stop; a++) {
-    try { await sleep(a ? 800 : 400); const sres = await bgPlan(p, "pos_loss", pf(num(p.sl0 ?? p.sl)), {clientOid: `ttm${p.id}s${a}`}); ex.stop = (sres && sres.orderId) || "ok"; } catch (e) { lastErr = String(e); }
+  for (let w = 0; w < 8; w++) {   // wait until Bitget shows the new position (error 43023 "insufficient position" means the stop was asked for before the fill had settled)
+    await sleep(w ? 700 : 500);
+    try { const ps = await bg("GET", "/api/v2/mix/position/single-position", {symbol: sym, productType: PT, marginCoin: "USDT"}); const mine = (Array.isArray(ps) ? ps : []).find((x: any) => String(x.holdSide).toLowerCase() === bgHold(p)); if (mine && num(mine.total ?? mine.available ?? 0) > 0) break; } catch (_e) { /* keep waiting */ }
+  }
+  for (let a = 0; a < 5 && !ex.stop; a++) {
+    try { await sleep(a ? 1000 : 200); const sres = await bgPlan(p, "pos_loss", pf(num(p.sl0 ?? p.sl)), {clientOid: `ttm${p.id}s${a}`}); ex.stop = (sres && sres.orderId) || "ok"; } catch (e) { lastErr = String(e); }
   }
   if (!ex.stop) { try { await bgClose(p); } catch (_c) { /* ignore */ } throw new Error("the stop could not be placed so the position was closed again: " + lastErr.slice(0, 140)); }
   const warn: string[] = [];
