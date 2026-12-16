@@ -5663,6 +5663,8 @@ function trkCard(x){ const sn = x.snap, r = x.res, mg = (+sn.margin || 0) + (+sn
 document.addEventListener('click', ev => { const b = ev.target && ev.target.closest ? ev.target.closest('[data-tcard],[data-spcard]') : null; if(!b || !window.ttmTradeCard) return; try{
   if(b.dataset.tcard){ window.ttmTradeCard(JSON.parse(b.dataset.tcard)); }
   else { const o = JSON.parse(b.dataset.spcard), d = v => new Date(v).toLocaleDateString(undefined, {day: 'numeric', month: 'short', year: 'numeric'}); window.ttmTradeCard({sym: o.a, side: 'spot', lev: 1, entry: 0, roi: o.p, kind: 'Spot call', note: o.part ? 'Part sold' : '', from: d(o.b), to: d(o.s), when: ''}); } }catch(e){} });
+if(/[?&]cardtest=1/.test(location.search)) setTimeout(() => { try{ const w = loadSaved().filter(x => x.snap && x.status === 'closed' && x.res && x.res.pnl > 0).sort((a, b) => b.res.closed - a.res.closed)[0];
+  if(w && window.ttmCardOffer) window.ttmCardOffer(trkCard(w)); else alert('Card test: no winning closed trade found in your trade tracker on this device.'); }catch(e){} }, 3500);
 function renderJournal(){
   if(!$('jStats')) return;
   if($('jAccF')) $('jAccF').innerHTML = [['all', 'All accounts']].concat(ACCS).map(a => `<button class="filter-chip ${jAccF === a[0] ? 'active' : ''}" data-a="${a[0]}">${a[1]}</button>`).join('');
