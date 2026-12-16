@@ -19,13 +19,21 @@ const FILES = {
   'liquidation_totals.json': ['c:marketpulse'],
   'liq_heatmap_data.json': ['c:marketpulse'],
   'funding_data.json': ['c:marketpulse'],
-  'maxpain.json': ['c:maxpain']
+  'maxpain.json': ['c:maxpain'],
+  'mm_positions.json': ['c:marketmakers'],
+  'mm_moves.json': ['c:marketmakers'],
+  'mm_history.json': ['c:marketmakers'],
+  'whale_data.json': ['c:whalescore'],
+  'crypto_rotation.json': ['c:cryptorotation'],
+  'crypto_rotation_h.json': ['c:cryptorotation'],
+  'etf_pipeline.json': ['c:etfflows']
 };
 // default plans per section (same as the site's defaults; an admin's saved settings override these)
 const DEF = {
   't:earnings': ['pro'], 't:liquidity': ['pro'], 't:crypto': ['pro'], 't:commodities': ['pro'], 't:terms': ['pro'],
   't:screener': ['pro'], 't:congress': ['pro'],
-  'c:socialpulse': ['premium', 'pro'], 'c:marketpulse': ['premium', 'pro'], 'c:maxpain': ['premium', 'pro']
+  'c:socialpulse': ['premium', 'pro'], 'c:marketpulse': ['premium', 'pro'], 'c:maxpain': ['premium', 'pro'],
+  'c:marketmakers': ['premium', 'pro'], 'c:whalescore': ['pro'], 'c:cryptorotation': ['pro'], 'c:etfflows': ['soon']
 };
 
 let CFG = null, CFGAT = 0, SETT = null, SETAT = 0; const PCACHE = new Map();
