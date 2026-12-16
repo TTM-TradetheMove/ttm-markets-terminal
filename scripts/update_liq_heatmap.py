@@ -29,7 +29,7 @@ TIER_W = [0.35, 0.30, 0.20, 0.15]
 MM = 0.005
 RANGE = 0.08          # grid covers +/-8% around the current price
 NB = 160              # -> 0.1% bins
-SYMS = {"BTCUSDT": "BTC", "ETHUSDT": "ETH", "SOLUSDT": "SOL", "XRPUSDT": "XRP", "DOGEUSDT": "DOGE"}
+SYMS = {"BTCUSDT": "BTC", "ETHUSDT": "ETH", "SOLUSDT": "SOL", "XRPUSDT": "XRP", "DOGEUSDT": "DOGE", "BNBUSDT": "BNB", "ADAUSDT": "ADA", "AVAXUSDT": "AVAX", "LINKUSDT": "LINK", "SUIUSDT": "SUI"}
 LOG = []
 
 
