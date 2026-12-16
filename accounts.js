@@ -1772,6 +1772,18 @@ async function rmSend(){
   }catch(e){ n.textContent = 'Something went wrong sending (' + String((e && e.message) || e).slice(0, 80) + '). Check which rooms got it, then try again.'; }
   finally { RM.sending = false; }
 }
+window.ttmPostWinCard = async function(blob, meta){
+  if(!USER) return {ok: false, error: 'Sign in to post to Win cards.'};
+  try{ const t = await token(), path = USER.id + '/' + Date.now() + '-' + Math.random().toString(36).slice(2, 8) + '.jpg';
+    const up = await fetch(CFG.url + '/storage/v1/object/room-pending/' + path, {method: 'POST', headers: {apikey: CFG.key, Authorization: 'Bearer ' + t, 'Content-Type': 'image/jpeg'}, body: blob}); if(!up.ok) return {ok: false, error: 'Could not upload the card.'};
+    let sc = null; try{ const r = await fetch(CFG.url + '/functions/v1/scan-image', {method: 'POST', headers: {apikey: CFG.key, Authorization: 'Bearer ' + t, 'Content-Type': 'application/json'}, body: JSON.stringify({path, type: 'image/jpeg'})}); sc = await r.json(); }catch(e){}
+    if(!sc || !sc.ok) return {ok: false, error: sc && sc.reason ? 'Card blocked: ' + sc.reason : 'Could not check the card, so it was not posted.'};
+    const h = (window.ttmWho && window.ttmWho().handle) || '', m = meta || {};
+    const r = await api('/rest/v1/ttm_win_cards', {method: 'POST', headers: {Prefer: 'return=minimal'}, body: JSON.stringify([{img: sc.url, handle: String(h).slice(0, 40), roi: isFinite(+m.roi) ? +m.roi : null, kind: String(m.kind || '').slice(0, 30), sym: String(m.sym || '').slice(0, 20)}])});
+    if(r.ok) return {ok: true};
+    const txt = JSON.stringify(r.json || ''); return {ok: false, error: /Slow down|too many/i.test(txt) ? 'Slow down a little: you can post a few cards a day.' : r.status === 404 || /does not exist|schema cache/i.test(txt) ? 'Win cards is not switched on yet.' : 'Could not post the card.'};
+  }catch(e){ return {ok: false, error: 'Something went wrong posting. Try again.'}; }
+};
 window.ttmPostRoom = async function(room, blob, text){
   if(!chatOK || !rmCan(room)) return {ok: false, error: 'You cannot post in the ' + room + ' room.'};
   try{ const t = await token(), path = USER.id + '/' + Date.now() + '-' + Math.random().toString(36).slice(2, 8) + '.jpg';

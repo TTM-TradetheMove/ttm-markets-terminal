@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow">
+<link rel="preconnect" href="https://zqolxnufjsseylzgfztz.supabase.co" crossorigin><link rel="icon" type="image/png" href="../favicon.png"><title>TTM Win cards</title>
+<style>
+:root{--bg:#0b0b0c;--card:#121214;--card2:#18181b;--line:#2a2a2e;--text:#e8e6e1;--mute:#9a968c;--gold:#e8b038;--gold2:#f2c14e;--g:#3fb47a;--r:#e0554d}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(1100px 480px at 75% -12%,rgba(232,176,56,.11) 0,transparent 62%),var(--bg);color:var(--text);font:14.5px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;min-height:100vh}
+header{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:12px max(16px,env(safe-area-inset-left,0px));border-bottom:1px solid var(--line);background:rgba(11,11,12,.78);backdrop-filter:blur(8px);position:sticky;top:0;z-index:5}
+header a.back{color:var(--text);text-decoration:none;border:1px solid var(--line);border-radius:999px;padding:6px 12px;font-size:13px}
+.brand{display:flex;align-items:center;gap:10px;flex:1;min-width:190px}.brand b{font-size:15px}.brand small{display:block;color:var(--mute);font-size:11.5px;margin-top:-2px}
+.acct-btn{background:transparent;border:1px solid var(--gold);color:var(--gold2);padding:7px 12px;border-radius:999px;font:inherit;font-size:12.5px;font-weight:700;cursor:pointer;max-width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+main{max-width:1240px;margin:0 auto;padding:16px max(16px,env(safe-area-inset-left,0px)) 70px}
+h1{font-size:22px;margin:0 0 4px}p.note{color:var(--mute);font-size:13px;margin:6px 0 14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:14px}
+.wc{background:linear-gradient(180deg,var(--card2),var(--card));border:1px solid var(--line);border-radius:14px;overflow:hidden}.wc img{width:100%;height:auto;display:block;cursor:zoom-in}
+.wc .m{display:flex;align-items:center;gap:8px;padding:9px 12px;font-size:12.5px;color:var(--mute)}.wc .m b{color:var(--text);font-size:13.5px}.wc .m .sp{flex:1}.wc .m button{background:transparent;border:1px solid var(--line);color:var(--mute);border-radius:8px;padding:3px 9px;font:inherit;font-size:12px;cursor:pointer}
+.btn{background:var(--gold);color:#111;border:0;border-radius:10px;padding:10px 18px;font-weight:800;cursor:pointer;font:inherit;font-weight:800}
+.empty{border:1px dashed var(--line);border-radius:14px;padding:28px;text-align:center;color:var(--mute)}
+.zm{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.88);display:flex;align-items:center;justify-content:center;padding:14px}.zm img{max-width:100%;max-height:100%;border-radius:12px}
+</style></head>
+<body data-terminal="wincards">
+<header><a class="back" href="../index.html">&larr; Terminal</a><div class="brand"><div><b>TTM Win cards</b><small>Results our members are posting &middot; percent only</small></div></div><button type="button" class="acct-btn" id="acctBtn">Sign in</button></header>
+<main><h1>Win cards</h1><p class="note">Make a card from any closed trade (look for the 📤 Card button in Lev Calls, Paper trading, TTM Spot and your trade tracker), then press <b>Post to Win cards</b>. Results are shown as percentages only. Past results are not a guide to future results.</p><div id="app"></div></main>
+<script src="../accounts.js"></script>
+<script>
+(function(){
+const app = document.getElementById('app'), esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c])), PAGE = 24;
+let rows = [], more = false, W = null;
+const when = t => { const d = new Date(t), s = (Date.now() - d) / 1000; return s < 3600 ? Math.max(1, Math.round(s / 60)) + ' min ago' : s < 86400 ? Math.round(s / 3600) + ' h ago' : d.toLocaleDateString(undefined, {day: 'numeric', month: 'short'}); };
+function paint(msg){
+  if(msg){ app.innerHTML = '<div class="empty">' + msg + '</div>'; return; }
+  if(!rows.length){ app.innerHTML = '<div class="empty">No cards yet. Be the first: close a trade, make a card, and post it here.</div>'; return; }
+  app.innerHTML = '<div class="grid">' + rows.map(r => '<div class="wc"><img loading="lazy" src="' + esc(r.img) + '" alt="' + esc((r.sym || 'Trade') + ' result card by ' + (r.handle || 'a member')) + '" data-zoom="' + esc(r.img) + '"><div class="m"><b>' + esc(r.handle || 'Member') + '</b><span>' + esc(when(r.created_at)) + '</span><span class="sp"></span>' + (W && (W.admin || W.id === r.user_id) ? '<button data-del="' + r.id + '">Delete</button>' : '') + '</div></div>').join('') + '</div>' + (more ? '<p style="text-align:center;margin-top:16px"><button class="btn" id="more">Load more</button></p>' : '');
+}
+async function load(first){
+  const off = first ? 0 : rows.length, r = await window.ttmApi('/rest/v1/ttm_win_cards?select=id,user_id,handle,img,roi,kind,sym,created_at&order=id.desc&limit=' + (PAGE + 1) + '&offset=' + off);
+  if(!r.ok){ paint(r.status === 404 || /does not exist|schema cache/i.test(JSON.stringify(r.json || '')) ? 'Win cards is not switched on yet.' : 'Could not load the wall. Try again in a moment.'); return; }
+  const list = Array.isArray(r.json) ? r.json : []; more = list.length > PAGE; rows = (first ? [] : rows).concat(list.slice(0, PAGE)); paint();
+}
+document.addEventListener('click', async e => {
+  const z = e.target.closest('[data-zoom]'); if(z){ const d = document.createElement('div'); d.className = 'zm'; d.innerHTML = '<img src="' + esc(z.dataset.zoom) + '" alt="">'; d.onclick = () => d.remove(); document.body.appendChild(d); return; }
+  const dl = e.target.closest('[data-del]'); if(dl){ if(!confirm('Delete this card?')) return; const r = await window.ttmApi('/rest/v1/ttm_win_cards?id=eq.' + encodeURIComponent(dl.dataset.del), {method: 'DELETE'}); if(r.ok) load(true); return; }
+  if(e.target.id === 'more') load(false);
+});
+let tries = 0;
+async function go(){ W = window.ttmWho ? window.ttmWho() : null;
+  if(!W || !W.ready){ if(++tries < 100){ setTimeout(go, 150); } return; }
+  if(!W.user && ++tries < 100){ setTimeout(go, 150); return; }
+  if(!W.user){ paint('Sign in to see the Win cards wall.'); return; }
+  load(true); }
+go();
+})();
+</script></body></html>
