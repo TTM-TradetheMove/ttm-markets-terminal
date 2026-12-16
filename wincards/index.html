@@ -14,6 +14,7 @@ h1{font-size:22px;margin:0 0 4px}p.note{color:var(--mute);font-size:13px;margin:
 .wc{background:linear-gradient(180deg,var(--card2),var(--card));border:1px solid var(--line);border-radius:14px;overflow:hidden}.wc img{width:100%;height:auto;display:block;cursor:zoom-in}
 .wc .m{display:flex;align-items:center;gap:8px;padding:9px 12px;font-size:12.5px;color:var(--mute)}.wc .m b{color:var(--text);font-size:13.5px}.wc .m .sp{flex:1}.wc .m button{background:transparent;border:1px solid var(--line);color:var(--mute);border-radius:8px;padding:3px 9px;font:inherit;font-size:12px;cursor:pointer}
 .btn{background:var(--gold);color:#111;border:0;border-radius:10px;padding:10px 18px;font-weight:800;cursor:pointer;font:inherit;font-weight:800}
+.rxw{display:flex;flex-wrap:wrap;gap:6px;padding:0 12px 11px}.rx{background:rgba(255,255,255,.04);border:1px solid var(--line);color:var(--text);border-radius:999px;padding:3px 10px;font:inherit;font-size:13.5px;cursor:pointer;user-select:none;-webkit-touch-callout:none}.rx.me{border-color:var(--gold);background:rgba(232,176,56,.14)}.rx.add{color:var(--mute)}.rx.pk{font-size:18px;padding:2px 8px}
 .empty{border:1px dashed var(--line);border-radius:14px;padding:28px;text-align:center;color:var(--mute)}
 .zm{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.88);display:flex;align-items:center;justify-content:center;padding:14px}.zm img{max-width:100%;max-height:100%;border-radius:12px}
 </style></head>
@@ -24,23 +25,40 @@ h1{font-size:22px;margin:0 0 4px}p.note{color:var(--mute);font-size:13px;margin:
 <script>
 (function(){
 const app = document.getElementById('app'), esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c])), PAGE = 24;
-let rows = [], more = false, W = null;
+let rows = [], more = false, W = null, RX = {}, PICK = null; const EM = ['\ud83d\udc4d', '\ud83d\udd25', '\ud83d\ude80', '\ud83d\udc8e', '\ud83c\udfaf', '\ud83d\udcaf', '\ud83d\udc4f', '\ud83c\udf89'];
 const when = t => { const d = new Date(t), s = (Date.now() - d) / 1000; return s < 3600 ? Math.max(1, Math.round(s / 60)) + ' min ago' : s < 86400 ? Math.round(s / 3600) + ' h ago' : d.toLocaleDateString(undefined, {day: 'numeric', month: 'short'}); };
+function rxHtml(id){ const l = RX[id] || [], by = {}; l.forEach(x => { (by[x.emoji] = by[x.emoji] || []).push(x); });
+  const chips = Object.keys(by).map(k => { const who = by[k].map(x => W && x.user_id === W.id ? 'You' : (x.handle || 'A member')).join(', '); return '<button class="rx' + (W && by[k].some(x => x.user_id === W.id) ? ' me' : '') + '" data-rx="' + id + '|' + k + '" data-who="' + esc(who) + '">' + k + ' ' + by[k].length + '</button>'; }).join('');
+  return '<div class="rxw">' + chips + (PICK === id ? EM.map(k => '<button class="rx pk" data-rx="' + id + '|' + k + '">' + k + '</button>').join('') : '<button class="rx add" data-rxo="' + id + '" title="React">\u263a +</button>') + '</div>'; }
 function paint(msg){
   if(msg){ app.innerHTML = '<div class="empty">' + msg + '</div>'; return; }
   if(!rows.length){ app.innerHTML = '<div class="empty">No cards yet. Be the first: close a trade, make a card, and post it here.</div>'; return; }
-  app.innerHTML = '<div class="grid">' + rows.map(r => '<div class="wc"><img loading="lazy" src="' + esc(r.img) + '" alt="' + esc((r.sym || 'Trade') + ' result card by ' + (r.handle || 'a member')) + '" data-zoom="' + esc(r.img) + '"><div class="m"><b>' + esc(r.handle || 'Member') + '</b><span>' + esc(when(r.created_at)) + '</span><span class="sp"></span>' + (W && (W.admin || W.id === r.user_id) ? '<button data-del="' + r.id + '">Delete</button>' : '') + '</div></div>').join('') + '</div>' + (more ? '<p style="text-align:center;margin-top:16px"><button class="btn" id="more">Load more</button></p>' : '');
+  app.innerHTML = '<div class="grid">' + rows.map(r => '<div class="wc"><img loading="lazy" src="' + esc(r.img) + '" alt="' + esc((r.sym || 'Trade') + ' result card by ' + (r.handle || 'a member')) + '" data-zoom="' + esc(r.img) + '"><div class="m"><b>' + esc(r.handle || 'Member') + '</b><span>' + esc(when(r.created_at)) + '</span><span class="sp"></span>' + (W && (W.admin || W.id === r.user_id) ? '<button data-del="' + r.id + '">Delete</button>' : '') + '</div>' + rxHtml(r.id) + '</div>').join('') + '</div>' + (more ? '<p style="text-align:center;margin-top:16px"><button class="btn" id="more">Load more</button></p>' : '');
 }
 async function load(first){
   const off = first ? 0 : rows.length, r = await window.ttmApi('/rest/v1/ttm_win_cards?select=id,user_id,handle,img,roi,kind,sym,created_at&order=id.desc&limit=' + (PAGE + 1) + '&offset=' + off);
   if(!r.ok){ paint(r.status === 404 || /does not exist|schema cache/i.test(JSON.stringify(r.json || '')) ? 'Trade cards is not switched on yet.' : 'Could not load the wall. Try again in a moment.'); return; }
-  const list = Array.isArray(r.json) ? r.json : []; more = list.length > PAGE; rows = (first ? [] : rows).concat(list.slice(0, PAGE)); paint();
+  const list = Array.isArray(r.json) ? r.json : []; more = list.length > PAGE; const got = list.slice(0, PAGE); rows = (first ? [] : rows).concat(got);
+  if(first) RX = {}; if(got.length){ const q = await window.ttmApi('/rest/v1/ttm_win_reacts?select=card_id,user_id,emoji,handle&card_id=in.(' + got.map(x => x.id).join(',') + ')'); if(q.ok && Array.isArray(q.json)) q.json.forEach(x => { (RX[x.card_id] = RX[x.card_id] || []).push(x); }); }
+  paint();
 }
 document.addEventListener('click', async e => {
   const z = e.target.closest('[data-zoom]'); if(z){ const d = document.createElement('div'); d.className = 'zm'; d.innerHTML = '<img src="' + esc(z.dataset.zoom) + '" alt="">'; d.onclick = () => d.remove(); document.body.appendChild(d); return; }
   const dl = e.target.closest('[data-del]'); if(dl){ if(!confirm('Delete this card?')) return; const r = await window.ttmApi('/rest/v1/ttm_win_cards?id=eq.' + encodeURIComponent(dl.dataset.del), {method: 'DELETE'}); if(r.ok) load(true); return; }
+  const ro = e.target.closest('[data-rxo]'); if(ro){ PICK = +ro.dataset.rxo; paint(); return; }
+  const rx = e.target.closest('[data-rx]'); if(rx){ if(rx.__lp){ rx.__lp = false; return; } const [cid, em] = rx.dataset.rx.split('|'), mine = (RX[cid] || []).some(x => x.user_id === W.id && x.emoji === em); PICK = null;
+    const q = mine ? await window.ttmApi('/rest/v1/ttm_win_reacts?card_id=eq.' + cid + '&user_id=eq.' + W.id + '&emoji=eq.' + encodeURIComponent(em), {method: 'DELETE'}) : await window.ttmApi('/rest/v1/ttm_win_reacts', {method: 'POST', headers: {Prefer: 'resolution=ignore-duplicates,return=minimal'}, body: JSON.stringify({card_id: +cid, emoji: em})});
+    if(!q.ok){ alert('Reactions are not switched on yet.'); paint(); return; }
+    const g = await window.ttmApi('/rest/v1/ttm_win_reacts?select=card_id,user_id,emoji,handle&card_id=eq.' + cid); if(g.ok && Array.isArray(g.json)) RX[cid] = g.json; paint(); return; }
   if(e.target.id === 'more') load(false);
 });
+/* who reacted: hover on a computer, press and hold on a phone */
+(function(){ let tip = null, tm = null; const hide = () => { if(tip){ tip.remove(); tip = null; } }, show = b => { hide(); tip = document.createElement('div'); tip.textContent = b.dataset.who; tip.style.cssText = 'position:fixed;z-index:80;max-width:240px;background:#0a0a0c;color:#f3efe4;border:1px solid #e8b038;border-radius:8px;padding:6px 9px;font:600 12.5px/1.35 system-ui,sans-serif;box-shadow:0 6px 20px #000a;pointer-events:none;word-break:break-word'; document.body.appendChild(tip);
+    const r = b.getBoundingClientRect(), t = tip.getBoundingClientRect(); tip.style.left = Math.max(6, Math.min(r.left + r.width / 2 - t.width / 2, innerWidth - t.width - 6)) + 'px'; tip.style.top = (r.top - t.height - 6 < 4 ? r.bottom + 6 : r.top - t.height - 6) + 'px'; };
+  document.addEventListener('mouseover', e => { const b = e.target.closest && e.target.closest('.rx[data-who]'); if(b) show(b); else hide(); });
+  document.addEventListener('touchstart', e => { const b = e.target.closest && e.target.closest('.rx[data-who]'); if(!b) { hide(); return; } clearTimeout(tm); tm = setTimeout(() => { b.__lp = true; show(b); }, 450); }, {passive: true});
+  ['touchend', 'touchmove', 'touchcancel'].forEach(n => document.addEventListener(n, () => { clearTimeout(tm); if(tip) setTimeout(hide, 2200); }, {passive: true}));
+  document.addEventListener('contextmenu', e => { if(e.target.closest && e.target.closest('.rx')) e.preventDefault(); }); document.addEventListener('scroll', hide, true); })();
 let tries = 0;
 async function go(){ W = window.ttmWho ? window.ttmWho() : null;
   if(!W || !W.ready){ if(++tries < 100){ setTimeout(go, 150); } return; }
