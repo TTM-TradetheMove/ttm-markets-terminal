@@ -28,7 +28,7 @@
     c.fillStyle = col; c.font = '900 168px system-ui,Segoe UI,sans-serif'; const t = (roi > 0 ? '+' : '') + roi.toFixed(2) + ' %'; c.fillText(t, 50, 468);
     /* entry / exit */
     const row = (x, l, v) => { c.fillStyle = '#8b8f9a'; c.font = '600 26px system-ui,Segoe UI,sans-serif'; c.fillText(l, x, 540); c.fillStyle = '#fff'; c.font = '800 44px system-ui,Segoe UI,sans-serif'; c.fillText(v, x, 592); };
-    row(56, 'Entry price', fp(o.entry)); row(430, o.exitLabel || 'Exit price', fp(o.exit));
+    if(+o.entry > 0) { row(56, 'Entry price', fp(o.entry)); row(430, o.exitLabel || 'Exit price', fp(o.exit)); } else { row(56, o.fromLabel || 'Bought', o.from || '\u2013'); row(430, o.toLabel || 'Sold', o.to || '\u2013'); }
     if(opt.name){ c.fillStyle = '#fff'; c.font = '800 40px system-ui,Segoe UI,sans-serif'; c.textAlign = 'right'; c.fillText(opt.name, W - 56, 592); c.textAlign = 'left'; }
     if(o.when || o.note){ c.fillStyle = '#6f7380'; c.font = '600 22px system-ui,Segoe UI,sans-serif'; c.fillText([o.note, o.when].filter(Boolean).join('  \u00b7  '), 56, 636); }
     /* footer: referral + QR */
@@ -63,5 +63,11 @@
     ov.querySelector('#tcDl').onclick = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = file().name; document.body.appendChild(a); a.click(); a.remove(); msg('Saved. Attach it to a chat message or post it anywhere.'); };
     ov.querySelector('#tcCp').onclick = async () => { try{ await navigator.clipboard.write([new ClipboardItem({'image/png': blob})]); msg('Copied. Paste it into the chat or anywhere you post.'); }catch(e){ msg('Your browser would not copy it. Use Download instead.'); } };
     try{ const f = file(); if(navigator.canShare && navigator.canShare({files: [f]})){ const b = ov.querySelector('#tcSh'); b.style.display = ''; b.onclick = async () => { try{ await navigator.share({files: [file()], title: 'My TTM trade'}); }catch(e){} }; } }catch(e){}
+  };
+  window.ttmCardOffer = function(o){
+    try{ if(!(+o.roi > 0)) return; const old = document.getElementById('ttmCardOffer'); if(old) old.remove(); const b = document.createElement('div'); b.id = 'ttmCardOffer';
+      b.style.cssText = 'position:fixed;left:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:99990;background:#121214;border:1px solid rgba(232,176,56,.6);border-radius:12px;padding:12px 14px;color:#e8e8ea;font-family:system-ui,sans-serif;font-size:14px;box-shadow:0 8px 30px rgba(0,0,0,.5);display:flex;gap:10px;align-items:center;max-width:calc(100vw - 32px)';
+      b.innerHTML = '<span>\ud83c\udf89 <b>' + String(o.sym || '').toUpperCase().replace(/[^A-Z0-9.\-\/]/g, '') + '</b> closed <b style="color:#2dd4a4">+' + (+o.roi).toFixed(1) + '%</b></span><button style="background:#e8b038;color:#111;border:0;border-radius:8px;padding:7px 12px;font-weight:800;cursor:pointer">Make result card</button><button aria-label="Dismiss" style="background:none;border:0;color:#888;font-size:20px;cursor:pointer">\u00d7</button>';
+      const bt = b.querySelectorAll('button'); bt[0].onclick = () => { b.remove(); window.ttmTradeCard(o); }; bt[1].onclick = () => b.remove(); document.body.appendChild(b); setTimeout(() => { try{ b.remove(); }catch(e){} }, 25000); }catch(e){}
   };
 })();
