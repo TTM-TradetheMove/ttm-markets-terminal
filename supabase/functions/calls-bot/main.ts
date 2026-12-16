@@ -281,6 +281,12 @@ Deno.serve(async (req) => {
     if (changed || !lastEq || now - new Date(lastEq.ts).getTime() > 3300000) await rest("ttm_cbot_equity", {method: "POST", headers: {Prefer: "return=minimal"}, body: JSON.stringify({equity: realAll + unreal, cash: realAll - still.reduce((t, p) => t + num(p.margin), 0), unrealised: unreal})});
     // 4) publish the REAL Bitget results for the members' page: one row per closed live trade, as a % of the account balance just before it closed (cash you added or took out does not count as profit). Only percentages are stored in ttm_cbot_live_pub, never dollar amounts.
     if (liveMode === "live") {
+      try {   // the live trades open on Bitget right now, as percentages only (replaced on every run, so a closed trade disappears)
+        const ac2 = await bg("GET", "/api/v2/mix/account/accounts", {productType: PT}), u2 = (ac2 || []).find((x: any) => String(x.marginCoin).toUpperCase() === "USDT") || (ac2 || [])[0], eq2 = u2 ? num(u2.accountEquity ?? u2.usdtEquity ?? 0) - num(u2.unrealizedPL ?? 0) : 0;
+        const ps2 = await bg("GET", "/api/v2/mix/position/all-position", {productType: PT, marginCoin: "USDT"}), op2 = (Array.isArray(ps2) ? ps2 : []).filter((x: any) => num(x.total) > 0).map((x: any) => ({key: x.symbol + "|" + String(x.holdSide).toLowerCase(), pair: String(x.symbol), side: String(x.holdSide).toLowerCase(), lev: num(x.leverage), entry: num(x.openPriceAvg), mark: num(x.markPrice), ret_pct: eq2 > 0 ? Math.round(num(x.unrealizedPL) / eq2 * 100000) / 1000 : 0, opened_at: new Date(num(x.cTime) || Date.now()).toISOString()}));
+        await rest("ttm_cbot_live_open?key=neq.__none__", {method: "DELETE"});
+        if (op2.length) await rest("ttm_cbot_live_open", {method: "POST", headers: {Prefer: "return=minimal"}, body: JSON.stringify(op2)});
+      } catch (e) { log.push("could not publish open live positions: " + String(e).slice(0, 80)); }
       try {
         const first = await get("ttm_cbot_orders?select=ts&status=eq.sent&action=eq.entry&order=ts.asc&limit=1");
         if (!first.length) log.push("live results: no sent entry orders found");

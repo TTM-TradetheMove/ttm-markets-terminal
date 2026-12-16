@@ -16,6 +16,12 @@ create table if not exists public.ttm_cbot_live_pub (
   ret_pct numeric not null, closed_at timestamptz not null
 );
 alter table public.ttm_cbot_live_pub add column if not exists why text;
+create table if not exists public.ttm_cbot_live_open (
+  key text primary key, pair text not null, side text not null, lev numeric, entry numeric, mark numeric, ret_pct numeric, opened_at timestamptz
+);
+alter table public.ttm_cbot_live_open enable row level security;
+revoke all on public.ttm_cbot_live_open from anon, authenticated;
+grant select, insert, update, delete on public.ttm_cbot_live_open to service_role;
 create index if not exists ttm_cbot_live_pub_idx on public.ttm_cbot_live_pub (closed_at desc);
 alter table public.ttm_cbot_live_pub enable row level security;
 revoke all on public.ttm_cbot_live_pub from anon, authenticated;
@@ -53,10 +59,10 @@ begin
   end if;
   if rk >= public.ttm_ap_rank(coalesce(secs->>'open', 'admin')) then
     res := res || jsonb_build_object('open_trades', coalesce((select jsonb_agg(jsonb_build_object(
-      'pair', pair, 'side', side, 'lev', round(lev), 'entry', entry, 'sl', sl, 'tp', jsonb_build_array(tp1, tp2, tp3), 'hits', hits, 'now', last_price,
-      'res', round(((case when notional > 0 and last_price > 0 then rem * (case when side = 'short' then -1 else 1 end) * (last_price - entry) / entry * 100 else 0 end) + (case when notional > 0 then realised / notional * 100 else 0 end))::numeric, 2),
-      'opened', opened_at) order by opened_at desc) from public.ttm_cbot_positions
-      where status = 'open' and id in (select pos_id from public.ttm_cbot_orders where status = 'sent' and action = 'entry')), '[]'::jsonb));
+      'pair', lo.pair, 'side', lo.side, 'lev', round(lo.lev), 'entry', lo.entry, 'sl', pp.sl, 'tp', jsonb_build_array(pp.tp1, pp.tp2, pp.tp3), 'hits', coalesce(pp.hits, 0), 'now', lo.mark,
+      'res', lo.ret_pct, 'opened', lo.opened_at) order by lo.opened_at desc)
+      from public.ttm_cbot_live_open lo
+      left join lateral (select * from public.ttm_cbot_positions q where q.pair = lo.pair and q.side = lo.side and q.status = 'open' order by q.opened_at desc limit 1) pp on true), '[]'::jsonb));
   end if;
   if rk >= public.ttm_ap_rank(coalesce(secs->>'closed', 'admin')) then
     res := res || jsonb_build_object('closed_trades', coalesce((select jsonb_agg(jsonb_build_object(
