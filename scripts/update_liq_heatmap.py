@@ -387,7 +387,7 @@ def gross_up(series, since):
     return sum(max(0.0, series[b] - series[a]) for a, b in zip(ks, ks[1:]))
 
 
-def build_htf(sym, oi5=None):
+def build_htf(sym, oi5=None, near=None):
     end = int(time.time() * 1000) // DAY * DAY
     start = end - HTF_DAYS * DAY
     cd = coinbase_daily(sym, start, end + DAY)
@@ -439,15 +439,17 @@ def build_htf(sym, oi5=None):
                 prev = cur
         else:
             d = v * c * 0.04  # no open interest history: assume a slice of the day's volume opened new positions
-        if d > 0 and t < cutoff:  # the last 30 days come from the finer near-term map, so they are not counted twice
+        if d > 0:  # the last 30 days are also counted here, but only for levels OUTSIDE the near-term map's price range (it already holds those)
             entry = (h + l + c) / 3
             chg = (c - o) / o if o else 0
             lshare = 0.5 + max(-1.0, min(1.0, chg / 0.02)) * 0.15
             for k, (lev, w) in enumerate(zip(HTF_TIERS, HTF_W)):
-                i, j = idx(entry * (1 - 1 / lev + MM)), idx(entry * (1 + 1 / lev - MM))
-                if 0 <= i < nb:
+                pl, ph = entry * (1 - 1 / lev + MM), entry * (1 + 1 / lev - MM)
+                i, j = idx(pl), idx(ph)
+                recent = t >= cutoff
+                if 0 <= i < nb and not (recent and near and near[0] <= pl <= near[1]):
                     longs[k][i] += d * lshare * w
-                if 0 <= j < nb:
+                if 0 <= j < nb and not (recent and near and near[0] <= ph <= near[1]):
                     shorts[k][j] += d * (1 - lshare) * w
         elif d < 0 and drop > 0:
             # open interest fell by `drop` (a fraction): close that share of every remaining level.
@@ -475,7 +477,7 @@ def main():
             if candles:
                 out[key] = build(sym, source, candles, oi)
                 try:
-                    h = build_htf(sym, oi)
+                    h = build_htf(sym, oi, (out[key]["lo"], out[key]["lo"] + out[key]["nb"] * out[key]["step"]))
                     if h:
                         out[key]["htf"] = h
                 except Exception as e:  # noqa
