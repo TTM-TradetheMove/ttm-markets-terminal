@@ -17,15 +17,15 @@
     /* a faint rising line behind the numbers */
     c.strokeStyle = win ? 'rgba(45,212,164,.16)' : 'rgba(255,90,90,.16)'; c.lineWidth = 6; c.lineJoin = 'round'; c.beginPath(); const pts = win ? [[560, 560], [700, 500], [800, 520], [920, 380], [1010, 400], [1120, 210]] : [[560, 210], [700, 300], [800, 280], [920, 420], [1010, 400], [1120, 560]]; pts.forEach((p, i) => i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1])); c.stroke();
     /* header: logo and what kind of trade */
-    const lg = await logoP(); if(lg){ const lh = 76, lw = lg.width / lg.height * lh; c.drawImage(lg, 56, 44, lw, lh); }
+    const lg = await logoP(); if(lg){ const lh = 118, lw = lg.width / lg.height * lh; c.drawImage(lg, 52, 30, lw, lh); }
     const kind = String(o.kind || 'TTM trade').toUpperCase(); c.font = '800 24px system-ui,Segoe UI,sans-serif'; const kw = c.measureText(kind).width + 40; rr(c, W - 56 - kw, 58, kw, 48, 24); c.fillStyle = 'rgba(232,176,56,.14)'; c.fill(); c.strokeStyle = 'rgba(232,176,56,.55)'; c.lineWidth = 2; c.stroke(); c.fillStyle = GOLD; c.textBaseline = 'middle'; c.textAlign = 'center'; c.fillText(kind, W - 56 - kw / 2, 83);
     /* ticker + side */
-    c.textAlign = 'left'; c.textBaseline = 'alphabetic'; c.fillStyle = '#fff'; c.font = '800 76px system-ui,Segoe UI,sans-serif'; const sym = String(o.sym || '').toUpperCase().replace(/[^A-Z0-9.\-\/]/g, ''); c.fillText(sym, 56, 232);
+    c.textAlign = 'left'; c.textBaseline = 'alphabetic'; c.fillStyle = '#fff'; c.font = '800 76px system-ui,Segoe UI,sans-serif'; const sym = String(o.sym || '').toUpperCase().replace(/[^A-Z0-9.\-\/]/g, ''); c.fillText(sym, 56, 248);
     const sw = c.measureText(sym).width, side = o.side === 'short' ? 'Short' : o.side === 'spot' ? 'Spot' : 'Long', lab = side + (o.lev > 1 ? ' ' + (+o.lev) + 'x' : ''), sc = o.side === 'short' ? DN : UP;
-    c.font = '800 28px system-ui,Segoe UI,sans-serif'; const lw2 = c.measureText(lab).width + 36; rr(c, 56 + sw + 24, 186, lw2, 52, 12); c.fillStyle = sc + '26'; c.fill(); c.strokeStyle = sc; c.lineWidth = 2; c.stroke(); c.fillStyle = sc; c.textBaseline = 'middle'; c.fillText(lab, 56 + sw + 42, 213);
+    c.font = '800 28px system-ui,Segoe UI,sans-serif'; const lw2 = c.measureText(lab).width + 36; rr(c, 56 + sw + 24, 202, lw2, 52, 12); c.fillStyle = sc + '26'; c.fill(); c.strokeStyle = sc; c.lineWidth = 2; c.stroke(); c.fillStyle = sc; c.textBaseline = 'middle'; c.fillText(lab, 56 + sw + 42, 229);
     /* the number */
-    c.textBaseline = 'alphabetic'; c.fillStyle = '#8b8f9a'; c.font = '600 30px system-ui,Segoe UI,sans-serif'; c.fillText('ROI', 56, 312);
-    c.fillStyle = col; c.font = '900 168px system-ui,Segoe UI,sans-serif'; const t = (roi > 0 ? '+' : '') + roi.toFixed(2) + ' %'; c.fillText(t, 50, 468);
+    c.textBaseline = 'alphabetic'; c.fillStyle = '#8b8f9a'; c.font = '600 30px system-ui,Segoe UI,sans-serif'; c.fillText('ROI', 56, 322);
+    c.fillStyle = col; const t = (roi > 0 ? '+' : '') + roi.toFixed(2) + ' %'; let fs = 160; c.font = '900 ' + fs + 'px system-ui,Segoe UI,sans-serif'; while(c.measureText(t).width > 1000 && fs > 80){ fs -= 6; c.font = '900 ' + fs + 'px system-ui,Segoe UI,sans-serif'; } c.fillText(t, 50, 470);
     /* entry / exit */
     const row = (x, l, v) => { c.fillStyle = '#8b8f9a'; c.font = '600 26px system-ui,Segoe UI,sans-serif'; c.fillText(l, x, 540); c.fillStyle = '#fff'; c.font = '800 44px system-ui,Segoe UI,sans-serif'; c.fillText(v, x, 592); };
     if(+o.entry > 0) { row(56, 'Entry price', fp(o.entry)); row(430, o.exitLabel || 'Exit price', fp(o.exit)); } else { row(56, o.fromLabel || 'Bought', o.from || '\u2013'); row(430, o.toLabel || 'Sold', o.to || '\u2013'); }
@@ -36,6 +36,8 @@
     const code = opt.code, link = 'https://ttm.markets/' + (code ? '?ref=' + encodeURIComponent(code) : ''); let qy = fy + 14, qs = H - fy - 28;
     c.fillStyle = '#fff'; c.font = '800 30px system-ui,Segoe UI,sans-serif'; c.fillText(code ? 'Join TTM with my code' : 'Trade the Move at ttm.markets', 56, fy + 44);
     if(code){ c.fillStyle = GOLD; c.font = '900 44px ui-monospace,Consolas,monospace'; c.fillText(code, 56, fy + 90); }
+    const chip = (y, a, b) => { c.font = '800 24px system-ui,Segoe UI,sans-serif'; c.fillStyle = GOLD; c.textBaseline = 'alphabetic'; c.fillText(a, 560, y); const aw = c.measureText(a).width; c.font = '500 21px system-ui,Segoe UI,sans-serif'; c.fillStyle = '#b4b7c0'; c.fillText('  ' + b, 560 + aw, y); };
+    chip(fy + 52, 'TTM LENS', 'charts & indicators'); chip(fy + 92, 'TTM PILLS', 'see the market move');
     c.fillStyle = '#6f7380'; c.font = '500 17px system-ui,Segoe UI,sans-serif'; c.fillText('Past results are not a guide to future results. Not financial advice.', 56, H - 12);
     try{ if(typeof window.ttmQR === 'function'){ const m = window.ttmQR(link), n = m.length, q = 2, s = n + q * 2, cell = Math.floor(qs / s), tot = cell * s, qx = W - 56 - tot; c.fillStyle = '#fff'; rr(c, qx - 6, qy - 4, tot + 12, tot + 8, 10); c.fill(); c.fillStyle = '#000'; for(let y = 0; y < n; y++) for(let x = 0; x < n; x++) if(m[y][x]) c.fillRect(qx + (x + q) * cell, qy + (y + q) * cell, cell, cell); } }catch(e){}
     return cv;
