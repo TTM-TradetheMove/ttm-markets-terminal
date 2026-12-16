@@ -1583,16 +1583,21 @@ async function pollCreate(){
   await rmLoad(true); schedLoad();
 }
 /* hover a reaction to see who gave it */
-(function(){ let tip = null; const hide = () => { if(tip){ tip.remove(); tip = null; } };
-  document.addEventListener('mouseover', ev => { const b = ev.target && ev.target.closest ? ev.target.closest('.rm-rx[data-who]') : null; if(!b){ hide(); return; } if(tip && tip.__b === b) return; hide();
-    tip = document.createElement('div'); tip.__b = b; tip.textContent = b.dataset.who; tip.style.cssText = 'position:fixed;z-index:2000;max-width:240px;background:#0a0a0c;color:#f3efe4;border:1px solid #e8b038;border-radius:8px;padding:6px 9px;font:600 12.5px/1.35 system-ui,sans-serif;box-shadow:0 6px 20px #000a;pointer-events:none;word-break:break-word'; document.body.appendChild(tip);
-    const r = b.getBoundingClientRect(), t = tip.getBoundingClientRect(); tip.style.left = Math.max(6, Math.min(r.left + r.width / 2 - t.width / 2, window.innerWidth - t.width - 6)) + 'px'; tip.style.top = (r.top - t.height - 6 < 4 ? r.bottom + 6 : r.top - t.height - 6) + 'px'; });
+(function(){ let tip = null, mx = 0, my = 0; const hide = () => { if(tip){ tip.remove(); tip = null; } };
+  const show = b => { hide();
+    tip = document.createElement('div'); tip.__b = b; tip.textContent = b.dataset.who || 'A member'; tip.style.cssText = 'position:fixed;z-index:2147483000;max-width:240px;background:#0a0a0c;color:#f3efe4;border:1px solid #e8b038;border-radius:8px;padding:6px 9px;font:600 12.5px/1.35 system-ui,sans-serif;box-shadow:0 6px 20px #000a;pointer-events:none;word-break:break-word'; document.body.appendChild(tip);
+    const r = b.getBoundingClientRect(), t = tip.getBoundingClientRect(); tip.style.left = Math.max(6, Math.min(r.left + r.width / 2 - t.width / 2, window.innerWidth - t.width - 6)) + 'px'; tip.style.top = (r.top - t.height - 6 < 4 ? r.bottom + 6 : r.top - t.height - 6) + 'px'; };
+  const rx = el => el && el.closest ? el.closest('.rm-rx[data-who]') : null;
+  /* the chat list redraws itself while you hover, so follow the pointer (mouseover AND mousemove) and show again on the new button */
+  document.addEventListener('mouseover', ev => { const b = rx(ev.target); if(!b){ hide(); return; } if(tip && tip.__b === b && b.isConnected) return; show(b); });
+  document.addEventListener('mousemove', ev => { mx = ev.clientX; my = ev.clientY; const b = rx(ev.target); if(b && !(tip && tip.__b === b && b.isConnected)) show(b); else if(!b && tip) hide(); }, {passive: true});
+  document.addEventListener('scroll', () => { if(!tip) return; const el = document.elementFromPoint(mx, my), b = rx(el); if(b) { if(tip.__b !== b) show(b); } else hide(); }, true);
   /* phones have no hover: press and hold a reaction to see who gave it (the tap that follows is ignored) */
   let ltm = null; document.addEventListener('touchstart', ev => { const b = ev.target && ev.target.closest ? ev.target.closest('.rm-rx[data-who]') : null; if(!b){ hide(); return; } clearTimeout(ltm); ltm = setTimeout(() => { b.__lp = true; b.dispatchEvent(new MouseEvent('mouseover', {bubbles: true})); }, 450); }, {passive: true});
   ['touchend', 'touchmove', 'touchcancel'].forEach(n => document.addEventListener(n, () => { clearTimeout(ltm); if(tip) setTimeout(hide, 2200); }, {passive: true}));
   document.addEventListener('click', ev => { const b = ev.target && ev.target.closest ? ev.target.closest('.rm-rx[data-who]') : null; if(b && b.__lp){ b.__lp = false; ev.stopImmediatePropagation(); ev.preventDefault(); } }, true);
   document.addEventListener('contextmenu', ev => { if(ev.target && ev.target.closest && ev.target.closest('.rm-rx[data-who]')) ev.preventDefault(); });
-  document.addEventListener('scroll', hide, true); document.addEventListener('click', hide, true); })();
+  document.addEventListener('click', hide, true); })();
 function rxHtml(m){
   const l = RM.rx[m.id] || [], by = {}; l.forEach(x => { (by[x.emoji] = by[x.emoji] || []).push(x.user_id); });
   let h = Object.keys(by).map(k => { const who = by[k].map(u => USER && u === USER.id ? 'You' : ((RM.nm || {})[u] || 'A member')).join(', ').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;'); return `<button class="rm-rx${USER && by[k].includes(USER.id) ? ' me' : ''}" data-rx="${m.id}|${k}" data-who="${who}">${k} ${by[k].length}</button>`; }).join('');
