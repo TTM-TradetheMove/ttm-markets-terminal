@@ -1125,10 +1125,12 @@ async function more(){ if(S.loading || S.done || !S.data.length || S.rp.on) retu
   try{ const d = (await cand(S.sym, S.tf, 500, first - 1)).filter(x => x.t < first); if(!S || tok !== S.tok) return; if(!d.length) S.done = true; else { S.data = d.concat(S.data); S.v0 += d.length; } }catch(e){ if(S) S.done = true; }
   if(S) S.loading = false; paint(); }
 window.ttmChartsMore = () => { try{ if(S) return more(); }catch(e){} };
+let TTK = '', TTP = null, TTA = '';   // live browser-tab title: arrow, price, ticker, exchange
+function ttlUp(){ try{ if(!/\/charts\/?(index\.html)?$/.test(location.pathname) || !S || !S.data || !S.data.length) return; const c = +S.data[S.data.length - 1].c; if(!(c > 0)) return; const key = S.ex + '|' + S.sym; if(key !== TTK){ TTK = key; TTP = null; TTA = ''; } if(TTP != null && c !== TTP) TTA = c > TTP ? '\u25B2 ' : '\u25BC '; TTP = c; document.title = TTA + fx(c) + ' | ' + String(S.sym).toUpperCase() + ' | ' + ((EX[S.ex] && EX[S.ex].n) || S.ex) + ' \u00B7 TTM LENS'; }catch(e){} }
 let POLLB = false;
 async function poll(){ if(!S || S.rp.on || !S.data.length || POLLB) return; POLLB = true; try{ await poll0(); }finally{ POLLB = false; } }
 async function poll0(){ const tok = S.tok; try{ const d = await cand(S.sym, S.tf, 3); if(!S || tok !== S.tok || S.rp.on) return;
-  d.forEach(c => { const L = S.data[S.data.length - 1]; if(c.t === L.t) S.data[S.data.length - 1] = c; else if(c.t > L.t) S.data.push(c); }); if(!document.hidden) paint(); checkAlerts(); checkDrawAlerts(); }catch(e){} }
+  d.forEach(c => { const L = S.data[S.data.length - 1]; if(c.t === L.t) S.data[S.data.length - 1] = c; else if(c.t > L.t) S.data.push(c); }); ttlUp(); if(!document.hidden) paint(); checkAlerts(); checkDrawAlerts(); }catch(e){} }
 function fit(){ const n = vd().length; S.vn = Math.min(Math.max(n, 20), 90); S.v0 = n - S.vn + 4; S.pv = null; }
 function clampV(){ const n = vd().length; S.v0 = Math.max(-S.vn * .6, Math.min(n - S.vn * .3, S.v0)); }
 function zoom(f, cxr){ const n = vd().length, a = S.v0 + S.vn * (cxr == null ? 1 : cxr); S.vn = Math.max(12, Math.min(Math.max(n + 20, 60), S.vn * f)); S.v0 = a - S.vn * (cxr == null ? 1 : cxr); clampV(); if(S.v0 < 15) more(); }
