@@ -453,7 +453,7 @@ Deno.serve(async (req) => {
         const first = await get("ttm_cbot_orders?select=ts&status=eq.sent&action=eq.entry&order=ts.asc&limit=1");
         if (!first.length) log.push("live results: no sent entry orders found");
         if (first.length) {
-          const since = new Date(first[0].ts).getTime() - 120000;
+          const dp0 = (Array.isArray(cfg.live_deposits) ? cfg.live_deposits : []).map((d: any) => new Date(d.t).getTime()).filter((t: number) => t > 0), since = Math.max(new Date(first[0].ts).getTime() - 120000, dp0.length ? Math.min.apply(null, dp0) : 0);   // trades before the first cash deposit were tiny test trades: not counted
           const acc = await bg("GET", "/api/v2/mix/account/accounts", {productType: PT}), us = (acc || []).find((x: any) => String(x.marginCoin).toUpperCase() === "USDT") || (acc || [])[0];
           const hh = await bg("GET", "/api/v2/mix/position/history-position", {productType: PT, startTime: String(since), endTime: String(now), limit: "100"});
           const trs = ((hh && hh.list) || []).map((x: any) => ({symbol: String(x.symbol), side: String(x.holdSide).toLowerCase(), entry: num(x.openAvgPrice), exit: num(x.closeAvgPrice), pnl: num(x.netProfit ?? x.pnl ?? 0), t: num(x.utime ?? x.ctime ?? 0)})).filter((x: any) => x.t >= since).sort((p: any, q: any) => p.t - q.t);
