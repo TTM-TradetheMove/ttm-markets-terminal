@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow">
-<link rel="preconnect" href="https://zqolxnufjsseylzgfztz.supabase.co" crossorigin><link rel="icon" type="image/png" href="../favicon.png"><title>TTM Win cards</title>
+<link rel="preconnect" href="https://zqolxnufjsseylzgfztz.supabase.co" crossorigin><link rel="icon" type="image/png" href="../favicon.png"><title>TTM Trade cards</title>
 <style>
 :root{--bg:#0b0b0c;--card:#121214;--card2:#18181b;--line:#2a2a2e;--text:#e8e6e1;--mute:#9a968c;--gold:#e8b038;--gold2:#f2c14e;--g:#3fb47a;--r:#e0554d}
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(1100px 480px at 75% -12%,rgba(232,176,56,.11) 0,transparent 62%),var(--bg);color:var(--text);font:14.5px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;min-height:100vh}
@@ -18,8 +18,8 @@ h1{font-size:22px;margin:0 0 4px}p.note{color:var(--mute);font-size:13px;margin:
 .zm{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.88);display:flex;align-items:center;justify-content:center;padding:14px}.zm img{max-width:100%;max-height:100%;border-radius:12px}
 </style></head>
 <body data-terminal="wincards">
-<header><a class="back" href="../index.html">&larr; Terminal</a><div class="brand"><div><b>TTM Win cards</b><small>Results our members are posting &middot; percent only</small></div></div><button type="button" class="acct-btn" id="acctBtn">Sign in</button></header>
-<main><h1>Win cards</h1><p class="note">Make a card from any closed trade (look for the 📤 Card button in Lev Calls, Paper trading, TTM Spot and your trade tracker), then press <b>Post to Win cards</b>. Results are shown as percentages only. Past results are not a guide to future results.</p><div id="app"></div></main>
+<header><a class="back" href="../index.html">&larr; Terminal</a><div class="brand"><div><b>TTM Trade cards</b><small>Results our members are posting &middot; percent only</small></div></div><button type="button" class="acct-btn" id="acctBtn">Sign in</button></header>
+<main><h1>Trade cards</h1><p class="note">Make a card from any closed trade (look for the 📤 Card button in Lev Calls, Paper trading, TTM Spot and your trade tracker), then press <b>Post to Trade cards</b>. Results are shown as percentages only. Past results are not a guide to future results.</p><div id="app"></div></main>
 <script src="../accounts.js"></script>
 <script>
 (function(){
@@ -33,7 +33,7 @@ function paint(msg){
 }
 async function load(first){
   const off = first ? 0 : rows.length, r = await window.ttmApi('/rest/v1/ttm_win_cards?select=id,user_id,handle,img,roi,kind,sym,created_at&order=id.desc&limit=' + (PAGE + 1) + '&offset=' + off);
-  if(!r.ok){ paint(r.status === 404 || /does not exist|schema cache/i.test(JSON.stringify(r.json || '')) ? 'Win cards is not switched on yet.' : 'Could not load the wall. Try again in a moment.'); return; }
+  if(!r.ok){ paint(r.status === 404 || /does not exist|schema cache/i.test(JSON.stringify(r.json || '')) ? 'Trade cards is not switched on yet.' : 'Could not load the wall. Try again in a moment.'); return; }
   const list = Array.isArray(r.json) ? r.json : []; more = list.length > PAGE; rows = (first ? [] : rows).concat(list.slice(0, PAGE)); paint();
 }
 document.addEventListener('click', async e => {
@@ -45,7 +45,7 @@ let tries = 0;
 async function go(){ W = window.ttmWho ? window.ttmWho() : null;
   if(!W || !W.ready){ if(++tries < 100){ setTimeout(go, 150); } return; }
   if(!W.user && ++tries < 100){ setTimeout(go, 150); return; }
-  if(!W.user){ paint('Sign in to see the Win cards wall.'); return; }
+  if(!W.user){ paint('Sign in to see the Trade cards wall.'); return; }
   load(true); }
 go();
 })();

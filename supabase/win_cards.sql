@@ -1,4 +1,4 @@
--- TTM Win cards: members post their trade result cards (the picture made in the terminal) to a shared wall.
+-- TTM Trade cards (table keeps its first name, ttm_win_cards): members post their trade result cards (the picture made in the terminal) to a shared wall.
 -- Photos go through the same safe pipeline as the chat rooms (uploaded to room-pending, checked by scan-image, moved to room-images/<your user id>/).
 -- Everyone who is signed in can see the wall and post. You can delete your own cards; an admin can delete any. Safe to run more than once.
 create table if not exists public.ttm_win_cards (
