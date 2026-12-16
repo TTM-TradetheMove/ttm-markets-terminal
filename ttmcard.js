@@ -29,7 +29,7 @@
     /* entry / exit */
     const row = (x, l, v) => { c.fillStyle = '#8b8f9a'; c.font = '600 26px system-ui,Segoe UI,sans-serif'; c.fillText(l, x, 540); c.fillStyle = '#fff'; c.font = '800 44px system-ui,Segoe UI,sans-serif'; c.fillText(v, x, 592); };
     row(56, 'Entry price', fp(o.entry)); row(430, o.exitLabel || 'Exit price', fp(o.exit));
-    if(opt.name){ c.fillStyle = '#8b8f9a'; c.font = '600 24px system-ui,Segoe UI,sans-serif'; c.textAlign = 'right'; c.fillText(opt.name, W - 56, 592); c.textAlign = 'left'; }
+    if(opt.name){ c.fillStyle = '#fff'; c.font = '800 40px system-ui,Segoe UI,sans-serif'; c.textAlign = 'right'; c.fillText(opt.name, W - 56, 592); c.textAlign = 'left'; }
     if(o.when || o.note){ c.fillStyle = '#6f7380'; c.font = '600 22px system-ui,Segoe UI,sans-serif'; c.fillText([o.note, o.when].filter(Boolean).join('  \u00b7  '), 56, 636); }
     /* footer: referral + QR */
     const fy = 664; c.fillStyle = 'rgba(255,255,255,.05)'; c.fillRect(0, fy, W, H - fy); c.fillStyle = 'rgba(232,176,56,.55)'; c.fillRect(0, fy, W, 3);
@@ -47,20 +47,21 @@
 
   window.ttmTradeCard = async function(o){
     await ensureQR(); try{ document.getElementById('ttmCardOv') && document.getElementById('ttmCardOv').remove(); }catch(e){}
-    let who = ''; try{ who = (window.ttmWho && window.ttmWho().handle) || ''; }catch(e){} const code = refCode(), opt = {name: who, code}; let showName = true, cv = null, blob = null;
+    let who = '', named = false; try{ named = !!(window.ttmHasName && window.ttmHasName()); who = named ? ((window.ttmWho && window.ttmWho().handle) || '') : ''; }catch(e){}
+    if(!named){ const o2 = document.createElement('div'); o2.id = 'ttmCardOv'; o2.style.cssText = 'position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.82);display:flex;align-items:center;justify-content:center;padding:14px'; o2.innerHTML = '<div style="background:#121214;border:1px solid #2a2a2e;border-radius:14px;max-width:420px;padding:20px;color:#e8e8ea;font-family:system-ui,sans-serif"><b style="font-size:16px">Add your name first</b><p style="font-size:14px;color:#aaa;line-height:1.5">Trade cards carry your name, so people know whose result it is. Add your X or Telegram name in your account, then come back and make the card.</p><div style="display:flex;gap:8px;margin-top:12px"><button id="tcAdd" style="background:#e8b038;color:#111;border:0;border-radius:8px;padding:9px 16px;font-weight:800;cursor:pointer">Open my account</button><button id="tcNo" style="background:#222;color:#ddd;border:1px solid #333;border-radius:8px;padding:9px 16px;cursor:pointer">Close</button></div></div>'; document.body.appendChild(o2); o2.querySelector('#tcNo').onclick = () => o2.remove(); o2.querySelector('#tcAdd').onclick = () => { o2.remove(); const b = document.getElementById('acctBtn'); if(b) b.click(); }; return; }
+    const code = refCode(), opt = {name: who, code}; let cv = null, blob = null;
     const ov = document.createElement('div'); ov.id = 'ttmCardOv'; ov.style.cssText = 'position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.82);display:flex;align-items:center;justify-content:center;padding:14px;overflow:auto';
     ov.innerHTML = '<div style="background:#121214;border:1px solid #2a2a2e;border-radius:14px;max-width:760px;width:100%;padding:14px;color:#e8e8ea;font-family:system-ui,sans-serif"><div style="display:flex;align-items:center;gap:10px;margin-bottom:10px"><b style="font-size:15px;flex:1">Your trade card</b><button id="tcX" style="background:none;border:0;color:#aaa;font-size:24px;cursor:pointer">\u00d7</button></div><div id="tcWrap" style="border-radius:10px;overflow:hidden;line-height:0"></div>'
-      + '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;align-items:center"><button class="tcb" id="tcDl">Download</button><button class="tcb" id="tcCp">Copy image</button><button class="tcb" id="tcSh" style="display:none">Share…</button>' + (who ? '<label style="margin-left:auto;font-size:13px;color:#aaa;cursor:pointer"><input type="checkbox" id="tcNm" checked> Show my name</label>' : '') + '</div>'
+      + '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;align-items:center"><button class="tcb" id="tcDl">Download</button><button class="tcb" id="tcCp">Copy image</button><button class="tcb" id="tcSh" style="display:none">Share…</button>' + '' + '</div>'
       + '<div id="tcMsg" style="font-size:12.5px;color:#8b8f9a;margin-top:8px;min-height:16px">' + (code ? 'Your referral code is on the card.' : 'Your referral code will show here once you have one.') + ' Percent only, no dollar amounts.</div></div>';
     const st = document.createElement('style'); st.textContent = '.tcb{background:#e8b038;color:#111;border:0;border-radius:8px;padding:9px 16px;font-weight:800;cursor:pointer;font-size:14px}.tcb:hover{filter:brightness(1.1)}#tcWrap canvas{width:100%;height:auto;display:block}'; ov.appendChild(st); document.body.appendChild(ov);
     const msg = t => { const m = ov.querySelector('#tcMsg'); if(m) m.textContent = t; };
-    const paint = async () => { opt.name = showName ? who : ''; cv = await draw(o, opt); blob = await blobOf(cv); const w = ov.querySelector('#tcWrap'); w.innerHTML = ''; w.appendChild(cv); };
+    const paint = async () => { cv = await draw(o, opt); blob = await blobOf(cv); const w = ov.querySelector('#tcWrap'); w.innerHTML = ''; w.appendChild(cv); };
     await paint();
     const file = () => new File([blob], 'TTM-' + String(o.sym || 'trade').replace(/[^A-Za-z0-9]/g, '') + '-result.png', {type: 'image/png'});
     ov.querySelector('#tcX').onclick = () => ov.remove(); ov.addEventListener('click', e => { if(e.target === ov) ov.remove(); });
     ov.querySelector('#tcDl').onclick = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = file().name; document.body.appendChild(a); a.click(); a.remove(); msg('Saved. Attach it to a chat message or post it anywhere.'); };
     ov.querySelector('#tcCp').onclick = async () => { try{ await navigator.clipboard.write([new ClipboardItem({'image/png': blob})]); msg('Copied. Paste it into the chat or anywhere you post.'); }catch(e){ msg('Your browser would not copy it. Use Download instead.'); } };
     try{ const f = file(); if(navigator.canShare && navigator.canShare({files: [f]})){ const b = ov.querySelector('#tcSh'); b.style.display = ''; b.onclick = async () => { try{ await navigator.share({files: [file()], title: 'My TTM trade'}); }catch(e){} }; } }catch(e){}
-    const nm = ov.querySelector('#tcNm'); if(nm) nm.onchange = async () => { showName = nm.checked; await paint(); };
   };
 })();
