@@ -429,8 +429,11 @@ def build_htf(sym, oi5=None):
                 for i in range(0, min(ih, nb - 1) + 1):
                     a[i] = 0.0
         cur = oi.get(t)
+        drop = 0.0  # share of open interest that closed today (0..1)
         if oi:
             d = ((cur - prev) if (cur is not None and prev is not None) else 0)
+            if d < 0 and prev and prev > 0:
+                drop = min(1.0, -d / prev)
             d = d * ratio if d > 0 else d
             if cur is not None:
                 prev = cur
@@ -446,13 +449,14 @@ def build_htf(sym, oi5=None):
                     longs[k][i] += d * lshare * w
                 if 0 <= j < nb:
                     shorts[k][j] += d * (1 - lshare) * w
-        elif d < 0:
-            total = sum(map(sum, longs)) + sum(map(sum, shorts))
-            if total > 0:
-                f = max(0.0, 1 + d / total * 0.35)
-                for a in longs + shorts:
-                    for i in range(nb):
-                        a[i] *= f
+        elif d < 0 and drop > 0:
+            # open interest fell by `drop` (a fraction): close that share of every remaining level.
+            # (This used to be sized against the small total of surviving levels, so one big drop
+            # wiped the whole book and the all-levels layer came out empty.)
+            f = max(0.0, 1 - drop * 0.5)
+            for a in longs + shorts:
+                for i in range(nb):
+                    a[i] *= f
     return {"lo": round(lo, 8), "step": round(step, 8), "nb": nb, "price": last, "days": HTF_DAYS, "older_than_days": LOOKBACK_DAYS, "scale": round(ratio, 2),
             "tiers": HTF_TIERS, "source": "OKX daily open interest" if oi else "Coinbase daily volume (no open interest history)",
             "long": [[round(v / 1e6, 2) for v in a] for a in longs],
