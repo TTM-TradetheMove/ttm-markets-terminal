@@ -14,7 +14,7 @@ const CAT = [
   ['c:calendar', 'Crypto · Macro Watch', ['free']], ['c:tradinghours', 'Crypto · Trading Hours', ['free']], ['c:fomo', 'Crypto · FOMO Finder & RSI Chart', ['free']],
   ['c:btcmonthly', 'Crypto · BTC Monthly (with cycle tops)', ['free']], ['c:btccurves', 'Crypto · BTC Cycle Curves (this year against past cycles)', ['free']], ['c:education', 'Crypto · Education (video lessons; each lesson sets its own plan)', ['free']], ['c:btcrealized', 'Crypto · BTC Realized Price (chart + alert)', ['free']], ['c:tokenevents', 'Crypto · Token Events', []], ['c:library', 'Crypto · Reports library', []], ['c:building', 'Crypto · Who\'s Been Building (bear-market builder ranking, one-page reports)', ['pro']], ['c:transparency', 'Crypto · Transparency Watch', ['free']],
   ['c:marketpulse', 'Crypto · Market Pulse (liquidations, funding, open interest)', ['premium']], ['c:marketmakers', 'Crypto · Market Makers (Wintermute and others: long/short positions and wallet moves)', ['premium']], ['c:etfflows', 'Crypto · ETF Flows (spot ETF inflows and outflows, pipeline)', ['soon'], 'off'], ['c:setups', 'Crypto · Trade Setups (posted trade charts, delayed by plan, emoji reactions)', ['team'], 'off'], ['c:cyclesignals', 'Crypto · Cycle Signals (Bitcoin low-zone and cycle-top checklist and alert history, Team)', ['team'], 'off'], ['t:riskcharts', 'TradFi · Risk Charts (liquidity, credit spread, yield curve, jobs, production, GDP, VIX)', ['premium']], ['c:riskcharts', 'Crypto · Risk Charts (Bitcoin risk, Total Market Risk, log regression, Puell, DVOL, macro backdrop)', ['soon'], 'off'], ['c:lensflow', 'Crypto · LENS Order Flow Bubbles (live big-trade bubbles indicator, Bybit or Binance)', ['beta'], 'off'], ['c:lensmetals', 'Crypto · TTM LENS: Metals source (gold, silver, platinum, copper, miners ETFs, ratios, 24/7 gold)', ['soon'], 'off'], ['c:stabledom', 'Crypto · Stablecoins and Dominance (dominance, stablecoin share and supply, alts against Bitcoin)', ['free']], ['c:cycleoverlay', 'Crypto · Cycle Overlay (this cycle against past cycles, halving returns)', ['premium']], ['c:ttmrisk', 'Crypto · TTM Risk Metric (Bitcoin 0 to 1 risk)', ['premium']], ['c:riskpro', 'Crypto · TTM Risk Metric: Ethereum tab (Pro)', ['pro'], 'off'], ['c:pairrisk', 'Crypto · Pair Risk (any coin, dollar or Bitcoin, risk board)', ['pro'], 'off'], ['c:whalemoves', 'Crypto · Whale Moves (Hyperliquid top traders, large Bitcoin transfers)', ['premium']], ['c:mooneclipse', 'Crypto · Moon and Eclipse Lab (moons and eclipses against crypto highs and lows, Team)', ['team'], 'off'], ['c:askai', 'Crypto · Ask TTM AI (token assessment and market assessment, costs us per report)', ['team']], ['c:rsimap', 'Crypto · RSI Heatmap', ['premium']], ['c:community', 'Crypto · Community chat rooms (section)', ['free']], ['room:free', 'Chat room · Free (read and write)', ['free', 'premium']], ['room:premium', 'Chat room · Premium (read and write)', ['premium']], ['room:pro', 'Chat room · Pro (read and write)', []],
-  ['c:lunacycles', 'Crypto · Eclipse (BTC and the eclipse cycles)', ['pro']],  ['c:whalescore', 'Crypto · Whale Score (whale activity 0 to 100, with cycle high and low backtest)', ['pro']], ['c:sessions', 'Sessions · Zoom bookings (1:1 requests, group sessions and special events)', ['free'], 'off'], ['c:cryptorotation', 'Crypto · Crypto Rotation (10 sectors vs Bitcoin, rotation score, cycle ladder)', ['pro'], 'off'], ['c:painzones', 'Crypto · Pain Zones (any coin: average cost, support / resistance, RSI)', [], 'off'], ['c:maxpain', 'Crypto · Max Pain (options, with RSI confluence)', ['premium']], ['c:volume', 'Crypto · Volume Heatmap', ['premium']], ['c:socialpulse', 'Crypto · Social Pulse', ['premium']],
+  ['c:lunacycles', 'Crypto · Eclipse (BTC and the eclipse cycles)', ['pro']],  ['c:whalescore', 'Crypto · Whale Score (whale activity 0 to 100, with cycle high and low backtest)', ['pro']], ['c:sessions', 'Sessions · Zoom bookings (1:1 requests, group sessions and special events)', ['premium'], 'off'], ['c:cryptorotation', 'Crypto · Crypto Rotation (10 sectors vs Bitcoin, rotation score, cycle ladder)', ['pro'], 'off'], ['c:painzones', 'Crypto · Pain Zones (any coin: average cost, support / resistance, RSI)', [], 'off'], ['c:maxpain', 'Crypto · Max Pain (options, with RSI confluence)', ['premium']], ['c:volume', 'Crypto · Volume Heatmap', ['premium']], ['c:socialpulse', 'Crypto · Social Pulse', ['premium']],
   ['c:riskreward', 'Crypto · Risk / Reward calculator', ['premium']], ['c:tradejournal', 'Crypto · Trade Tracker & win ratio', []], ['c:pnlcal', 'Crypto · P&L Calendar', []], ['c:portfolio', 'Crypto · Portfolio Forecast', []],
   ['t:calendar', 'TradFi · Macro Watch', ['free']], ['t:riskgauge', 'TradFi · Risk On / Off gauge', ['free']], ['t:heatmap', 'TradFi · Sector Heatmap (US + ASX)', ['free']], ['t:asx', 'TradFi · ASX Snapshot', ['free']], ['t:tradinghours', 'TradFi · Trading Hours', ['free']], ['t:congress', 'TradFi · Congress Watch', []],
   ['t:globalmarkets', 'TradFi · Global Markets', ['premium']], ['t:bonds', 'TradFi · Bonds & Rates', ['premium']], ['t:macrointel', 'TradFi · Macro Intel', ['premium']], ['t:newsrisk', 'TradFi · News & Risk', ['premium']], ['t:tfcalc', 'TradFi · Risk / Reward calculator', ['premium']], ['t:earnings', 'TradFi · Earnings calendar & reactions', ['pro']], ['t:liquidity', 'TradFi · Liquidity dashboard', ['pro']], ['t:crypto', 'TradFi · Crypto vs TradFi', ['pro']], ['t:commodities', 'TradFi · Commodities & energy', ['pro']], ['t:terms', 'TradFi · Presidential terms', ['pro']], ['t:screener', 'TradFi · Stock screener (US stocks scored on profit, cash, stability, value and growth)', ['pro']], ['h:engine', 'Home · TTM Trading Engine (automated trading)', ['soon'], 'off'],
@@ -642,7 +642,7 @@ function payPaint(){
   } else if(o.status === 'paid'){
     body = `<h3>✅ Payment received</h3><p style="margin:6px 0 14px">Thank you. Your <b>${e(pname(o.plan))}</b> plan ${o.bundle || rampLens(o.plan) ? 'and your <b>TTM LENS</b> access are' : 'is'} now active.</p><div class="pay-acts"><button type="button" class="rr-btn" data-pdone="1">Done</button></div>`;
   } else if(new Date(o.expires_at) < new Date() || o.status === 'expired' || o.status === 'cancelled'){
-    body = `<h3>This payment window has ended</h3><p style="margin:6px 0 14px">If you already sent the payment, tap Message TTM and send us the transaction ID and we will switch you on. Otherwise start again.</p><div class="pay-acts"><button type="button" class="rr-btn" data-pagain="1">Start again</button><button type="button" class="rr-btn ghost" data-pclose="1">Close</button></div>`;
+    body = `<h3>This payment window has ended</h3><p style="margin:6px 0 14px">If you already sent the payment, tap the message button (bottom right) and send us the transaction ID and we will switch you on. Otherwise start again.</p><div class="pay-acts"><button type="button" class="rr-btn" data-pagain="1">Start again</button><button type="button" class="rr-btn ghost" data-pclose="1">Close</button></div>`;
   } else {
     const left = Math.max(0, new Date(o.expires_at) - Date.now()), mm = Math.floor(left / 60000), ss = String(Math.floor(left % 60000 / 1000)).padStart(2, '0'), addr = (BILL && BILL.address) || '';
     body = `<h3>Send ${e(pname(o.plan))}${o.bundle ? ' + TTM LENS' : ''} · ${o.term === 'year' ? 'yearly' : 'monthly'}</h3>
@@ -1326,6 +1326,10 @@ css2.textContent = `@media(max-width:700px){#ttmChatBtn,#ttmCommBtn.fab{width:42
 document.head.appendChild(css2);
 const CH = {open: false, msgs: [], sel: null, who: {}, t: null, ready: false};
 const isAdm = () => !!(PROF && PROF.is_admin), chatOK = () => on() && !!USER;
+// Pro / Team / admin message TTM directly; everyone else writes to the TTM Mod group. Moderators (badge) answer that group from an Inbox; the admin sees both.
+const isMod = () => !!(PROF && !PROF.is_admin && Array.isArray(PROF.badges) && PROF.badges.indexOf('mod') >= 0), isInb = () => isAdm() || isMod();
+const canDm = () => !!(PROF && (PROF.is_admin || PROF.team || (Array.isArray(PROF.badges) && PROF.badges.indexOf('team') >= 0) || (PROF.plan === 'pro' && !(PROF.plan_until && new Date(PROF.plan_until) < new Date()))));
+const chLabel = () => isInb() ? 'Inbox' : canDm() ? 'Message TTM' : 'Message a Mod';
 const chUnread = () => CH.msgs.filter(m => !m.seen && (isAdm() ? !m.from_admin : m.from_admin)).length;
 function chatUi(){
   let b = $('ttmChatBtn');
@@ -1337,7 +1341,7 @@ function chatUi(){
       $('chEmoBtn').addEventListener('click', () => { eb.style.display = eb.style.display === 'none' ? 'flex' : 'none'; });
       eb.addEventListener('click', ev => { const k = ev.target.closest && ev.target.closest('[data-ce]'); if(!k) return; const ti = $('chIn'), e0 = k.dataset.ce, a = ti.selectionStart == null ? ti.value.length : ti.selectionStart, z = ti.selectionEnd == null ? a : ti.selectionEnd; ti.value = ti.value.slice(0, a) + e0 + ti.value.slice(z); ti.focus(); ti.selectionStart = ti.selectionEnd = a + e0.length; }); } }
 
-  const n = chUnread(); b.innerHTML = (isAdm() ? 'Inbox' : 'Message TTM') + (n ? `<i>${n}</i>` : '');
+  const n = chUnread(); b.innerHTML = chLabel() + (n ? `<i>${n}</i>` : '');
   if(!CH.t){ CH.t = setInterval(() => { if(!window.TTM_NOPOLL && !document.hidden) chatLoad(); }, 8000); chatLoad(); }
   if(location.hash === '#chat'){ try{ history.replaceState(null, '', location.pathname + location.search); }catch(err){} chatToggle(true); }
 }
@@ -1380,15 +1384,15 @@ function armTap(t, txt){ if(t.dataset.arm === '1') return true; t.dataset.arm = 
 async function delRow(path){ const r = await api(path, {method: 'DELETE', headers: {Prefer: 'return=representation'}}); return r.ok && Array.isArray(r.json) && r.json.length > 0; }
 async function chatLoad(){
   if(!chatOK()) return;
-  const r = await api(isAdm() ? '/rest/v1/ttm_chat?select=*&order=ts.desc&limit=400' : `/rest/v1/ttm_chat?select=*&member_id=eq.${USER.id}&order=ts.desc&limit=200`);
+  const r = await api(isInb() ? '/rest/v1/ttm_chat?select=*&order=ts.desc&limit=400' : `/rest/v1/ttm_chat?select=*&member_id=eq.${USER.id}&order=ts.desc&limit=200`);
   if(!r.ok || !Array.isArray(r.json)) return;
   const old = JSON.stringify(CH.msgs.map(m => [m.id, m.seen])); CH.msgs = r.json.slice().reverse();
-  if(isAdm()){ const need = [...new Set(CH.msgs.map(m => m.member_id))].filter(id => !CH.who[id]); if(need.length){ const p = await api('/rest/v1/ttm_profiles?select=id,email,tg_handle&id=in.(' + need.join(',') + ')'); if(p.ok && Array.isArray(p.json)) p.json.forEach(x => { CH.who[x.id] = x.tg_handle ? '@' + String(x.tg_handle).replace(/^@/, '') : x.email; }); } }
-  if(JSON.stringify(CH.msgs.map(m => [m.id, m.seen])) !== old){ const b = $('ttmChatBtn'); const n = chUnread(); if(b) b.innerHTML = (isAdm() ? 'Inbox' : 'Message TTM') + (n ? `<i>${n}</i>` : ''); if(CH.open){ chatPaint(); chatSeen(); } }
+  if(isInb()){ const need = [...new Set(CH.msgs.map(m => m.member_id))].filter(id => !CH.who[id]); if(need.length){ const p = await api('/rest/v1/ttm_profiles?select=id,email,tg_handle&id=in.(' + need.join(',') + ')'); if(p.ok && Array.isArray(p.json)) p.json.forEach(x => { CH.who[x.id] = x.tg_handle ? '@' + String(x.tg_handle).replace(/^@/, '') : x.email; }); }  CH.msgs.forEach(m => { if(!CH.who[m.member_id] && m.who) CH.who[m.member_id] = m.who; }); }
+  if(JSON.stringify(CH.msgs.map(m => [m.id, m.seen])) !== old){ const b = $('ttmChatBtn'); const n = chUnread(); if(b) b.innerHTML = chLabel() + (n ? `<i>${n}</i>` : ''); if(CH.open){ chatPaint(); chatSeen(); } }
 }
 function chatPaint(){
-  const body = $('ttmChat') && $('chBody'); if(!body) return; const adm = isAdm(), list = adm && !CH.sel;
-  $('chBack').style.display = adm && CH.sel ? '' : 'none'; $('chFoot').style.display = list ? 'none' : ''; $('chTitle').textContent = adm ? (CH.sel ? (CH.who[CH.sel] || 'Member') : 'Inbox') : 'Message TTM';
+  const body = $('ttmChat') && $('chBody'); if(!body) return; const adm = isInb(), list = adm && !CH.sel;
+  $('chBack').style.display = adm && CH.sel ? '' : 'none'; $('chFoot').style.display = list ? 'none' : ''; $('chTitle').textContent = adm ? (CH.sel ? (CH.who[CH.sel] || 'Member') : (isMod() ? 'Mod inbox' : 'Inbox')) : (canDm() ? 'Message TTM' : 'Message a Mod');
   const tm = t => new Date(t).toLocaleString([], {day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'}); const atBottom = body.scrollHeight - body.scrollTop - body.clientHeight < 60;
   if(list && CH.pick){ $('chTitle').textContent = 'New message'; $('chBack').style.display = '';
     const q = (CH.q || '').toLowerCase(), M = (CH.members || []).filter(m => !q || ((m.email || '') + ' ' + (m.tg_handle || '')).toLowerCase().indexOf(q) >= 0).slice(0, 80);
@@ -1396,15 +1400,15 @@ function chatPaint(){
   if(list){
     const g = {}; CH.msgs.forEach(m => { (g[m.member_id] = g[m.member_id] || []).push(m); });
     const ids = Object.keys(g).sort((a, b) => new Date(g[b][g[b].length - 1].ts) - new Date(g[a][g[a].length - 1].ts));
-    body.innerHTML = '<button id="chNew" style="width:100%;margin:0 0 8px;padding:9px;border-radius:8px;border:1px solid var(--gold,#e8b038);background:transparent;color:var(--gold,#e8b038);font-weight:800;cursor:pointer">＋ New message to a member</button>' + (ids.length ? ids.map(id => { const l = g[id], last = l[l.length - 1], un = l.filter(m => !m.from_admin && !m.seen).length; return `<div class="ch-c" data-chc="${e(id)}"><span style="pointer-events:none"><b>${e(CH.who[id] || 'Member')}</b><br><small style="color:var(--mute)">${e((last.from_admin ? 'You: ' : '') + (last.body ? last.body.slice(0, 60) : '\U0001F4F7 Photo'))}</small></span>${un ? `<i style="pointer-events:none">${un}</i>` : ''}</div>`; }).join('') : '<p style="color:var(--mute);font-size:13px;margin:6px 2px">No messages yet. Pro members can write to you from the Message TTM button.</p>');
+    body.innerHTML = (isAdm() ? '<button id="chNew" style="width:100%;margin:0 0 8px;padding:9px;border-radius:8px;border:1px solid var(--gold,#e8b038);background:transparent;color:var(--gold,#e8b038);font-weight:800;cursor:pointer">＋ New message to a member</button>' : '') + (ids.length ? ids.map(id => { const l = g[id], last = l[l.length - 1], un = l.filter(m => !m.from_admin && !m.seen).length; const md = l.some(m => m.chan === 'mod'); return `<div class="ch-c" data-chc="${e(id)}"><span style="pointer-events:none"><b>${e(CH.who[id] || 'Member')}</b>${isAdm() ? (md ? ' <small style="color:#9ab8ff;font-weight:700">· Mod group</small>' : ' <small style="color:var(--gold,#e8b038);font-weight:700">· Pro</small>') : ''}<br><small style="color:var(--mute)">${e((last.from_admin ? 'You: ' : '') + (last.body ? last.body.slice(0, 60) : '\U0001F4F7 Photo'))}</small></span>${un ? `<i style="pointer-events:none">${un}</i>` : ''}</div>`; }).join('') : '<p style="color:var(--mute);font-size:13px;margin:6px 2px">No messages yet. Pro members write to you directly; everyone else writes to the Mod group. You see both here.</p>');
   } else {
     const l = CH.msgs.filter(m => adm ? m.member_id === CH.sel : true);
-    body.innerHTML = l.length ? l.map(m => { const me = adm ? m.from_admin : !m.from_admin; return `<div class="ch-m ${me ? 'me' : ''}">${adm || !m.from_admin ? `<u data-chdel="${m.id}" title="Delete">delete</u>` : ''}${m.body ? e(m.body) : ''}${rmImgOk(m.img) ? `<a href="${e(m.img)}" target="_blank" rel="noopener noreferrer"><img class="rm-img" loading="lazy" src="${e(m.img)}" alt="Photo"></a>` : ''}<small>${me ? 'You' : (adm ? e(CH.who[CH.sel] || 'Member') : 'TTM')} · ${tm(m.ts)}${me && adm ? (m.seen ? ' · read' : '') : (me && m.seen ? ' · read' : '')}</small></div>`; }).join('') : '<p style="color:var(--mute);font-size:13px;margin:6px 2px">Write a private message to TTM. You get a notification on your phone when TTM replies (turn on Phone alerts in your Account card).</p>';
+    body.innerHTML = l.length ? l.map(m => { const me = adm ? m.from_admin : !m.from_admin; return `<div class="ch-m ${me ? 'me' : ''}">${adm || !m.from_admin ? `<u data-chdel="${m.id}" title="Delete">delete</u>` : ''}${m.body ? e(m.body) : ''}${rmImgOk(m.img) ? `<a href="${e(m.img)}" target="_blank" rel="noopener noreferrer"><img class="rm-img" loading="lazy" src="${e(m.img)}" alt="Photo"></a>` : ''}<small>${me ? 'You' : (adm ? e(CH.who[CH.sel] || 'Member') : 'TTM')} · ${tm(m.ts)}${me && adm ? (m.seen ? ' · read' : '') : (me && m.seen ? ' · read' : '')}</small></div>`; }).join('') : '<p style="color:var(--mute);font-size:13px;margin:6px 2px">' + (canDm() ? 'Write a private message to TTM. You get a notification on your phone when TTM replies (turn on Phone alerts in your Account card).' : 'Write to the TTM Mod team. A moderator will reply here, and you get a notification on your phone when they do (turn on Phone alerts in your Account card). Direct messages to TTM are included with the Pro plan.') + '</p>';
     if(atBottom || CH.force){ body.scrollTop = body.scrollHeight; CH.force = false; }
   }
 }
 async function chatSeen(){
-  if(!CH.open) return; const adm = isAdm(); let q = null;
+  if(!CH.open) return; const adm = isInb(); let q = null;
   if(adm){ if(CH.sel) q = `member_id=eq.${CH.sel}&from_admin=eq.false&seen=eq.false`; } else q = `member_id=eq.${USER.id}&from_admin=eq.true&seen=eq.false`;
   if(!q || !CH.msgs.some(m => !m.seen && (adm ? !m.from_admin && m.member_id === CH.sel : m.from_admin))) return;
   await api('/rest/v1/ttm_chat?' + q, {method: 'PATCH', body: JSON.stringify({seen: true}), headers: {Prefer: 'return=minimal'}});
@@ -1421,7 +1425,7 @@ async function chPick(file){
     CH.pend = {blob, url: URL.createObjectURL(blob)}; chPrev(); }catch(err){ msg('Could not read that image.'); }
 }
 async function chatSend(){
-  const i = $('chIn'), txt = (i.value || '').trim(); if(!txt && !CH.pend) return; const adm = isAdm(); if(adm && !CH.sel) return;
+  const i = $('chIn'), txt = (i.value || '').trim(); if(!txt && !CH.pend) return; const adm = isInb(); if(adm && !CH.sel) return;
   const sb = $('chSend'), b = $('chBody'), fail = t => { if(b) b.insertAdjacentHTML('beforeend', '<p style="color:#e0554d;font-size:12.5px">' + e(t) + '</p>'); if(sb) sb.disabled = false; };
   if(sb) sb.disabled = true; let img = null;
   if(CH.pend){
@@ -1435,7 +1439,7 @@ async function chatSend(){
   i.value = ''; CH.force = true;
   const row = {member_id: adm ? CH.sel : USER.id, from_admin: adm, body: txt}; if(img) row.img = img;
   const r = await api('/rest/v1/ttm_chat', {method: 'POST', headers: {Prefer: 'return=minimal'}, body: JSON.stringify(row)});
-  if(!r.ok){ i.value = txt; fail(img ? 'Could not send the photo. The "dm_images.sql" database step may still be missing.' : 'Could not send. Messaging is for Pro members, and the database step may still be missing.'); return; }
+  if(!r.ok){ i.value = txt; fail(img ? 'Could not send the photo. The "dm_images.sql" database step may still be missing.' : 'Could not send. The database step dm_mod_group.sql may still be missing.'); return; }
   CH.pend = null; chPrev(); if(sb) sb.disabled = false;
   await chatLoad(); chatPaint();
 }
