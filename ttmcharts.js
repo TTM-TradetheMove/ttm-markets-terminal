@@ -35,6 +35,13 @@ async function hlCandles(s, tf, n, end){ const iv = HLG[tf]; if(!iv) throw new E
   const coin = HLC[s] || s, kk = /^k/.test(coin) && coin.length > 1 && coin.slice(1) === s, te = end || Date.now(), ts = te - Math.min(n, 5000) * HLMS[tf];
   const r = await hlPost({type: 'candleSnapshot', req: {coin, interval: iv, startTime: Math.floor(ts), endTime: Math.floor(te)}}); if(!Array.isArray(r)) throw new Error('no data');
   return r.map(x => ({t: +x.t, o: +x.o / (kk ? 1000 : 1), h: +x.h / (kk ? 1000 : 1), l: +x.l / (kk ? 1000 : 1), c: +x.c / (kk ? 1000 : 1), v: +x.v || 0})).filter(x => x.c > 0).sort((a, b) => a.t - b.t).slice(-n); }
+let HSC = {}; const hsName = n => /^U(BTC|ETH|SOL)$/.test(n) ? n.slice(1) : n;
+async function hsList(){ const j = await hlPost({type: 'spotMetaAndAssetCtxs'}), T = j[0].tokens, U = j[0].universe, C = j[1], m = {}, out = [];
+  U.forEach((u, i) => { const c = C[i]; if(!c || !u.tokens || u.tokens[1] !== 0) return; const b = T[u.tokens[0]]; if(!b) return; const px = +c.markPx, pv = +c.prevDayPx; if(!(px > 0)) return; const nm = hsName(b.name); if(m[nm] && !u.isCanonical) return; m[nm] = u.name; out.push({s: nm, vol: +c.dayNtlVlm || 0, chg: pv > 0 ? (px / pv - 1) * 100 : 0, px}); }); HSC = m; return out; }
+async function hsCandles(s, tf, n, end){ const iv = HLG[tf]; if(!iv) throw new Error('TTM: ' + tf + ' is not available on Hyperliquid. Try 1m, 3m, 5m, 15m, 30m, 1h, 2h, 4h, 8h, 12h, 1d, 3d, 1w or 1M.'); if(!Object.keys(HSC).length){ try{ await hsList(); }catch(e){} }
+  const coin = HSC[s]; if(!coin) throw new Error('TTM: ' + s + ' is not a Hyperliquid spot coin.'); const te = end || Date.now(), ts = te - Math.min(n, 5000) * HLMS[tf];
+  const r = await hlPost({type: 'candleSnapshot', req: {coin, interval: iv, startTime: Math.floor(ts), endTime: Math.floor(te)}}); if(!Array.isArray(r)) throw new Error('no data');
+  return r.map(x => ({t: +x.t, o: +x.o, h: +x.h, l: +x.l, c: +x.c, v: +x.v || 0})).filter(x => x.c > 0).sort((a, b) => a.t - b.t).slice(-n); }
 const EX = {
   bybit_perp: {n: 'Bybit Perp', list: async () => (await gj('https://api.bybit.com/v5/market/tickers?category=linear')).result.list.filter(t => /USDT$/.test(t.symbol)).map(t => ({s: t.symbol.slice(0, -4), vol: +t.turnover24h, chg: +t.price24hPcnt * 100, px: +t.lastPrice})),
     candles: async (s, tf, n, end) => kl((await gj(`https://api.bybit.com/v5/market/kline?category=linear&symbol=${s}USDT&interval=${BY[tf]}&limit=${n}${end ? '&end=' + end : ''}`)).result.list).sort((a, b) => a.t - b.t)},
@@ -54,6 +61,7 @@ const EX = {
   pionex_spot: {n: 'Pionex Spot', list: async () => (await gj('https://api.pionex.com/api/v1/market/tickers')).data.tickers.filter(t => /_USDT$/.test(t.symbol)).map(t => ({s: t.symbol.slice(0, -5), vol: +t.amount, chg: +t.open ? (+t.close / +t.open - 1) * 100 : 0, px: +t.close})),
     candles: async (s, tf, n, end) => { const iv = ({'1m': '1M', '5m': '5M', '15m': '15M', '30m': '30M', '1h': '60M', '4h': '4H', '1d': '1D'})[tf]; if(!iv) throw new Error('timeframe not on Pionex'); return (await gj(`https://api.pionex.com/api/v1/market/klines?symbol=${s}_USDT&interval=${iv}&limit=${Math.min(n, 500)}${end ? '&endTime=' + end : ''}`)).data.klines.map(x => ({t: +x.time, o: +x.open, h: +x.high, l: +x.low, c: +x.close, v: +x.volume || 0})).filter(x => x.c > 0).sort((a, b) => a.t - b.t); }},
   hyperliquid_perp: {n: 'Hyperliquid Perp', list: hlList, candles: hlCandles},
+  hyperliquid_spot: {n: 'Hyperliquid Spot', list: hsList, candles: hsCandles},
   coinbase_spot: {n: 'Coinbase Spot (USD)', list: cbList, candles: cbCandles},
   swyftx: {n: 'Swyftx (AUD)', aud: 1, list: async () => (await swj('/markets/assets/')).filter(a => a.tradable && !a.delisting && a.assetType !== 1 && !/^(AUD|USD|USDT|USDC|DAI)$/.test(a.code)).map(a => ({s: a.code, vol: 0, chg: 0, px: 0})),
     candles: async (s, tf, n, end) => { const MS = {'1m': 6e4, '5m': 3e5, '15m': 9e5, '30m': 18e5, '1h': 36e5, '2h': 72e5, '4h': 144e5, '6h': 216e5, '8h': 288e5, '12h': 432e5, '1d': 864e5, '1w': 6048e5}, B = {'1m': '1m', '5m': '5m', '15m': '5m', '30m': '5m', '1h': '1h', '2h': '1h', '6h': '1h', '8h': '1h', '12h': '1h', '4h': '4h', '1d': '1d', '1w': '1d'}[tf]; if(!B) throw new Error('TTM: ' + tf + ' is not available on Swyftx. Try 1m, 5m, 15m, 30m, 1h, 2h, 4h, 1d or 1w.');
@@ -872,7 +880,7 @@ let CUR = 'USD'; try{ CUR = ls('cur', 'USD') === 'AUD' ? 'AUD' : 'USD'; }catch(e
 const curOn = () => CUR === 'AUD' && !!S && !VX(S.ex) && !(EX[S.ex] && EX[S.ex].aud) && !(EX[S.ex] && EX[S.ex].nocur && EX[S.ex].nocur(S.sym));
 const ratOn = () => !!S && !!S.vsb && S.sym !== 'BTC';
 // drawings belong to the market they were drawn on: spot charts keep their own set (suffix _sp), perp charts keep the original key
-const DXS = /^(binance_perp|binance_spot|bitget_perp|bitget_spot|blofin_perp|pionex_spot|hyperliquid_perp|coinbase_spot)$/;   // Bybit Perp and Bybit Spot keep the original keys, so existing drawings stay put; every other exchange keeps its own
+const DXS = /^(binance_perp|binance_spot|bitget_perp|bitget_spot|blofin_perp|pionex_spot|hyperliquid_perp|hyperliquid_spot|coinbase_spot)$/;   // Bybit Perp and Bybit Spot keep the original keys, so existing drawings stay put; every other exchange keeps its own
 const dk = sym => 'draw_' + sym + (S && /spot/.test(String(S.ex)) ? '_sp' : '') + (S && DXS.test(String(S.ex)) ? '_x' + S.ex : '') + (curOn() ? '_aud' : '') + (ratOn() ? '_btc' : '') + (PANE ? '_p' + PANE : '');
 /* AUD view: candle prices x the USD/AUD rate of each day (Frankfurter / ECB daily rates, cached 6h) */
 let FX = null;
@@ -910,7 +918,7 @@ function tvToggle(){
   f.innerHTML = '<div style="display:flex;gap:10px;align-items:center;padding:6px 10px;border-bottom:1px solid #2a2a2e;font-size:12px;color:#9a978f"><b style="color:#e8b038">Exact TradingView data</b><span>(TradingView feed, not TTM-built)</span><span style="flex:1"></span><a target="_blank" rel="noopener" style="color:#f2c14e">Open on TradingView ↗</a></div><iframe style="flex:1;border:0;width:100%" allowfullscreen></iframe>';
   cw.appendChild(f); b.textContent = '← TTM chart'; tvLoad(f);
 }
-const pairOf = () => VX(S.ex) ? S.sym : (EX[S.ex] && EX[S.ex].stk) ? S.sym + (EX[S.ex].aud ? '' : (curOn() ? ' (A$)' : '')) : ratOn() ? S.sym + '/BTC' : S.sym + (curOn() || (EX[S.ex] && EX[S.ex].aud) ? '/AUD' : S.ex === 'coinbase_spot' ? '/USD' : S.ex === 'hyperliquid_perp' ? '/USDC' : '/USDT');
+const pairOf = () => VX(S.ex) ? S.sym : (EX[S.ex] && EX[S.ex].stk) ? S.sym + (EX[S.ex].aud ? '' : (curOn() ? ' (A$)' : '')) : ratOn() ? S.sym + '/BTC' : S.sym + (curOn() || (EX[S.ex] && EX[S.ex].aud) ? '/AUD' : S.ex === 'coinbase_spot' ? '/USD' : /^hyperliquid_/.test(S.ex) ? '/USDC' : '/USDT');
 function syncCur(){ const b = $('tcCur'); if(!b) return; b.style.display = S && (VX(S.ex) || (EX[S.ex] && EX[S.ex].aud) || (EX[S.ex] && EX[S.ex].nocur && EX[S.ex].nocur(S.sym))) ? 'none' : ''; b.textContent = CUR === 'AUD' ? 'A$ AUD' : '$ USD'; b.style.borderColor = CUR === 'AUD' ? '#e8b038' : ''; b.style.color = CUR === 'AUD' ? '#e8b038' : ''; }
 
 // LTIC panel (admin only): load a buy (single, or a ladder of limit buys between a high and a low), stop, targets and position size.
