@@ -92,6 +92,7 @@ async function decide(env, keys, auth){
 const REPO = 'TTM-TradetheMove/ttm-markets-terminal';
 const BRIEF = [{wf: 'daily-brief.yml', inputs: {force: 'false'}}];   // the brief script only writes once a day, 7am to 11am Melbourne
 const DEPLOY = [{wf: 'deploy-cloudflare.yml', inputs: {}}];            // publishes the data files the jobs have committed
+const HEAT = [{wf: 'update-liq-heatmap.yml', inputs: {}}];             // liquidation heatmap rebuild (GitHub's own 30 minute timer skips runs)
 async function kick(env, list){
   if(!env.GH_DISPATCH_TOKEN) return;
   for(const k of list){
@@ -103,7 +104,7 @@ async function kick(env, list){
 }
 
 export default {
-  async scheduled(event, env, ctx){ ctx.waitUntil(kick(env, event.cron === '*/15 * * * *' ? DEPLOY : BRIEF)); },
+  async scheduled(event, env, ctx){ ctx.waitUntil(kick(env, event.cron === '*/10 * * * *' ? HEAT.concat(DEPLOY) : BRIEF)); },
   async fetch(request, env){
     const url = new URL(request.url), file = url.pathname.split('/').pop(), keys = FILES[file], mode = String(env.GATE || 'off');
     if(!keys || mode === 'off' || (request.method !== 'GET' && request.method !== 'HEAD')) return env.ASSETS.fetch(request);
