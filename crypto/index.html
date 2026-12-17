@@ -4791,7 +4791,7 @@ function renderHeat(){
   // last price tag
   const lp = cands[cands.length - 1][4]; ctx.fillStyle = '#e8b038'; ctx.fillRect(cssW - R, y(lp) - 8, R - 2, 16); ctx.fillStyle = '#1a1300'; ctx.textAlign = 'left'; ctx.font = 'bold 11px sans-serif'; ctx.fillText(fmtP(lp), cssW - R + 4, y(lp) + 4);
   HV = {d, L, T, pw, ph, cw, b0, b1, pLo, pHi, nc};
-  $('lhMeta').textContent = `${symKey()}/USDT perpetual · ${TFNAME[LTF]} · modelled from ${d.source} open interest · updated ${new Date(HM.generated_at).toLocaleTimeString()}`;
+  $('lhMeta').textContent = `${symKey()}/USDT perpetual · ${TFNAME[LTF]} · modelled from ${d.source} open interest · updated ${new Date(HM.generated_at).toLocaleTimeString()}` + (() => { const m = Math.round((Date.now() - Date.parse(HM.generated_at)) / 60000); return m > 50 ? ' · ⚠ ' + (m >= 120 ? Math.round(m / 60) + ' h' : m + ' min') + ' old, refresh delayed' : ''; })();
 }
 function heatTip(e){
   if(!HV) return;
