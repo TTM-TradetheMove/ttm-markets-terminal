@@ -280,6 +280,35 @@ if(window.ResizeObserver){ var ro = new ResizeObserver(function(){ resize(); });
 })();
 </script>
 <script>(function(){var b=document.getElementById('more'),bar=document.querySelector('.bar');if(!b||!bar)return;b.onclick=function(){var o=bar.classList.toggle('open');b.textContent=o?'Fewer filters ▴':'More filters ▾'}})();</script>
+<style>
+#xm{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:30;width:min(340px,88%);text-align:center;color:#fff;border-radius:18px;padding:16px 16px 14px;background:linear-gradient(160deg,#8f1d1d 0%,#5b0f12 55%,#0f4d2e 100%);box-shadow:0 0 0 2px #e8b038,0 0 0 5px rgba(63,185,122,.55),0 10px 40px rgba(0,0,0,.65),0 0 60px rgba(229,83,75,.35);overflow:hidden;animation:xmIn .5s ease-out}
+@keyframes xmIn{from{opacity:0;transform:translate(-50%,-46%) scale(.94)}to{opacity:1;transform:translate(-50%,-50%) scale(1)}}
+#xm .xh{font-size:19px;font-weight:900;letter-spacing:.02em;color:#ffe08a;text-shadow:0 2px 8px rgba(0,0,0,.5)}
+#xm .xs{font-size:12px;letter-spacing:.12em;text-transform:uppercase;opacity:.85;margin-top:6px}
+#xm .xc{display:flex;gap:7px;justify-content:center;margin:6px 0 10px}#xm .xc span{background:rgba(0,0,0,.4);border:1px solid rgba(255,224,138,.5);border-radius:10px;min-width:56px;padding:7px 0}
+#xm .xc b{display:block;font:800 24px/1 ui-monospace,Menlo,Consolas,monospace;color:#ffe08a}#xm .xc i{font-style:normal;font-size:10px;opacity:.8;text-transform:uppercase}
+#xm .xw{font-size:12.5px;line-height:1.45;margin-bottom:10px}
+#xm a.xb{display:block;background:linear-gradient(#ffd96a,#e8b038);color:#2a1200;font-weight:900;text-decoration:none;border-radius:10px;padding:10px;font-size:14.5px}
+#xm .xx{position:absolute;right:8px;top:8px;z-index:3;width:26px;height:26px;border-radius:50%;border:2px solid #fff;background:#e5231b;color:#fff;font:900 16px/1 system-ui;cursor:pointer;display:grid;place-items:center;padding:0;box-shadow:0 2px 8px rgba(0,0,0,.5)}
+#xm .xl{position:absolute;left:0;right:0;top:0;height:10px;background:radial-gradient(circle at 10px 5px,#ff5a4d 3px,transparent 4px) 0 0/40px 10px,radial-gradient(circle at 30px 5px,#ffd96a 3px,transparent 4px) 0 0/40px 10px;animation:xmL 1.2s steps(2) infinite;opacity:.95}
+@keyframes xmL{50%{filter:hue-rotate(80deg) brightness(1.25)}}
+#xm .sn{position:absolute;top:-12px;color:#fff;opacity:.85;pointer-events:none;animation:xmS linear infinite;font-size:12px}
+@keyframes xmS{to{transform:translateY(260px) rotate(200deg)}}
+</style>
+<script>(function(){
+  // Christmas special card in the middle of the pills. Ends 25 Dec 2026 (end of day, Sydney). The red X hides it for today; it comes back the next day until it ends.
+  var END = Date.parse('2026-12-26T00:00:00+11:00'), KEY = 'ttm_pills_xmas_off', wrap = document.getElementById('wrap');
+  if(!wrap || Date.now() >= END) return;
+  var day = new Date().toLocaleDateString('en-CA', {timeZone: 'Australia/Sydney'}), gone = ''; try{ gone = localStorage.getItem(KEY) || ''; }catch(e){} if(gone === day) return;
+  var d = document.createElement('div'); d.id = 'xm'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-label', 'Christmas special');
+  var sn = ''; for(var i = 0; i < 14; i++) sn += '<span class="sn" style="left:' + (4 + i * 7) + '%;animation-duration:' + (4 + (i % 5)) + 's;animation-delay:-' + (i % 7) + 's">' + (i % 3 ? '\u2744' : '\u2745') + '</span>';
+  d.innerHTML = '<div class="xl"></div>' + sn + '<button class="xx" type="button" aria-label="Hide for today" title="Hide for today">\u00d7</button><div class="xh" style="margin-top:8px">\uD83C\uDF84 TTM Christmas Special \uD83C\uDF81</div><div class="xs">Ends in</div><div class="xc" id="xmC"></div><div class="xw">Join TTM before it ends. <b>Prices rise every day after Christmas</b> until the end of January.</div><a class="xb" href="../crypto/">See the Christmas deal \u2192</a>';
+  wrap.appendChild(d);
+  var iv; function tick(){ var cEl = document.getElementById('xmC'); if(!cEl){ clearInterval(iv); return; } var l = Math.max(0, END - Date.now()), dd = Math.floor(l / 864e5), h = Math.floor(l % 864e5 / 36e5), m = Math.floor(l % 36e5 / 6e4), sc = Math.floor(l % 6e4 / 1e3), z = function(v){ return v < 10 ? '0' + v : v; };
+    cEl.innerHTML = '<span><b>' + dd + '</b><i>days</i></span><span><b>' + z(h) + '</b><i>hrs</i></span><span><b>' + z(m) + '</b><i>min</i></span><span><b>' + z(sc) + '</b><i>sec</i></span>'; if(l === 0) d.remove(); }
+  tick(); iv = setInterval(tick, 1000);
+  d.querySelector('.xx').onclick = function(){ try{ localStorage.setItem(KEY, day); }catch(e){} d.remove(); };
+})();</script>
 <script src="../ttmwm.js?v=1"></script>
 <script src="../sessionclock.js?v=1797410001"></script>
 </body>
