@@ -97,6 +97,7 @@ function card(c){ const lg = c.side === 'long', last = LIVE[c.feed_sym], cp = +c
   const rw = (a, b) => '<div class="rw"><span>' + a + '</span><span>' + b + '</span></div>';
   return '<div class="cd' + (open ? '' : ' closed') + '"><div class="hd"><b><a class="tkl" title="Open the chart in LENS" href="' + esc(lensTo(c)) + '">' + esc(c.sym) + '</a></b><span class="pill ' + c.side + '">' + (lg ? '▲ LONG' : '▼ SHORT') + '</span><span class="pill lvp">⚡ up to ' + c.max_lev + '×</span><span style="flex:1"></span><span class="note">' + statusOf(c) + '</span></div>'
     + (c.thesis ? '<div class="th">' + esc(c.thesis) + '</div>' : '')
+    + '<div class="lcch" data-lcch="' + esc(c.id) + '"><div class="note" style="margin:6px 0">Loading chart…</div></div>'
     + '<div>' + (c.entries || []).map((e, i) => rw((c.entry_type === 'market' ? 'Market ' + (lg ? 'buy' : 'sell') + (open && last ? ' · live' : '') : 'Limit ' + (lg ? 'buy' : 'sell')) + (c.entries.length > 1 ? ' ' + (i + 1) : '') + ' · ' + e.pct + '% of margin', '<b>' + (c.entry_type === 'market' ? '≈ ' : '') + px(c.entry_type === 'market' && open && last ? last : e.p) + '</b>')).join('') + (() => { const q = open ? slState(c) : null; return q && q.st === 'profit' ? rw('Stop loss · 🔒 in profit', '<b class="up">' + px(c.sl) + '</b> <span class="up">(locks in +' + (q.lock * c.max_lev).toFixed(1) + '% on margin)</span>') : q && q.st === 'entry' ? rw('Stop loss · at entry', '<b>' + px(c.sl) + '</b>') : rw('Stop loss', '<b class="dn">' + px(c.sl) + '</b>'); })() + (c.tps || []).map((t, i) => rw('Target ' + (i + 1) + ' · sell ' + t.pct + '%', '<b class="up">' + px(t.p) + '</b>')).join('')
     + rw('Live price', last ? px(last) + (mv != null ? ' <span class="' + (+mv.toFixed(1) === 0 ? 'fl' : mv > 0 ? 'up' : 'dn') + '">(' + (+mv.toFixed(1) > 0 ? '+' : '') + mv.toFixed(1) + '% since call)</span>' : '') : '—') + '</div>'
     + (() => { const b = open ? book(c) : null; return b && b.any ? '<div class="rw"><span>Banked so far</span><span><b class="' + (b.ret >= 0 ? 'up' : 'dn') + '">' + (b.ret >= 0 ? '+' : '') + (b.ret * c.max_lev).toFixed(1) + '%</b> on margin · ' + Math.round(b.rem * 100) + '% still open</span></div>' : ''; })()
@@ -207,6 +208,40 @@ function paint(){
 }
 
 let BGO = new Set();
+/* ---- mini chart on the call: candles with the entry, stop and targets drawn on top ---- */
+const LCC = {}; let LCG = '1H';
+const LCI = {'15m': ['15', '15m'], '1H': ['60', '1H'], '4H': ['240', '4H'], '1D': ['D', '1D']};
+async function lcCandles(sym, g){ const k = sym + '|' + g + '|' + (BGO.has(sym) ? 'g' : 'y'), h = LCC[k]; if(h && Date.now() - h.t < 60000) return h.d;
+  const ac = new AbortController(), to = setTimeout(() => ac.abort(), 9000); let d = null;
+  try{ if(!BGO.has(sym)){ const j = await (await fetch('https://api.bybit.com/v5/market/kline?category=linear&symbol=' + encodeURIComponent(sym) + '&interval=' + LCI[g][0] + '&limit=120', {signal: ac.signal})).json(); const L = j && j.result && j.result.list; if(Array.isArray(L) && L.length) d = L.map(x => ({t: +x[0], o: +x[1], h: +x[2], l: +x[3], c: +x[4]})).sort((a, b) => a.t - b.t); }
+    if(!d){ const j = await (await fetch('https://api.bitget.com/api/v2/mix/market/candles?symbol=' + encodeURIComponent(sym) + '&productType=USDT-FUTURES&granularity=' + LCI[g][1] + '&limit=120', {signal: ac.signal})).json(); if(j.code === '00000' && Array.isArray(j.data) && j.data.length) d = j.data.map(x => ({t: +x[0], o: +x[1], h: +x[2], l: +x[3], c: +x[4]})).sort((a, b) => a.t - b.t); }
+  }catch(e){} finally{ clearTimeout(to); } if(d) LCC[k] = {t: Date.now(), d}; return d; }
+function lcSvg(cs, c, last){
+  const Wd = 700, Ht = 300, L = 6, R = 78, T = 10, B = 22, iw = Wd - L - R, ih = Ht - T - B, E = (c.entries || []).map(e => +e.p).filter(v => v > 0), TP = (c.tps || []).map(t => +t.p).filter(v => v > 0), sl = +c.sl, e0 = E[0] || 0;
+  const lv = E.concat(TP, sl > 0 ? [sl] : []); let lo = Math.min.apply(null, lv), hi = Math.max.apply(null, lv); if(cs && cs.length){ lo = Math.min(lo, Math.min.apply(null, cs.map(x => x.l))); hi = Math.max(hi, Math.max.apply(null, cs.map(x => x.h))); }
+  const pad = (hi - lo) * .06 || hi * .01; lo -= pad; hi += pad; const Y = v => T + (hi - v) / (hi - lo) * ih, n = cs ? cs.length : 0, cw = n ? iw / n : 0;
+  const ln = (v, col, lab, dash) => '<line x1="' + L + '" x2="' + (L + iw) + '" y1="' + Y(v).toFixed(1) + '" y2="' + Y(v).toFixed(1) + '" stroke="' + col + '" stroke-width="1.3"' + (dash ? ' stroke-dasharray="6 5"' : '') + '/><rect x="' + (L + iw + 2) + '" y="' + (Y(v) - 9).toFixed(1) + '" width="' + (R - 4) + '" height="18" rx="3" fill="' + col + '"/><text x="' + (L + iw + 6) + '" y="' + (Y(v) + 4).toFixed(1) + '" font-size="10.5" font-weight="700" fill="#101010">' + lab + ' ' + px(v) + '</text>';
+  let o = '<svg viewBox="0 0 ' + Wd + ' ' + Ht + '" role="img" aria-label="Call chart" style="width:100%;height:auto;display:block;background:rgba(0,0,0,.25);border-radius:8px">';
+  if(e0 > 0 && sl > 0) o += '<rect x="' + L + '" y="' + Math.min(Y(e0), Y(sl)).toFixed(1) + '" width="' + iw + '" height="' + Math.abs(Y(e0) - Y(sl)).toFixed(1) + '" fill="rgba(224,85,77,.10)"/>';
+  if(e0 > 0 && TP.length) o += '<rect x="' + L + '" y="' + Math.min(Y(e0), Y(TP[TP.length - 1])).toFixed(1) + '" width="' + iw + '" height="' + Math.abs(Y(e0) - Y(TP[TP.length - 1])).toFixed(1) + '" fill="rgba(63,180,122,.10)"/>';
+  if(n){ cs.forEach((k, i) => { const up = k.c >= k.o, col = up ? '#3fb47a' : '#e0554d', cx = L + i * cw + cw / 2, bt = Y(Math.max(k.o, k.c)), bb = Y(Math.min(k.o, k.c));
+      o += '<line x1="' + cx.toFixed(1) + '" x2="' + cx.toFixed(1) + '" y1="' + Y(k.h).toFixed(1) + '" y2="' + Y(k.l).toFixed(1) + '" stroke="' + col + '"/><rect x="' + (cx - Math.max(1, cw * .34)).toFixed(1) + '" y="' + bt.toFixed(1) + '" width="' + Math.max(2, cw * .68).toFixed(1) + '" height="' + Math.max(1, bb - bt).toFixed(1) + '" fill="' + col + '"/>'; });
+    const ot = Date.parse(c.entered_at || c.created_at || ''); if(ot){ const i = cs.findIndex(k => k.t + 1 > ot); if(i > 0){ const cx = L + i * cw; o += '<line x1="' + cx.toFixed(1) + '" x2="' + cx.toFixed(1) + '" y1="' + T + '" y2="' + (T + ih) + '" stroke="#f2c14e" stroke-dasharray="3 4"/><text x="' + (cx + 4).toFixed(1) + '" y="' + (T + 11) + '" font-size="10" fill="#f2c14e">call</text>'; } }
+    const f = d => d.toLocaleDateString(undefined, {day: 'numeric', month: 'short'}) + ' ' + d.toLocaleTimeString([], {hour: '2-digit', minute: '2-digit'});
+    o += '<text x="' + L + '" y="' + (Ht - 7) + '" font-size="10" fill="#8a867c">' + f(new Date(cs[0].t)) + '</text><text x="' + (L + iw) + '" y="' + (Ht - 7) + '" font-size="10" fill="#8a867c" text-anchor="end">' + f(new Date(cs[n - 1].t)) + '</text>'; }
+  else o += '<text x="' + (L + iw / 2) + '" y="' + (Ht / 2) + '" font-size="12" fill="#9a968c" text-anchor="middle">Live candles could not be loaded. The call levels are still shown.</text>';
+  TP.forEach((v, i) => { o += ln(v, '#3fb47a', 'TP' + (i + 1), true); }); if(sl > 0) o += ln(sl, '#e0554d', 'Stop', true); E.forEach((v, i) => { o += ln(v, '#f2c14e', E.length > 1 ? 'Entry ' + (i + 1) : 'Entry', false); });
+  if(last > 0) o += ln(last, '#cfd3da', 'Now', true).replace('stroke-dasharray="6 5"', 'stroke-dasharray="2 3"');
+  return o + '</svg>'; }
+async function lcFill(){
+  for(const el of document.querySelectorAll('.lcch:not([data-g="' + LCG + '"])')){
+    const c = (R || []).find(y => y.id === el.dataset.lcch); if(!c || !c.feed_sym){ el.remove(); continue; } el.dataset.g = LCG; const g = LCG;
+    const cs = await lcCandles(c.feed_sym, g); if(!document.body.contains(el) || el.dataset.g !== g) continue;
+    const last = LIVE[c.feed_sym] || (cs && cs.length ? cs[cs.length - 1].c : 0);
+    el.innerHTML = '<div style="display:flex;gap:6px;align-items:center;margin:8px 0 6px"><b style="font-size:12.5px">Chart</b><span style="flex:1"></span>' + Object.keys(LCI).map(k => '<button type="button" class="btn o s" data-lcg="' + k + '" style="' + (k === g ? 'border-color:var(--gold);color:var(--gold2)' : '') + '">' + k + '</button>').join('') + '</div>' + lcSvg(cs, c, last); } }
+document.addEventListener('click', ev => { const b = ev.target.closest && ev.target.closest('[data-lcg]'); if(b){ ev.preventDefault(); LCG = b.dataset.lcg; lcFill(); } });
+setInterval(() => { try{ lcFill(); }catch(e){} }, 1200);
+
 async function prices(){ try{ const j = await (await fetch('https://api.bybit.com/v5/market/tickers?category=linear')).json(); (j.result && j.result.list || []).forEach(x => { LIVE[x.symbol] = +x.lastPrice; }); }catch(e){}
   // calls made on a Bitget chart for a coin that Bybit does not list: take the price (and the chart link) from Bitget
   try{ const need = R.filter(c => c.feed_sym && !(LIVE[c.feed_sym] > 0) || BGO.has(c.feed_sym)); if(need.length){ const j = await (await fetch('https://api.bitget.com/api/v2/mix/market/tickers?productType=USDT-FUTURES')).json(); const M = {}; (j.data || []).forEach(x => { M[x.symbol] = +x.lastPr; }); need.forEach(c => { if(M[c.feed_sym] > 0){ LIVE[c.feed_sym] = M[c.feed_sym]; BGO.add(c.feed_sym); } }); } }catch(e){} }
