@@ -1902,6 +1902,12 @@ window.ttmPostRoom = async function(room, blob, text){
     return r.ok ? {ok: true} : {ok: false, error: /Slow down/i.test(JSON.stringify(r.json || '')) ? 'Slow down a little, then try again.' : 'Could not post to the ' + room + ' room (muted, or not in your plan).'};
   }catch(e){ return {ok: false, error: 'Something went wrong posting. Try again.'}; }
 };
+// Admin only: post a plain text message to chat rooms (Pro first, then Premium, then Free), used by the Expiry calendar "Post to chat" button.
+window.ttmPostText = async function(rooms, text){
+  if(!chatOK() || !PROF || !PROF.is_admin) return {ok: false, summary: 'Only TTM can post this.'};
+  const rs = (rooms || []).filter(r => RM_ORD[r] != null); if(!rs.length || !String(text || '').trim()) return {ok: false, summary: 'Pick a room and write a message.'};
+  const res = await rmPostMulti(rs, () => ({body: String(text).slice(0, 1000)}), null); return {ok: res.sent.length + res.later.length > 0, summary: rmPostSummary(res)};
+};
 window.ttmPostImage = async function(blob, text){
   if(!chatOK || !rmCan('free') && !rmCan('premium') && !rmCan('pro')){ alert('Sign in to post in the chat rooms.'); return; }
   if(!document.getElementById('community')){ const fr = new FileReader(); fr.onload = () => { try{ sessionStorage.setItem('ttm_pend_chart', JSON.stringify({d: fr.result, t: text || ''})); }catch(x){ alert('That chart is too large to send from here. Use the Image button and add it in the chat by hand.'); return; } location.href = BASE + 'crypto/index.html' + (window.innerWidth >= 1100 ? '?dock=1' : '#community'); }; fr.readAsDataURL(blob); return; }
