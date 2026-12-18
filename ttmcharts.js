@@ -1271,7 +1271,7 @@ function paint0(){
   TL.forEach(l => { const y = Y(l.px), lcol = l.kind === 'tp' ? '#089981' : l.kind === 'sl' ? '#f23645' : '#ff9800', col = lcol, lb = l.lb + ' ' + fx(l.px), hasP = l.pnl != null && isFinite(l.pnl), hidM = ls('hidemoney', false), pt = hasP ? (hidM ? '•••• ' + (curOn() ? 'AUD' : 'USD') : pnlTxt(l.pnl)) : ''; const ptw = 0;
     // one TradingView-style tag: bigger text, a pointed end towards the price axis, "USD" small. Stop / targets: dark box, outline and text in the line colour.
     // Entry: solid gold left part (dark text) and an outlined right part whose live profit/loss is green, red, or white at zero.
-    const HH = 12, TIP = 8, parts = hasP ? [pt.slice(0, pt.lastIndexOf(' ')), pt.slice(pt.lastIndexOf(' ') + 1)] : null, ent = l.kind === 'entry';
+    const HH = 12, TIP = 8, parts = hasP ? [pt.slice(0, pt.lastIndexOf(' ')), pt.slice(pt.lastIndexOf(' ') + 1)] : null, ent = true;   // every trade tag uses the Entry style: solid left part, outlined right part with the live profit/loss
     c.font = '600 13px system-ui,sans-serif'; const w1 = Math.ceil(c.measureText(lb).width) + 18; let wn = 0, wc = 0;
     if(hasP){ c.font = '700 13px system-ui,sans-serif'; wn = Math.ceil(c.measureText(parts[0]).width); c.font = '600 10px system-ui,sans-serif'; wc = Math.ceil(c.measureText(parts[1]).width); }
     const w2 = hasP ? wn + wc + 4 + 18 : 0, lw = w1 + w2 + TIP, bx = g.pw - 42 - lw, x1 = bx + lw - TIP, x2 = bx + lw;
@@ -1280,8 +1280,8 @@ function paint0(){
     shape(); c.fillStyle = '#000'; c.fill(); c.globalAlpha = .14; c.fillStyle = col; c.fill(); c.globalAlpha = 1;
     if(ent){ c.fillStyle = col; c.fillRect(bx, y - HH, w1, HH * 2); }
     shape(); c.strokeStyle = col; c.lineWidth = 1.5; c.stroke(); c.textAlign = 'center'; c.textBaseline = 'middle';
-    c.font = '600 13px system-ui,sans-serif'; c.fillStyle = ent ? '#111' : col; c.fillText(lb, bx + w1 / 2, y + 1);
-    if(hasP){ const pc = !ent ? col : hidM ? '#b4b4be' : Math.abs(l.pnl) < 0.005 ? '#ffffff' : l.pnl > 0 ? '#089981' : '#f23645'; c.textAlign = 'left'; c.fillStyle = pc; c.font = '700 13px system-ui,sans-serif'; c.fillText(parts[0], bx + w1 + 9, y + 1); c.font = '600 10px system-ui,sans-serif'; c.globalAlpha = .85; c.fillText(parts[1], bx + w1 + 9 + wn + 4, y + 2); c.globalAlpha = 1; }
+    c.font = '600 13px system-ui,sans-serif'; c.fillStyle = l.kind === 'sl' || l.kind === 'tp' ? '#ffffff' : '#111'; c.fillText(lb, bx + w1 / 2, y + 1);
+    if(hasP){ const pc = hidM ? '#b4b4be' : Math.abs(l.pnl) < 0.005 ? '#ffffff' : l.pnl > 0 ? '#089981' : '#f23645'; c.textAlign = 'left'; c.fillStyle = pc; c.font = '700 13px system-ui,sans-serif'; c.fillText(parts[0], bx + w1 + 9, y + 1); c.font = '600 10px system-ui,sans-serif'; c.globalAlpha = .85; c.fillText(parts[1], bx + w1 + 9 + wn + 4, y + 2); c.globalAlpha = 1; }
     c.lineWidth = 1;
     c.font = '11px system-ui,sans-serif'; c.textAlign = 'left';
     if(l.drag) S.trkR.push({id: l.id, kind: l.kind, idx: l.idx, x: g.pw - 42 - lw - ptw - 8, y: y - 13, w: lw + ptw + 16, h: 26});
