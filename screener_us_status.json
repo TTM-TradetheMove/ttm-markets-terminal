@@ -1,33 +1,10 @@
 {
- "generated_at": "2026-12-17T11:55:57+00:00",
- "bytes": 1010769,
+ "generated_at": "2026-12-18T11:38:42+00:00",
+ "error": "Nasdaq list unavailable",
  "log_tail": [
-  "  CashAndCashEquivalentsAtCarryingValue CY2025Q4I: 5018",
-  "  Revenues CY2024: 2516",
-  "  RevenueFromContractWithCustomerExcludingAssessedTax CY2024: 2980",
-  "  fetch failed https://data.sec.gov/api/xbrl/frames/us-gaap/SalesRevenueNet/USD/CY2024.json (HTTPError 404) try 1",
-  "  fetch failed https://data.sec.gov/api/xbrl/frames/us-gaap/SalesRevenueNet/USD/CY2024.json (HTTPError 404) try 2",
-  "  SalesRevenueNet CY2024: 0",
-  "  RevenueFromContractWithCustomerIncludingAssessedTax CY2024: 759",
-  "  GrossProfit CY2024: 2639",
-  "  OperatingIncomeLoss CY2024: 5043",
-  "  NetIncomeLoss CY2024: 6091",
-  "  NetCashProvidedByUsedInOperatingActivities CY2024: 6216",
-  "  PaymentsToAcquirePropertyPlantAndEquipment CY2024: 3965",
-  "  PaymentsToAcquireProductiveAssets CY2024: 600",
-  "  InterestExpense CY2024: 1343",
-  "  InterestExpenseNonoperating CY2024: 487",
-  "  InterestExpenseDebt CY2024: 803",
-  "  InterestAndDebtExpense CY2024: 230",
-  "  PaymentsOfDividendsCommonStock CY2024: 1162",
-  "  PaymentsOfDividends CY2024: 946",
-  "  EarningsPerShareDiluted CY2024: 5557",
-  "  StockholdersEquity CY2024Q4I: 6054",
-  "  LongTermDebtNoncurrent CY2024Q4I: 1821",
-  "  LongTermDebt CY2024Q4I: 2220",
-  "  CashAndCashEquivalentsAtCarryingValue CY2024Q4I: 5167",
-  "screener rows 3041; skipped (no usable financials) 1452"
- ],
- "rows": 3041,
- "skipped": 1452
+  "  fetch failed https://api.nasdaq.com/api/screener/stocks?tableonly=true&limit=25000&offset=0&download=tr (TimeoutError ) try 1",
+  "  fetch failed https://api.nasdaq.com/api/screener/stocks?tableonly=true&limit=25000&offset=0&download=tr (TimeoutError ) try 2",
+  "  fetch failed https://api.nasdaq.com/api/screener/stocks?tableonly=true&limit=25000&offset=0&download=tr (TimeoutError ) try 3",
+  "Nasdaq list unavailable"
+ ]
 }
