@@ -1269,12 +1269,19 @@ function paint0(){
   const TL = HID.pos ? [] : trkLines(); S.trkR = [];
   (HID.pos ? [] : S.orders).forEach((o, oi) => { if(TL.some(l => Math.abs(l.px - o) <= Math.abs(o) * 1e-7 + 1e-12)) return; const y = Y(o), lb = (S.ordLab && S.ordLab[oi]) || 'LO', col = /TP/.test(lb) ? '#3fb47a' : lb === 'SL' ? '#e0554d' : '#e8b038'; c.font = '800 11px system-ui,sans-serif'; const lw = Math.ceil(c.measureText(lb).width) + 12; c.strokeStyle = col; c.setLineDash([7, 4]); c.beginPath(); c.moveTo(0, y); c.lineTo(g.pw, y); c.stroke(); c.setLineDash([]); c.fillStyle = col; c.fillRect(g.pw - 42 - lw, y - 8, lw, 16); c.fillStyle = '#111'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(lb, g.pw - 42 - lw / 2, y + 1); c.font = '11px system-ui,sans-serif'; c.textAlign = 'left'; });
   TL.forEach(l => { const y = Y(l.px), lcol = l.kind === 'tp' ? '#3fb47a' : l.kind === 'sl' ? '#e0554d' : '#e8b038', col = l.kind === 'tp' ? '#2ee59d' : l.kind === 'sl' ? '#ff5a5f' : '#ffb020', lb = l.lb + ' ' + fx(l.px), hasP = l.pnl != null && isFinite(l.pnl), hidM = ls('hidemoney', false), pt = hasP ? (hidM ? '•••• ' + (curOn() ? 'AUD' : 'USD') : pnlTxt(l.pnl)) : ''; const ptw = 0;
-    // one TradingView-style box: dark fill, outline and text in the line colour, a thin divider, then the live profit/loss (Entry: green / red / white at zero)
-    c.font = '700 12px system-ui,sans-serif'; const w1 = Math.ceil(c.measureText(lb).width) + 14, w2 = hasP ? Math.ceil(c.measureText(pt).width) + 14 : 0, lw = w1 + w2, bx = g.pw - 42 - lw;
+    // one TradingView-style tag: bigger text, a pointed end towards the price axis, "USD" small. Stop / targets: dark box, outline and text in the line colour.
+    // Entry: solid gold left part (dark text) and an outlined right part whose live profit/loss is green, red, or white at zero.
+    const HH = 12, TIP = 8, parts = hasP ? [pt.slice(0, pt.lastIndexOf(' ')), pt.slice(pt.lastIndexOf(' ') + 1)] : null, ent = l.kind === 'entry';
+    c.font = '600 13px system-ui,sans-serif'; const w1 = Math.ceil(c.measureText(lb).width) + 18; let wn = 0, wc = 0;
+    if(hasP){ c.font = '700 13px system-ui,sans-serif'; wn = Math.ceil(c.measureText(parts[0]).width); c.font = '600 10px system-ui,sans-serif'; wc = Math.ceil(c.measureText(parts[1]).width); }
+    const w2 = hasP ? wn + wc + 4 + 18 : 0, lw = w1 + w2 + TIP, bx = g.pw - 42 - lw, x1 = bx + lw - TIP, x2 = bx + lw;
     c.strokeStyle = lcol; c.lineWidth = 1; c.setLineDash([7, 4]); c.beginPath(); c.moveTo(0, y); c.lineTo(g.pw, y); c.stroke(); c.setLineDash([]);
-    c.fillStyle = '#000'; c.fillRect(bx, y - 10, lw, 20); c.globalAlpha = .14; c.fillStyle = col; c.fillRect(bx, y - 10, lw, 20); c.globalAlpha = 1; c.strokeStyle = col; c.lineWidth = 1.5; c.strokeRect(bx + .75, y - 9.25, lw - 1.5, 18.5);
-    c.fillStyle = col; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(lb, bx + w1 / 2, y + 1);
-    if(hasP){ c.lineWidth = 1; c.beginPath(); c.moveTo(bx + w1 + .5, y - 8); c.lineTo(bx + w1 + .5, y + 8); c.stroke(); const pc = l.kind !== 'entry' ? col : hidM ? '#b4b4be' : Math.abs(l.pnl) < 0.005 ? '#ffffff' : l.pnl > 0 ? '#2ee59d' : '#ff5a5f'; c.fillStyle = pc; c.fillText(pt, bx + w1 + w2 / 2, y + 1); }
+    const shape = () => { c.beginPath(); c.moveTo(bx, y - HH); c.lineTo(x1, y - HH); c.lineTo(x2, y); c.lineTo(x1, y + HH); c.lineTo(bx, y + HH); c.closePath(); };
+    shape(); c.fillStyle = '#000'; c.fill(); c.globalAlpha = .14; c.fillStyle = col; c.fill(); c.globalAlpha = 1;
+    if(ent){ c.fillStyle = col; c.fillRect(bx, y - HH, w1, HH * 2); }
+    shape(); c.strokeStyle = col; c.lineWidth = 1.5; c.stroke(); c.textAlign = 'center'; c.textBaseline = 'middle';
+    c.font = '600 13px system-ui,sans-serif'; c.fillStyle = ent ? '#111' : col; c.fillText(lb, bx + w1 / 2, y + 1);
+    if(hasP){ const pc = !ent ? col : hidM ? '#b4b4be' : Math.abs(l.pnl) < 0.005 ? '#ffffff' : l.pnl > 0 ? '#2ee59d' : '#ff5a5f'; c.textAlign = 'left'; c.fillStyle = pc; c.font = '700 13px system-ui,sans-serif'; c.fillText(parts[0], bx + w1 + 9, y + 1); c.font = '600 10px system-ui,sans-serif'; c.globalAlpha = .85; c.fillText(parts[1], bx + w1 + 9 + wn + 4, y + 2); c.globalAlpha = 1; }
     c.lineWidth = 1;
     c.font = '11px system-ui,sans-serif'; c.textAlign = 'left';
     if(l.drag) S.trkR.push({id: l.id, kind: l.kind, idx: l.idx, x: g.pw - 42 - lw - ptw - 8, y: y - 13, w: lw + ptw + 16, h: 26});
