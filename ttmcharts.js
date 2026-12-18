@@ -1268,7 +1268,7 @@ function paint0(){
   act.filter(i => i.over).forEach(i => { try{ styRun(c, i, () => i.over(A(i))); }catch(e){} });
   const TL = HID.pos ? [] : trkLines(); S.trkR = [];
   (HID.pos ? [] : S.orders).forEach((o, oi) => { if(TL.some(l => Math.abs(l.px - o) <= Math.abs(o) * 1e-7 + 1e-12)) return; const y = Y(o), lb = (S.ordLab && S.ordLab[oi]) || 'LO', col = /TP/.test(lb) ? '#3fb47a' : lb === 'SL' ? '#e0554d' : '#e8b038'; c.font = '800 11px system-ui,sans-serif'; const lw = Math.ceil(c.measureText(lb).width) + 12; c.strokeStyle = col; c.setLineDash([7, 4]); c.beginPath(); c.moveTo(0, y); c.lineTo(g.pw, y); c.stroke(); c.setLineDash([]); c.fillStyle = col; c.fillRect(g.pw - 42 - lw, y - 8, lw, 16); c.fillStyle = '#111'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(lb, g.pw - 42 - lw / 2, y + 1); c.font = '11px system-ui,sans-serif'; c.textAlign = 'left'; });
-  TL.forEach(l => { const y = Y(l.px), lcol = l.kind === 'tp' ? '#3fb47a' : l.kind === 'sl' ? '#e0554d' : '#e8b038', col = l.kind === 'tp' ? '#2ee59d' : l.kind === 'sl' ? '#ff5a5f' : '#ffb020', lb = l.lb + ' ' + fx(l.px), hasP = l.pnl != null && isFinite(l.pnl), hidM = ls('hidemoney', false), pt = hasP ? (hidM ? '•••• ' + (curOn() ? 'AUD' : 'USD') : pnlTxt(l.pnl)) : ''; const ptw = 0;
+  TL.forEach(l => { const y = Y(l.px), lcol = l.kind === 'tp' ? '#089981' : l.kind === 'sl' ? '#f23645' : '#ff9800', col = lcol, lb = l.lb + ' ' + fx(l.px), hasP = l.pnl != null && isFinite(l.pnl), hidM = ls('hidemoney', false), pt = hasP ? (hidM ? '•••• ' + (curOn() ? 'AUD' : 'USD') : pnlTxt(l.pnl)) : ''; const ptw = 0;
     // one TradingView-style tag: bigger text, a pointed end towards the price axis, "USD" small. Stop / targets: dark box, outline and text in the line colour.
     // Entry: solid gold left part (dark text) and an outlined right part whose live profit/loss is green, red, or white at zero.
     const HH = 12, TIP = 8, parts = hasP ? [pt.slice(0, pt.lastIndexOf(' ')), pt.slice(pt.lastIndexOf(' ') + 1)] : null, ent = l.kind === 'entry';
@@ -1281,7 +1281,7 @@ function paint0(){
     if(ent){ c.fillStyle = col; c.fillRect(bx, y - HH, w1, HH * 2); }
     shape(); c.strokeStyle = col; c.lineWidth = 1.5; c.stroke(); c.textAlign = 'center'; c.textBaseline = 'middle';
     c.font = '600 13px system-ui,sans-serif'; c.fillStyle = ent ? '#111' : col; c.fillText(lb, bx + w1 / 2, y + 1);
-    if(hasP){ const pc = !ent ? col : hidM ? '#b4b4be' : Math.abs(l.pnl) < 0.005 ? '#ffffff' : l.pnl > 0 ? '#2ee59d' : '#ff5a5f'; c.textAlign = 'left'; c.fillStyle = pc; c.font = '700 13px system-ui,sans-serif'; c.fillText(parts[0], bx + w1 + 9, y + 1); c.font = '600 10px system-ui,sans-serif'; c.globalAlpha = .85; c.fillText(parts[1], bx + w1 + 9 + wn + 4, y + 2); c.globalAlpha = 1; }
+    if(hasP){ const pc = !ent ? col : hidM ? '#b4b4be' : Math.abs(l.pnl) < 0.005 ? '#ffffff' : l.pnl > 0 ? '#089981' : '#f23645'; c.textAlign = 'left'; c.fillStyle = pc; c.font = '700 13px system-ui,sans-serif'; c.fillText(parts[0], bx + w1 + 9, y + 1); c.font = '600 10px system-ui,sans-serif'; c.globalAlpha = .85; c.fillText(parts[1], bx + w1 + 9 + wn + 4, y + 2); c.globalAlpha = 1; }
     c.lineWidth = 1;
     c.font = '11px system-ui,sans-serif'; c.textAlign = 'left';
     if(l.drag) S.trkR.push({id: l.id, kind: l.kind, idx: l.idx, x: g.pw - 42 - lw - ptw - 8, y: y - 13, w: lw + ptw + 16, h: 26});
