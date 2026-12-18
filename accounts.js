@@ -555,7 +555,7 @@ async function wnShow(all){
 async function wnAuto(){ try{ if(!USER || window.top !== window || !['crypto', 'tradfi', 'home'].includes(TERM) || (modal && modal.classList.contains('open'))) return; await wnShow(false); }catch(err){} }
 function newsBtn(){ try{ if($('ttmNewsBtn')) return; const b = document.createElement('button'); b.id = 'ttmNewsBtn'; b.type = 'button'; b.className = 'acct-btn'; b.title = "What's new in TTM"; b.style.cssText = 'margin-right:8px;display:inline-flex;align-items:center;gap:6px;font-weight:800;position:relative'; b.innerHTML = '<span class="xtx">New</span><i class="wn-dot" style="display:none;width:8px;height:8px;border-radius:50%;background:#e5534b;position:absolute;top:-2px;right:-2px"></i>'; b.addEventListener('click', () => wnShow(true)); const x = $('ttmXBtn'), ac = $('acctBtn'); if(x) x.insertAdjacentElement('beforebegin', b); else if(ac) ac.insertAdjacentElement('beforebegin', b); wnDot(); }catch(err){} }
 window.ttmWhatsNew = () => wnShow(true);
-function ui(){ try{ xBtn(); newsBtn(); wnDot(); chatUi(); liveBanner(); commBtn(); guideLink(); engineInit(); }catch(err){}
+function ui(){ try{ xBtn(); newsBtn(); wnDot(); chatUi(); liveBanner(); sessPending(); commBtn(); guideLink(); engineInit(); }catch(err){}
   const b = $('acctBtn'); if(b){ b.textContent = USER ? (PROF && PROF.tg_handle ? '@' + PROF.tg_handle : 'Account') : 'Sign in'; b.title = USER ? (PROF && PROF.tg_handle ? '@' + PROF.tg_handle + ' · ' : '') + 'Plan: ' + pname(PROF.plan) : 'Sign in or create a free account'; }
   const na = $('navAdmin'); if(na) na.style.display = PROF && PROF.is_admin ? '' : 'none';
   applyGates();
@@ -1461,6 +1461,23 @@ async function liveJoin(id){
   const u = r.ok && typeof r.json === 'string' ? r.json : (r.ok && r.json && r.json.ttm_live_link) || '';
   if(/^https?:\/\//i.test(u)){ if(w) w.location.href = u; else location.href = u; } else { if(w) w.close(); openAuth('<p>Your plan does not include this live session, or the link is not available yet. Try again in a moment.</p><div class="row"><button class="ttm-btn ghost" id="authClose">Close</button></div>'); }
 }
+// Admin: pending TTM Session requests pop up when the terminal opens (or the tab is shown again), so one you have not accepted from your phone is not missed.
+// Checked on load and when the tab comes back into view only (no polling). "Later" hides it for this browser session; the requests show again next time.
+let SESSPOP_AT = 0;
+async function sessPending(force){ try{
+  if(!(USER && PROF && PROF.is_admin) || !on()) return; const now = Date.now(); if(!force && now - SESSPOP_AT < 120000) return; SESSPOP_AT = now;
+  const r = await api('/rest/v1/ttm_sess_req?select=id,user_id,start_at,minutes,topic,created_at&status=eq.pending&end_at=gt.' + encodeURIComponent(new Date().toISOString()) + '&order=start_at.asc&limit=20'); if(!r.ok || !Array.isArray(r.json) || !r.json.length) return;
+  let seen = []; try{ seen = JSON.parse(sessionStorage.getItem('ttm_sesspop') || '[]'); }catch(e){} const fresh = r.json.filter(x => seen.indexOf(x.id) < 0); if(!fresh.length || document.getElementById('ttmSessPop')) return;
+  const who = {}; try{ const ids = [...new Set(fresh.map(x => x.user_id))].join(','); const pr = await api('/rest/v1/ttm_profiles?select=id,tg_handle,email&id=in.(' + ids + ')'); if(pr.ok && Array.isArray(pr.json)) pr.json.forEach(x => { who[x.id] = x.tg_handle ? '@' + String(x.tg_handle).replace(/^@/, '') : String(x.email || 'Member').split('@')[0]; }); }catch(e){}
+  const fmt = t => new Date(t).toLocaleString(undefined, {weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit'});
+  const o = document.createElement('div'); o.id = 'ttmSessPop'; o.style.cssText = 'position:fixed;inset:0;z-index:100010;background:rgba(0,0,0,.65);display:flex;align-items:center;justify-content:center;padding:14px';
+  o.innerHTML = '<div style="max-width:420px;width:100%;max-height:86vh;overflow:auto;background:#17171c;border:1px solid #e8b038;border-radius:14px;padding:16px;color:#e6e6ea;font:14px/1.45 system-ui,sans-serif"><div style="font-size:16px;font-weight:800;color:#e8b038;margin-bottom:4px">🎥 ' + (fresh.length === 1 ? 'A session request is waiting' : fresh.length + ' session requests are waiting') + '</div><div style="color:#9a9aa5;font-size:12.5px;margin-bottom:10px">Not accepted yet. Open Sessions to accept or decline.</div>'
+    + fresh.map(x => '<div style="border:1px solid #33333b;border-radius:10px;padding:9px 11px;margin-bottom:8px"><b>' + e(who[x.user_id] || 'A member') + '</b> <span style="color:#9a9aa5">· ' + e(String(x.minutes)) + ' min</span><div style="color:#e8b038;font-weight:700">' + e(fmt(x.start_at)) + '</div>' + (x.topic ? '<div style="color:#b7bac4;font-size:13px;margin-top:2px">' + e(String(x.topic).slice(0, 160)) + '</div>' : '') + '</div>').join('')
+    + '<a href="' + BASE + 'sessions/index.html" style="display:block;text-align:center;background:linear-gradient(#f0c24a,#e8b038);color:#111;border-radius:9px;padding:10px;font-weight:800;text-decoration:none;margin-top:4px">Open Sessions</a><button type="button" id="ttmSessLater" style="width:100%;margin-top:8px;background:#16161b;color:#cfcfd6;border:1px solid #33333b;border-radius:9px;padding:9px;cursor:pointer;font:inherit">Later</button></div>';
+  const later = () => { try{ sessionStorage.setItem('ttm_sesspop', JSON.stringify(seen.concat(fresh.map(x => x.id)))); }catch(e){} o.remove(); };
+  o.addEventListener('click', ev => { if(ev.target === o || ev.target.id === 'ttmSessLater') later(); }); document.body.appendChild(o);
+}catch(e){} }
+document.addEventListener('visibilitychange', () => { if(!document.hidden) sessPending(); });
 function liveBanner(){
   let b = $('ttmLive'); const now = Date.now(), s = LIVE.rows.find(x => !x.ended_at && new Date(x.starts_at).getTime() > now - 6 * 3600e3 && new Date(x.starts_at).getTime() < now + 7 * 864e5);
   if(!USER || !s){ if(b) b.remove(); try{ if(window.ttmSessPlace) window.ttmSessPlace(); }catch(x){} return; }
