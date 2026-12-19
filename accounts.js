@@ -100,6 +100,42 @@ function trkSection(){
   const id = secNow(); if(id === TRK.sec) return; trkDwell(); TRK.sec = id; track('view', TERM + '|' + id);
   setTimeout(() => { const el = document.getElementById(id); if(el && el.classList && el.classList.contains('locked')) track('lock', TERM + '|' + id); }, 500);
 }
+// "Who was here" (Admin only card on the front page): signed-in members leave a last-seen time per area (terminal / lens / pills), at most every 15 minutes.
+async function seenPing(){
+  try{
+    if(!USER || !PROF || !on()) return;
+    if(!SET.track || navigator.doNotTrack === '1' || window.doNotTrack === '1' || navigator.globalPrivacyControl === true) return;
+    const area = TERM === 'charts' ? 'lens' : TERM === 'pills' ? 'pills' : 'terminal', k = 'ttm_seen_' + area;
+    const last = +localStorage.getItem(k) || 0; if(Date.now() - last < 15 * 60000) return;
+    localStorage.setItem(k, String(Date.now()));
+    await api('/rest/v1/ttm_seen?on_conflict=user_id,area', {method: 'POST', headers: {Prefer: 'resolution=merge-duplicates,return=minimal'}, body: JSON.stringify({user_id: USER.id, area, ts: new Date().toISOString()})});
+  }catch(err){}
+}
+let SEENT = null;
+async function seenCard(){
+  const el = document.getElementById('seenCard'); if(!el || TERM !== 'home' || !PROF || !PROF.is_admin){ if(el) el.style.display = 'none'; return; }
+  const paint = async () => {
+    try{
+      const since = new Date(Date.now() - 864e5).toISOString();
+      const r = await api('/rest/v1/ttm_seen?select=user_id,area,ts&ts=gte.' + encodeURIComponent(since) + '&limit=5000');
+      if(!r.ok || !Array.isArray(r.json)){ el.style.display = ''; el.innerHTML = '<h3>Active in the last 24 hours</h3><div class="seen-note">' + (r.status === 404 || r.status === 400 ? 'Not set up yet. Run <b>seen.sql</b> in Supabase (SQL Editor), then refresh.' : 'Could not load (' + r.status + ').') + '</div>'; return; }
+      const ids = [...new Set(r.json.map(x => x.user_id))]; let profs = [];
+      if(ids.length){ const q = await api('/rest/v1/ttm_profiles?select=id,email,tg_handle,is_admin&id=in.(' + ids.join(',') + ')&limit=5000'); if(q.ok && Array.isArray(q.json)) profs = q.json; }
+      const P = {}; profs.forEach(p => { P[p.id] = p; });
+      const nm = p => p ? (p.tg_handle ? '@' + String(p.tg_handle).replace(/^@/, '') : (p.email || 'Member')) : 'Member';
+      const hid = id => { const p = P[id]; return !p || p.is_admin || /^@?(ttm|stokey)/i.test(String(p.tg_handle || '').trim()); };
+      const A = {terminal: [], lens: [], pills: []}, H = new Set();
+      r.json.forEach(x => { if(!A[x.area]) return; if(hid(x.user_id)){ H.add(x.user_id); return; } A[x.area].push({n: nm(P[x.user_id]), t: new Date(x.ts)}); });
+      const ago = t => { const m = Math.max(1, Math.round((Date.now() - t) / 60000)); return m < 60 ? m + 'm ago' : Math.round(m / 60) + 'h ago'; };
+      const box = (key, label) => { const L = A[key].sort((a, b) => b.t - a.t); return '<div class="seen-b" tabindex="0" data-seen="' + key + '"><div class="seen-n">' + L.length + '</div><div class="seen-l">' + label + '</div><div class="seen-tip">' + (L.length ? L.map(x => '<div><b>' + e(x.n) + '</b> <small>' + ago(x.t) + '</small></div>').join('') : '<div><small>Nobody yet</small></div>') + '</div></div>'; };
+      const hn = [...H].map(id => nm(P[id])).sort();
+      el.style.display = '';
+      el.innerHTML = '<h3>Active in the last 24 hours</h3><div class="seen-row">' + box('terminal', 'Terminal') + box('lens', 'LENS') + box('pills', 'Pills') + '</div><div class="seen-note">Members only. Hover (or tap) a number to see who. Left out: ' + (hn.length ? e(hn.join(', ')) : 'admins, TTM and Stokey') + '.</div>';
+    }catch(err){}
+  };
+  await paint(); if(!SEENT) SEENT = setInterval(() => { if(document.visibilityState === 'visible') paint(); }, 300000);
+}
+document.addEventListener('click', ev => { const b = ev.target.closest && ev.target.closest('.seen-b'); document.querySelectorAll('.seen-b.open').forEach(x => { if(x !== b) x.classList.remove('open'); }); if(b) b.classList.toggle('open'); });
 function trkStart(){
   if(TRK.started) return; TRK.started = true;
   TRK.ready = true;
@@ -143,7 +179,7 @@ async function boot(){
     const t = await token();
     if(t){ const u = await raw('/auth/v1/user', {}, t); if(u.ok && u.json && u.json.id){ USER = {id: u.json.id, email: u.json.email}; let p = await api(`/rest/v1/ttm_profiles?id=eq.${USER.id}&select=plan,is_admin,email,plan_until,beta,team,tg_handle,badges,rooms_view`); if(!p.ok) p = await api(`/rest/v1/ttm_profiles?id=eq.${USER.id}&select=plan,is_admin,email,plan_until,beta,team,tg_handle,badges`); if(!p.ok) p = await api(`/rest/v1/ttm_profiles?id=eq.${USER.id}&select=plan,is_admin,email,plan_until,beta,tg_handle,badges`); if(!p.ok) p = await api(`/rest/v1/ttm_profiles?id=eq.${USER.id}&select=plan,is_admin,email,plan_until,beta,tg_handle`); if(!p.ok) p = await api(`/rest/v1/ttm_profiles?id=eq.${USER.id}&select=plan,is_admin,email,plan_until,beta`); if(!p.ok) p = await api(`/rest/v1/ttm_profiles?id=eq.${USER.id}&select=plan,is_admin,email,plan_until`); if(!p.ok) p = await api(`/rest/v1/ttm_profiles?id=eq.${USER.id}&select=plan,is_admin,email`); PROF = (p.ok && p.json && p.json[0]) || {plan: 'free', is_admin: false}; PROF.plan = normPlan(PROF.plan); if(PROF.plan_until && !PROF.is_admin && new Date(PROF.plan_until) < new Date()){ PROF.expiredPlan = PROF.plan; PROF.plan = 'free'; PROF.plan_until = null; api('/rest/v1/rpc/ttm_expire_me', {method: 'POST', body: '{}'}).catch(() => {}); } } }
   }
-  ui(); billLoad(); if(USER){ lensLoad(); refLoad(); syncInit(); tgInit(); fbLoad(true); prefLoad(); discCheck(); } if(USER) setTimeout(wnAuto, 3500); trkStart(); trkNote();
+  ui(); billLoad(); if(USER){ lensLoad(); refLoad(); syncInit(); tgInit(); fbLoad(true); prefLoad(); discCheck(); } if(USER) setTimeout(wnAuto, 3500); trkStart(); trkNote(); seenPing(); seenCard();
 }
 // access: does the current visitor get this section or feature?
 let LENSS = null, LENSLOADED = false;

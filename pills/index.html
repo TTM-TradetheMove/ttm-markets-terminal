@@ -309,6 +309,17 @@ if(window.ResizeObserver){ var ro = new ResizeObserver(function(){ resize(); });
   tick(); iv = setInterval(tick, 1000);
   d.querySelector('.xx').onclick = function(){ try{ localStorage.setItem(KEY, day); }catch(e){} d.remove(); };
 })();</script>
+<script>(function(){ // Leaves a "last seen" mark for signed-in members (Admin counts only). Uses the sign-in already saved by the terminal; does nothing if signed out or expired.
+  try{
+    if(navigator.doNotTrack === '1' || navigator.globalPrivacyControl === true) return;
+    var k = 'ttm_seen_pills', last = +localStorage.getItem(k) || 0; if(Date.now() - last < 15 * 60000) return;
+    var a = JSON.parse(localStorage.getItem('ttm_auth_v1') || 'null'); if(!a || !a.access || !a.exp || a.exp - 30000 < Date.now()) return;
+    var uid = JSON.parse(atob(a.access.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).sub; if(!uid) return;
+    fetch('../ttm_config.json').then(function(r){ return r.json(); }).then(function(c){
+      return fetch(c.supabase_url.replace(/\/$/, '') + '/rest/v1/ttm_seen?on_conflict=user_id,area', {method: 'POST', keepalive: true, headers: {apikey: c.supabase_anon_key, Authorization: 'Bearer ' + a.access, 'Content-Type': 'application/json', Prefer: 'resolution=merge-duplicates,return=minimal'}, body: JSON.stringify({user_id: uid, area: 'pills', ts: new Date().toISOString()})});
+    }).then(function(r){ if(r && r.ok) localStorage.setItem(k, String(Date.now())); }).catch(function(){});
+  }catch(e){}
+})();</script>
 <script src="../ttmwm.js?v=1"></script>
 <script src="../sessionclock.js?v=1797410001"></script>
 </body>
