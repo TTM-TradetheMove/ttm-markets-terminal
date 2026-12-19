@@ -150,6 +150,21 @@ push({id: 'smastack', name: 'SMA stack 13/21/50/100/200/300 (TTM)', pane: 'overl
   over: a => { (a.res || []).forEach(s => line(a, s.v, s.col, 1.3)); },
   panel: a => ({pos: 'bl', rows: (a.res || []).map(s => { const v = s.v[a.d.length - 1]; return [['SMA ' + s.n, s.col], [v == null ? '—' : a.fx(v), s.col]]; })})});
 
+/* 8b. Golden Cross / Death Cross: the fast moving average (default 50) crossing the slow one (default 200). Works on any timeframe; the classic signal is the daily chart. */
+push({id: 'gdx', name: 'Golden / Death Cross (TTM)', pane: 'overlay', prm: {defs: {f: 50, s: 200, ty: 'sma', ln: 'on', vl: 'on'}, nums: [NUMP('f', 'Fast average length', 2, 500), NUMP('s', 'Slow average length', 3, 1000)], sels: [['ty', 'Moving average type', [['sma', 'SMA (simple)'], ['ema', 'EMA (exponential)']]], ['ln', 'Show the two lines', [['on', 'Yes'], ['off', 'No']]], ['vl', 'Dotted line down the chart at each cross', [['on', 'Yes'], ['off', 'No']]]]},
+  colNames: {'255,159,28': 'Fast line', '34,150,245': 'Slow line', '242,193,78': 'Golden Cross marker, label and dotted line', '255,59,48': 'Death Cross marker, label and dotted line', '139,143,154': 'Panel text'},
+  calc: r => { const q = P('gdx'), fl = Math.round(pn(q, 'f', 50)), sl = Math.max(fl + 1, Math.round(pn(q, 's', 200))), cl = closes(r), mk = n => q.ty === 'ema' ? emaA(cl, n) : smaA(cl, n), f = mk(fl), s = mk(sl), ev = [];
+    for(let i = 1; i < r.length; i++){ if(f[i] == null || s[i] == null || f[i - 1] == null || s[i - 1] == null) continue; if(f[i - 1] <= s[i - 1] && f[i] > s[i]) ev.push({i, k: 'g'}); else if(f[i - 1] >= s[i - 1] && f[i] < s[i]) ev.push({i, k: 'd'}); }
+    return {f, s, ev, fl, sl}; },
+  alerts: [{k: 'g', name: 'Golden Cross (fast average crossed above the slow one)'}, {k: 'd', name: 'Death Cross (fast average crossed below the slow one)'}], alertHits: (r, R) => R ? R.ev : [],
+  over: a => { const R = a.res, {c, g, X, Y, i0, i1} = a, q = P('gdx'); if(!R) return; if(q.ln !== 'off'){ line(a, R.s, '#2296f5', 1.6); line(a, R.f, '#ff9f1c', 1.6); }
+    R.ev.forEach(e => { if(e.i < i0 - 2 || e.i > i1 + 2) return; const gold = e.k === 'g', col = gold ? '#f2c14e' : '#ff3b30', x = X(e.i), y = Y(R.s[e.i]);
+      if(q.vl !== 'off'){ c.save(); c.strokeStyle = col; c.globalAlpha = .45; c.setLineDash([3, 4]); c.beginPath(); c.moveTo(x, g.mT); c.lineTo(x, g.mB); c.stroke(); c.restore(); }
+      c.fillStyle = col; c.beginPath(); c.arc(x, y, 5, 0, 6.3); c.fill(); c.strokeStyle = '#000'; c.lineWidth = 1.5; c.beginPath(); c.arc(x, y, 5, 0, 6.3); c.stroke();
+      tagL(c, x, y + (gold ? 8 : -8), gold ? 'GOLDEN CROSS' : 'DEATH CROSS', col, gold ? '#ffe08a' : '#fff', !gold, true); }); },
+  panel: a => { const R = a.res; if(!R || !a.d.length) return null; const k = a.d.length - 1, f = R.f[k], s = R.s[k]; if(f == null || s == null) return {pos: 'tr', title: 'Golden / Death Cross', rows: [[['Not enough candles for the ' + R.sl + ' average yet', '#8b8f9a']]]}; const last = R.ev.length ? R.ev[R.ev.length - 1] : null, up = f > s, dt = last ? new Date(a.d[last.i].t).toLocaleDateString([], {day: 'numeric', month: 'short', year: 'numeric'}) : null;
+    return {pos: 'tr', title: 'Golden / Death Cross', rows: [[[(up ? 'Fast above slow: golden-cross trend' : 'Fast below slow: death-cross trend'), up ? '#f2c14e' : '#ff3b30']], [[R.fl + ' / ' + R.sl + ' average', '#8b8f9a']], [[last ? 'Last cross: ' + (last.k === 'g' ? 'Golden' : 'Death') + ' · ' + dt : 'No cross in the loaded candles', '#e8e8ea']]]}; }});
+
 /* 9. Moon cycle labels (real new-moon reference; New / First quarter / Full / Last quarter) */
 const mRad = Math.PI / 180, sn = x => Math.sin(x * mRad), cs = x => Math.cos(x * mRad);
 function moonPhaseJD(k, ph){ // Meeus ch.49, ph: 0 new, .25 FQ, .5 full, .75 LQ
