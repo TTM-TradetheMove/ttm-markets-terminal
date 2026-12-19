@@ -1372,7 +1372,7 @@ document.addEventListener('click', async ev => {
   const nws = {}, today = new Date().toISOString().slice(0, 10); CAT.forEach(c => { if(acc[c[0]].indexOf('new') >= 0) nws[c[0]] = (SET.newSince || {})[c[0]] || today; }); acc._new = nws;
   const ch = $('admCharge').checked, wall = $('admWall').checked;
   const r = await api('/rest/v1/ttm_settings', {method: 'POST', headers: {Prefer: 'resolution=merge-duplicates'}, body: JSON.stringify([{key: 'charging', value: ch}, {key: 'wall', value: wall}, {key: 'track', value: $('admTrack').checked}, {key: 'access', value: acc}])});
-  if(r.ok){ SET.charging = ch; SET.wall = wall; SET.track = $('admTrack').checked; SET.newSince = nws; delete acc._new; SET.access = acc; $('admNote').textContent = 'Saved.'; ui(); } else $('admNote').textContent = 'Could not save (are you an admin?).'; });
+  if(r.ok){ SET.charging = ch; SET.wall = wall; SET.track = $('admTrack').checked; SET.newSince = nws; delete acc._new; SET.access = acc; $('admNote').textContent = 'Saved.'; const sb = $('admSaveSet'); if(sb){ sb.textContent = 'Save'; sb.style.boxShadow = ''; } ui(); } else $('admNote').textContent = 'Could not save (are you an admin?).'; });
 window.addEventListener('hashchange', () => { try{ const b = $('insBody'); if(b && location.hash !== '#insights') delete b.dataset.ready; }catch(err){} setTimeout(() => { adminUi(); insUi(); ui(); }, 80); });
 
 // ---------- Message TTM (every signed-in member, private) and live sessions ----------
@@ -2217,9 +2217,11 @@ document.addEventListener('click', ev => { if(!RMEMB) return; const t = ev.targe
 
 window.addEventListener('hashchange', () => { if(location.hash !== '#admin') window.__admNewFrom = null; });
 
-/* Admin plan grid: filter chips above the table show only the sections a column has switched on */
-document.addEventListener('click', ev => { const b = ev.target.closest && ev.target.closest('[data-accf]'); if(!b) return; const bar = b.closest('#accfBar'), tbl = bar && bar.parentNode.querySelector('table.acc-grid'); if(!tbl) return; const k = b.dataset.accf;
-  bar.querySelectorAll('.accf').forEach(x => x.classList.toggle('on', x === b)); let n = 0, tot = 0;
-  tbl.querySelectorAll('tbody tr').forEach(tr => { tot++; const on = c => { const i = tr.querySelector('input[data-ap="' + c + '"]'); return !!(i && i.checked); };
-    const show = k === 'all' ? true : k === 'off' ? !['free', 'premium', 'pro', 'beta', 'team'].some(on) : on(k); tr.style.display = show ? '' : 'none'; if(show) n++; });
-  const m = document.getElementById('accfN'); if(m) m.textContent = k === 'all' ? '' : n + ' of ' + tot + ' sections'; });
+/* Admin plan grid: filter chips above the table show only the sections a column has switched on. Chips, counts and the filter follow every switch live; Save writes them. */
+function accfApply(){ const bar = document.getElementById('accfBar'), tbl = bar && bar.parentNode.querySelector('table.acc-grid'); if(!tbl) return; const cur = bar.querySelector('.accf.on'), k = cur ? cur.dataset.accf : 'all', PL = ['free', 'premium', 'pro', 'beta', 'team']; let n = 0, tot = 0; const cnt = {}, rows = [...tbl.querySelectorAll('tbody tr')];
+  rows.forEach(tr => { tot++; const on = c => { const i = tr.querySelector('input[data-ap="' + c + '"]'); return !!(i && i.checked); }; ['free', 'premium', 'pro', 'beta', 'team', 'soon', 'new'].forEach(c => { if(on(c)) cnt[c] = (cnt[c] || 0) + 1; }); if(!PL.some(on)) cnt.off = (cnt.off || 0) + 1;
+    const show = k === 'all' ? true : k === 'off' ? !PL.some(on) : on(k); tr.style.display = show ? '' : 'none'; if(show) n++; });
+  bar.querySelectorAll('.accf').forEach(x => { const b = x.querySelector('b'); if(b) b.textContent = x.dataset.accf === 'all' ? tot : (cnt[x.dataset.accf] || 0); });
+  const m = document.getElementById('accfN'); if(m) m.textContent = k === 'all' ? '' : n + ' of ' + tot + ' sections'; }
+document.addEventListener('click', ev => { const b = ev.target.closest && ev.target.closest('[data-accf]'); if(!b) return; const bar = b.closest('#accfBar'); if(!bar) return; bar.querySelectorAll('.accf').forEach(x => x.classList.toggle('on', x === b)); accfApply(); });
+document.addEventListener('change', ev => { const t = ev.target; if(!(t && t.matches && t.matches('#admBody input[data-ak]'))) return; setTimeout(() => { accfApply(); const n = document.getElementById('admNote'); if(n && !n.dataset.dirty){ n.dataset.dirty = '1'; } const sv = document.getElementById('admSaveSet'); if(sv){ sv.textContent = 'Save changes'; sv.style.boxShadow = '0 0 0 2px var(--gold,#e8b038)'; } }, 0); });
