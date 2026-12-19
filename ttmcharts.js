@@ -1316,7 +1316,7 @@ function paint0(){
   // crosshair + readout
   let hi_ = d[d.length - 1];
   if(S.cross && !S.drag){ const cr = S.cross, i = Math.round(S.v0 + cr.x / g.w - .5), r = d[i]; c.strokeStyle = 'rgba(235,236,245,.9)'; c.lineWidth = 1.3; c.setLineDash([5, 3]); c.beginPath(); if(cr.y >= g.mT && cr.y <= g.mB){ c.moveTo(0, cr.y); c.lineTo(g.pw, cr.y); } c.moveTo(cr.x, g.mT); c.lineTo(cr.x, g.H - P.B); c.stroke(); c.setLineDash([]); c.lineWidth = 1; if(cr.y >= g.mT && cr.y <= g.mB) tag(g.pw, cr.y, fx(lo + (1 - (cr.y - g.mT) / (g.mB - g.mT)) * (hi - lo)), '#5a5d6b', '#fff'); { if(r) hi_ = r; c.fillStyle = '#3a3a45'; const tx = fmtT(r ? r.t : tOfIdx(i)), tw = c.measureText(tx).width + 12; c.fillRect(Math.max(0, Math.min(cr.x - tw / 2, g.pw - tw)), g.H - P.B + 2, tw, 16); c.fillStyle = '#fff'; c.textAlign = 'center'; c.fillText(tx, Math.max(tw / 2, Math.min(cr.x, g.pw - tw / 2)), g.H - 10); } }
-  drawBrand(hi_, d); drawPanels(act, A, g);
+  drawBrand(hi_, d); drawPanels(act, A, g); if(window.__lqDraw){ const f = window.__lqDraw; window.__lqDraw = null; try{ f(cx); }catch(e){} }
   if(S.tool && S.cross && S.cross.y >= g.mT && S.cross.y <= g.mB && (S.magnet || S.ctrl)){ const pp = ptr({clientX: S.cross.x + cv.getBoundingClientRect().left, clientY: S.cross.y + cv.getBoundingClientRect().top, ctrlKey: !!S.ctrl}); if(pp.snap){ c.strokeStyle = '#e8b038'; c.lineWidth = 2; c.beginPath(); c.arc(pp.x, pp.y, 6, 0, 6.3); c.stroke(); c.lineWidth = 1; } }
   if(S.rp.on){ const x = X(S.rp.idx) + g.w / 2; c.strokeStyle = 'rgba(232,176,56,.6)'; c.beginPath(); c.moveTo(x, g.mT); c.lineTo(x, g.mB); c.stroke(); rpInfo(); }
 }
