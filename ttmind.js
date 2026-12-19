@@ -201,7 +201,7 @@ push({id: 'alts', name: 'Altcoin season index (TTM)', pane: 'overlay', calc: () 
 
 /* 12. @tradethemove watermark */
 const WMI = new Image(); WMI.src = (document.currentScript && document.currentScript.src) ? new URL('img/logo0.png', document.currentScript.src).href : '../img/logo0.png';
-push({id: 'wm', name: 'TTM logo watermark', always: true, pane: 'overlay', calc: () => null, under: a => { const {c, g} = a; c.save(); const cy = (g.mT + g.mB) / 2; if(WMI.complete && WMI.naturalWidth){ const w = Math.min(Math.max(g.pw * .34, 130), 380), h = w * WMI.naturalHeight / WMI.naturalWidth; c.shadowColor = 'rgba(232,176,56,.45)'; c.shadowBlur = 22; c.globalAlpha = .19; c.drawImage(WMI, g.pw / 2 - w / 2, cy - h / 2, w, h); c.shadowBlur = 0; c.globalAlpha = 1; } c.restore(); }});
+push({id: 'wm', name: 'TTM logo watermark', always: true, pane: 'overlay', calc: () => null, under: a => { const {c, g} = a; c.save(); const cy = (g.mT + g.mB) / 2; if(WMI.complete && WMI.naturalWidth){ const w = Math.min(Math.max(g.pw * .34, 130), 380), h = w * WMI.naturalHeight / WMI.naturalWidth; c.shadowColor = 'rgba(232,176,56,.45)'; c.shadowBlur = 26; c.globalAlpha = .3; c.drawImage(WMI, g.pw / 2 - w / 2, cy - h / 2, w, h); c.shadowBlur = 0; c.globalAlpha = 1; } c.restore(); }});
 
 
 /* Alerts for the level lines: "price touched this level" (a closed candle reached it from the other side). The levels come from the daily candles these indicators already loaded. */
