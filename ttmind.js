@@ -784,3 +784,28 @@ if(HLV) push({id: 'holdlv', name: 'LTIC levels', always: true, pane: 'overlay', 
   dash: {'46,204,113': 'Bull trend (green)', '255,59,48': 'Bear trend (red)', '139,143,154': 'Neutral (grey)', '232,232,234': 'Text'}, alts: {'137,220,65': 'Altcoin Season (75 and above)', '231,117,29': 'Bitcoin Season (25 and below)', '61,159,50': 'Neutral', '139,143,154': 'Grey text'},
   obheat: {'200,200,210': 'Text and scale'}, oflow: {'200,200,210': 'Text and scale'}, liqlv: {'10,10,13': 'Label background', '200,200,210': 'Text and scale'} };
   const L2 = window.TTM_INDICATORS || []; L2.forEach(i => { if(N[i.id]) i.colNames = Object.assign({}, N[i.id], i.colNames || {}); }); const lv = L2.find(i => i.id === 'liqlv'); if(lv) lv.colOnlyNamed = true; })();
+
+/* Trend line break (TTM): a falling line through the last two swing highs and a rising line through the last two swing lows. The alert fires when a candle CLOSES through the line.
+   A swing needs K candles each side, so it is only known K candles later (no repainting); a line is used until the next swing of its kind is confirmed, for at most 150 candles.
+   The same rule runs on the server (tlbHits in lens-alerts/calc.ts), keep the two in step. */
+(function(){
+const L = window.TTM_INDICATORS = window.TTM_INDICATORS || [];
+const KP = () => { try{ const v = Math.round(+(window.TTM_IP ? window.TTM_IP('tlb') : {}).k); return v >= 2 && v <= 15 ? v : 4; }catch(e){ return 4; } };
+function tlbCalc(r, K){ const n = r.length, out = {lines: [], ev: []}; if(n < 3 * K + 20) return out;
+  const piv = (key, hi) => { const o = []; for(let i = K; i < n - K; i++){ const v = r[i][key]; let ok = true; for(let j = i - K; j <= i + K; j++){ if(hi ? r[j][key] > v : r[j][key] < v){ ok = false; break; } } if(ok && (!o.length || i - o[o.length - 1] > K)) o.push(i); } return o; };
+  const scan = (P, key, side) => { for(let j = 0; j < P.length - 1; j++){ const a = P[j], b = P[j + 1], gap = b - a; if(gap < 8 || gap > 150) continue; const va = r[a][key], vb = r[b][key]; if(side === 'b' ? !(vb < va) : !(vb > va)) continue;
+      const m = (vb - va) / gap, s = b + K + 1, e = Math.min(n, s + 150, j + 2 < P.length ? P[j + 2] + K : n); if(s >= e) continue;
+      let pre = false; for(let i = b; i < s && i < n; i++){ const ln = va + m * (i - a); if(side === 'b' ? r[i].c > ln : r[i].c < ln){ pre = true; break; } } if(pre) continue;
+      let hit = -1; for(let i = s; i < e; i++){ const ln = va + m * (i - a); if(side === 'b' ? r[i].c > ln : r[i].c < ln){ hit = i; break; } }
+      out.lines.push({side, a, va, m, end: hit >= 0 ? hit : e - 1, brk: hit >= 0}); if(hit >= 0) out.ev.push({i: hit, k: side === 'b' ? 'up' : 'dn'}); } };
+  scan(piv('h', true), 'h', 'b'); scan(piv('l', false), 'l', 's'); out.ev.sort((x, y) => x.i - y.i); return out; }
+L.push({id: 'tlb', ttm: true, name: 'Trend line break (TTM)', pane: 'overlay', prm: {defs: {k: 4}, nums: [['k', 'Swing strength (candles each side)', 2, 15, 1]]},
+  colNames: {'239,83,80': 'Falling trend line (resistance)', '38,166,154': 'Rising trend line (support)', '0,230,118': 'Break up arrow', '255,23,68': 'Break down arrow'},
+  calc: r => tlbCalc(r, KP()),
+  over: a => { const R = a.res, {c, X, Y, i0, i1, d} = a; if(!R) return; c.save(); c.lineWidth = 1.4;
+    R.lines.forEach(L1 => { if(L1.end < i0 || L1.a > i1) return; c.strokeStyle = L1.side === 'b' ? '#ef5350' : '#26a69a'; c.globalAlpha = L1.brk ? .85 : 1; c.beginPath(); c.moveTo(X(L1.a), Y(L1.va)); c.lineTo(X(L1.end), Y(L1.va + L1.m * (L1.end - L1.a))); c.stroke(); });
+    c.globalAlpha = 1; R.ev.forEach(e => { if(e.i < i0 || e.i > i1 || !d[e.i]) return; const x = X(e.i), up = e.k === 'up', y = up ? Y(d[e.i].l) + 7 : Y(d[e.i].h) - 7; c.fillStyle = up ? '#00e676' : '#ff1744'; c.beginPath(); if(up){ c.moveTo(x, y - 6); c.lineTo(x - 5, y + 3); c.lineTo(x + 5, y + 3); } else { c.moveTo(x, y + 6); c.lineTo(x - 5, y - 3); c.lineTo(x + 5, y - 3); } c.closePath(); c.fill(); });
+    c.restore(); },
+  alerts: [{k: 'up', name: 'Price closed above a falling trend line (break up)'}, {k: 'dn', name: 'Price closed below a rising trend line (break down)'}], alertHits: (r, R) => (R && R.ev) || [] });
+window.TTM_TLB = tlbCalc;
+})();
