@@ -130,11 +130,13 @@ async function seenCard(){
       const box = (key, label) => { const L = A[key].sort((a, b) => b.t - a.t); return '<div class="seen-b" tabindex="0" data-seen="' + key + '"><div class="seen-n">' + L.length + '</div><div class="seen-l">' + label + '</div><div class="seen-tip">' + (L.length ? L.map(x => '<div><b>' + e(x.n) + '</b> <small>' + ago(x.t) + '</small></div>').join('') : '<div><small>Nobody yet</small></div>') + '</div></div>'; };
       const hn = [...H].map(id => nm(P[id])).sort();
       el.style.display = '';
-      el.innerHTML = '<h3>Active in the last 24 hours</h3><div class="seen-row">' + box('terminal', 'Terminal') + box('lens', 'LENS') + box('pills', 'Pills') + '</div><div class="seen-note">Members only. Hover (or tap) a number to see who. Left out: ' + (hn.length ? e(hn.join(', ')) : 'admins, TTM and Stokey') + '.</div>';
+      const shown = localStorage.getItem('ttm_seen_show') !== '0';
+      el.innerHTML = '<h3 style="display:flex;align-items:center;justify-content:space-between;margin:0' + (shown ? ' 0 12px' : '') + '">Active in the last 24 hours <label style="display:flex;align-items:center;gap:8px;font-size:11px;letter-spacing:0;text-transform:none;color:#b7b3a8;font-weight:600">' + (shown ? 'Hide' : 'Show') + '<input type="checkbox" class="pf-sw sm" id="seenSw"' + (shown ? ' checked' : '') + '></label></h3><div id="seenBody"' + (shown ? '' : ' style="display:none"') + '><div class="seen-row">' + box('terminal', 'Terminal') + box('lens', 'LENS') + box('pills', 'Pills') + '</div><div class="seen-note">Members only. Hover (or tap) a number to see who. Left out: ' + (hn.length ? e(hn.join(', ')) : 'admins, TTM and Stokey') + '.</div></div>';
     }catch(err){}
   };
   await paint(); if(!SEENT) SEENT = setInterval(() => { if(document.visibilityState === 'visible') paint(); }, 300000);
 }
+document.addEventListener('change', ev => { if(ev.target && ev.target.id === 'seenSw'){ try{ localStorage.setItem('ttm_seen_show', ev.target.checked ? '1' : '0'); }catch(err){} const b = document.getElementById('seenBody'), h = ev.target.closest('h3'); if(b) b.style.display = ev.target.checked ? '' : 'none'; if(h){ h.style.marginBottom = ev.target.checked ? '12px' : '0'; ev.target.parentNode.firstChild.textContent = ev.target.checked ? 'Hide' : 'Show'; } } });
 document.addEventListener('click', ev => { const b = ev.target.closest && ev.target.closest('.seen-b'); document.querySelectorAll('.seen-b.open').forEach(x => { if(x !== b) x.classList.remove('open'); }); if(b) b.classList.toggle('open'); });
 function trkStart(){
   if(TRK.started) return; TRK.started = true;
