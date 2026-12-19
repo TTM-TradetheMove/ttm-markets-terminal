@@ -241,7 +241,7 @@ function lcSvg(cs, c, last){
   return o + '</svg>'; }
 async function lcFill(){
   for(const el of document.querySelectorAll('.lcch:not([data-g="' + LCG + '"])')){
-    const c = (R || []).find(y => y.id === el.dataset.lcch); if(!c || !c.feed_sym){ el.remove(); continue; } el.dataset.g = LCG; const g = LCG;
+    const c = (R || []).find(y => String(y.id) === el.dataset.lcch); if(!c || !c.feed_sym){ el.remove(); continue; } el.dataset.g = LCG; const g = LCG;
     try{ const cs = await lcCandles(c.feed_sym, g); if(!document.body.contains(el) || el.dataset.g !== g) continue;
       const last = LIVE[c.feed_sym] || (cs && cs.length ? cs[cs.length - 1].c : 0);
       const html = '<div style="display:flex;gap:6px;align-items:center;margin:8px 0 6px"><b style="font-size:12.5px">Chart</b><span style="flex:1"></span>' + (cs ? '' : '<button type="button" class="btn o s" data-lcretry="1">Retry</button>') + Object.keys(LCI).map(k => '<button type="button" class="btn o s" data-lcg="' + k + '" style="' + (k === g ? 'border-color:var(--gold);color:var(--gold2)' : '') + '">' + k + '</button>').join('') + '</div>' + lcSvg(cs, c, last);
