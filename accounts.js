@@ -119,19 +119,22 @@ async function seenCard(){
       const since = new Date(Date.now() - 864e5).toISOString();
       const r = await api('/rest/v1/ttm_seen?select=user_id,area,ts&ts=gte.' + encodeURIComponent(since) + '&limit=5000');
       if(!r.ok || !Array.isArray(r.json)){ el.style.display = ''; el.innerHTML = '<h3>Active in the last 24 hours</h3><div class="seen-note">' + (r.status === 404 || r.status === 400 ? 'Not set up yet. Run <b>seen.sql</b> in Supabase (SQL Editor), then refresh.' : 'Could not load (' + r.status + ').') + '</div>'; return; }
-      const ids = [...new Set(r.json.map(x => x.user_id))]; let profs = [];
+      // Terminal visits before this card existed: take them from the usage log (signed-in start / view events of the last 24 hours)
+      let rows = r.json.slice();
+      try{ const ev = await api('/rest/v1/ttm_events?select=uid,ts&uid=not.is.null&ev=in.(start,view)&ts=gte.' + encodeURIComponent(since) + '&order=ts.desc&limit=5000'); if(ev.ok && Array.isArray(ev.json)){ const have = {}; rows.forEach(x => { if(x.area === 'terminal') have[x.user_id] = 1; }); const last = {}; ev.json.forEach(x => { if(!last[x.uid]) last[x.uid] = x.ts; }); Object.keys(last).forEach(u => { if(!have[u]) rows.push({user_id: u, area: 'terminal', ts: last[u]}); }); } }catch(err){}
+      const ids = [...new Set(rows.map(x => x.user_id))]; let profs = [];
       if(ids.length){ const q = await api('/rest/v1/ttm_profiles?select=id,email,tg_handle,is_admin&id=in.(' + ids.join(',') + ')&limit=5000'); if(q.ok && Array.isArray(q.json)) profs = q.json; }
       const P = {}; profs.forEach(p => { P[p.id] = p; });
       const nm = p => p ? (p.tg_handle ? '@' + String(p.tg_handle).replace(/^@/, '') : (p.email || 'Member')) : 'Member';
       const hid = id => { const p = P[id]; return !p || p.is_admin || /^@?(ttm|stokey)/i.test(String(p.tg_handle || '').trim()); };
       const A = {terminal: [], lens: [], pills: []}, H = new Set();
-      r.json.forEach(x => { if(!A[x.area]) return; if(hid(x.user_id)){ H.add(x.user_id); return; } A[x.area].push({n: nm(P[x.user_id]), t: new Date(x.ts)}); });
+      rows.forEach(x => { if(!A[x.area]) return; if(hid(x.user_id)){ H.add(x.user_id); return; } A[x.area].push({n: nm(P[x.user_id]), t: new Date(x.ts)}); });
       const ago = t => { const m = Math.max(1, Math.round((Date.now() - t) / 60000)); return m < 60 ? m + 'm ago' : Math.round(m / 60) + 'h ago'; };
       const box = (key, label) => { const L = A[key].sort((a, b) => b.t - a.t); return '<div class="seen-b" tabindex="0" data-seen="' + key + '"><div class="seen-n">' + L.length + '</div><div class="seen-l">' + label + '</div><div class="seen-tip">' + (L.length ? L.map(x => '<div><b>' + e(x.n) + '</b> <small>' + ago(x.t) + '</small></div>').join('') : '<div><small>Nobody yet</small></div>') + '</div></div>'; };
       const hn = [...H].map(id => nm(P[id])).sort();
       el.style.display = '';
       const shown = localStorage.getItem('ttm_seen_show') !== '0';
-      el.innerHTML = '<h3 style="display:flex;align-items:center;justify-content:space-between;margin:0' + (shown ? ' 0 12px' : '') + '">Active in the last 24 hours <label style="display:flex;align-items:center;gap:8px;font-size:11px;letter-spacing:0;text-transform:none;color:#b7b3a8;font-weight:600">' + (shown ? 'Hide' : 'Show') + '<input type="checkbox" class="pf-sw sm" id="seenSw"' + (shown ? ' checked' : '') + '></label></h3><div id="seenBody"' + (shown ? '' : ' style="display:none"') + '><div class="seen-row">' + box('terminal', 'Terminal') + box('lens', 'LENS') + box('pills', 'Pills') + '</div><div class="seen-note">Members only. Hover (or tap) a number to see who. Left out: ' + (hn.length ? e(hn.join(', ')) : 'admins, TTM and Stokey') + '.</div></div>';
+      el.innerHTML = '<h3 style="display:flex;align-items:center;justify-content:space-between;margin:0' + (shown ? ' 0 12px' : '') + '">Active in the last 24 hours <label style="display:flex;align-items:center;gap:8px;font-size:11px;letter-spacing:0;text-transform:none;color:#b7b3a8;font-weight:600">' + (shown ? 'Hide' : 'Show') + '<input type="checkbox" class="pf-sw sm" id="seenSw"' + (shown ? ' checked' : '') + '></label></h3><div id="seenBody"' + (shown ? '' : ' style="display:none"') + '><div class="seen-row">' + box('terminal', 'Terminal') + box('lens', 'LENS') + box('pills', 'Pills') + '</div><div class="seen-note">Members only. Hover (or tap) a number to see who. LENS and Pills count from the day this went live; Terminal also uses the usage log. Left out: ' + (hn.length ? e(hn.join(', ')) : 'admins, TTM and Stokey') + '.</div></div>';
     }catch(err){}
   };
   await paint(); if(!SEENT) SEENT = setInterval(() => { if(document.visibilityState === 'visible') paint(); }, 300000);
