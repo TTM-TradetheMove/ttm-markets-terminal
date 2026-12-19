@@ -233,7 +233,7 @@ const lvS = () => { try{ return window.TTM_S && window.TTM_S(); }catch(e){ retur
 const KL = {};
 const KLP = {
   d: {n: 'Daily', c: '#9aa3b5', k: t => Math.floor(t / 864e5), P: 'D'},
-  w: {n: 'Weekly', c: '#4aa3ff', k: t => Math.floor((t - 3 * 864e5) / 6048e5), P: 'W'},
+  w: {n: 'Weekly', c: '#4aa3ff', k: t => Math.floor((t - 4 * 864e5) / 6048e5), P: 'W'},
   m: {n: 'Monthly', c: '#b18cff', k: t => { const x = new Date(t); return x.getUTCFullYear() * 12 + x.getUTCMonth(); }, P: 'M'},
   q: {n: 'Quarterly', c: '#ff9f43', k: t => { const x = new Date(t); return x.getUTCFullYear() * 4 + Math.floor(x.getUTCMonth() / 3); }, P: 'Q'},
   y: {n: 'Yearly', c: '#e8b038', k: t => new Date(t).getUTCFullYear(), P: 'Y'}
