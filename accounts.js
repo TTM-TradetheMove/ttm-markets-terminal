@@ -2115,6 +2115,7 @@ input.pf-sw.sm{width:30px!important;height:17px}input.pf-sw.sm::after{width:13px
 .acc-grid{border-collapse:separate!important;border-spacing:9px 0}
 .acc-grid .ac-c{border-left:2px solid var(--cc);border-right:2px solid var(--cc);background:rgba(255,255,255,.015)}
 .acc-grid th.ac-c{border-top:2px solid var(--cc);border-radius:11px 11px 0 0;background:var(--cc);color:#0b0d12!important;font-size:13.5px!important;font-weight:800;letter-spacing:.01em;text-transform:none;padding:11px 8px;line-height:1.25}.acc-grid th.ac-free{color:#fff!important}
+.acc-grid thead th:first-child{font-size:15px!important;font-weight:800;color:var(--text)!important;text-transform:none;letter-spacing:0;vertical-align:bottom;padding-bottom:12px}
 .acc-grid .ac-sp{width:22px;min-width:22px;padding:0!important;border:0!important;background:linear-gradient(to right,transparent calc(50% - 1px),rgba(255,255,255,.22) calc(50% - 1px),rgba(255,255,255,.22) calc(50% + 1px),transparent calc(50% + 1px))!important}
 .acc-grid tbody tr:last-child td.ac-c{border-bottom:2px solid var(--cc);border-radius:0 0 11px 11px}
 .accf-bar{display:flex;flex-wrap:wrap;gap:7px;align-items:center;margin:2px 0 12px}
