@@ -111,34 +111,38 @@ async function seenPing(){
     await api('/rest/v1/ttm_seen?on_conflict=user_id,area', {method: 'POST', headers: {Prefer: 'resolution=merge-duplicates,return=minimal'}, body: JSON.stringify({user_id: USER.id, area, ts: new Date().toISOString()})});
   }catch(err){}
 }
-let SEENT = null;
+let SEENT = null, SEENP = null;
 async function seenCard(){
   const el = document.getElementById('seenCard'); if(!el || TERM !== 'home' || !PROF || !PROF.is_admin){ if(el) el.style.display = 'none'; return; }
+  const RNG = [['1', '24 hours', 'the last 24 hours'], ['7', '7 days', 'the last 7 days'], ['30', '30 days', 'the last 30 days']];
+  const page = async (path, max) => { let out = [], last = null; for(let o = 0; o < (max || 10000); o += 1000){ const r = await api(path, {headers: {Range: o + '-' + (o + 999), 'Range-Unit': 'items'}}); last = r; if(!r.ok || !Array.isArray(r.json)) return {ok: false, status: r.status, json: out}; out = out.concat(r.json); if(r.json.length < 1000) break; } return {ok: true, status: 200, json: out}; };
   const paint = async () => {
     try{
-      const since = new Date(Date.now() - 864e5).toISOString();
-      const r = await api('/rest/v1/ttm_seen?select=user_id,area,ts&ts=gte.' + encodeURIComponent(since) + '&limit=5000');
-      if(!r.ok || !Array.isArray(r.json)){ el.style.display = ''; el.innerHTML = '<h3>Active in the last 24 hours</h3><div class="seen-note">' + (r.status === 404 || r.status === 400 ? 'Not set up yet. Run <b>seen.sql</b> in Supabase (SQL Editor), then refresh.' : 'Could not load (' + r.status + ').') + '</div>'; return; }
-      // Terminal visits before this card existed: take them from the usage log (signed-in start / view events of the last 24 hours)
+      let rg = '1'; try{ rg = localStorage.getItem('ttm_seen_rng') || '1'; }catch(err){} if(!RNG.some(x => x[0] === rg)) rg = '1';
+      const days = +rg, since = new Date(Date.now() - days * 864e5).toISOString(), rl = RNG.find(x => x[0] === rg)[2];
+      const r = await page('/rest/v1/ttm_seen?select=user_id,area,ts&ts=gte.' + encodeURIComponent(since) + '&order=ts.desc', 5000);
+      if(!r.ok){ el.style.display = ''; el.innerHTML = '<h3>Active members</h3><div class="seen-note">' + (r.status === 404 || r.status === 400 ? 'Not set up yet. Run <b>seen.sql</b> in Supabase (SQL Editor), then refresh.' : 'Could not load (' + r.status + ').') + '</div>'; return; }
+      // Terminal visits before this card existed: take them from the usage log (signed-in start events)
       let rows = r.json.slice();
-      try{ const ev = await api('/rest/v1/ttm_events?select=uid,ts&uid=not.is.null&ev=in.(start,view)&ts=gte.' + encodeURIComponent(since) + '&order=ts.desc&limit=5000'); if(ev.ok && Array.isArray(ev.json)){ const have = {}; rows.forEach(x => { if(x.area === 'terminal') have[x.user_id] = 1; }); const last = {}; ev.json.forEach(x => { if(!last[x.uid]) last[x.uid] = x.ts; }); Object.keys(last).forEach(u => { if(!have[u]) rows.push({user_id: u, area: 'terminal', ts: last[u]}); }); } }catch(err){}
+      try{ const ev = await page('/rest/v1/ttm_events?select=uid,ts&uid=not.is.null&ev=eq.start&ts=gte.' + encodeURIComponent(since) + '&order=ts.desc', 10000); if(ev.ok){ const have = {}; rows.forEach(x => { if(x.area === 'terminal') have[x.user_id] = 1; }); const last = {}; ev.json.forEach(x => { if(!last[x.uid]) last[x.uid] = x.ts; }); Object.keys(last).forEach(u => { if(!have[u]) rows.push({user_id: u, area: 'terminal', ts: last[u]}); }); } }catch(err){}
       const ids = [...new Set(rows.map(x => x.user_id))]; let profs = [];
-      if(ids.length){ const q = await api('/rest/v1/ttm_profiles?select=id,email,tg_handle,is_admin&id=in.(' + ids.join(',') + ')&limit=5000'); if(q.ok && Array.isArray(q.json)) profs = q.json; }
+      for(let k = 0; k < ids.length; k += 80){ const q = await api('/rest/v1/ttm_profiles?select=id,email,tg_handle,is_admin&id=in.(' + ids.slice(k, k + 80).join(',') + ')'); if(q.ok && Array.isArray(q.json)) profs = profs.concat(q.json); }
       const P = {}; profs.forEach(p => { P[p.id] = p; });
       const nm = p => p ? (p.tg_handle ? '@' + String(p.tg_handle).replace(/^@/, '') : (p.email || 'Member')) : 'Member';
       const hid = id => { const p = P[id]; return !p || p.is_admin || /^@?(ttm|stokey)/i.test(String(p.tg_handle || '').trim()); };
       const A = {terminal: [], lens: [], pills: []}, H = new Set();
       rows.forEach(x => { if(!A[x.area]) return; if(hid(x.user_id)){ H.add(x.user_id); return; } A[x.area].push({n: nm(P[x.user_id]), t: new Date(x.ts)}); });
-      const ago = t => { const m = Math.max(1, Math.round((Date.now() - t) / 60000)); return m < 60 ? m + 'm ago' : Math.round(m / 60) + 'h ago'; };
+      const ago = t => { const m = Math.max(1, Math.round((Date.now() - t) / 60000)); return m < 60 ? m + 'm ago' : m < 2880 ? Math.round(m / 60) + 'h ago' : Math.round(m / 1440) + 'd ago'; };
       const box = (key, label) => { const L = A[key].sort((a, b) => b.t - a.t); return '<div class="seen-b" tabindex="0" data-seen="' + key + '"><div class="seen-n">' + L.length + '</div><div class="seen-l">' + label + '</div><div class="seen-tip">' + (L.length ? L.map(x => '<div><b>' + e(x.n) + '</b> <small>' + ago(x.t) + '</small></div>').join('') : '<div><small>Nobody yet</small></div>') + '</div></div>'; };
       const hn = [...H].map(id => nm(P[id])).sort();
-      el.style.display = '';
       const shown = localStorage.getItem('ttm_seen_show') !== '0';
-      el.innerHTML = '<h3 style="display:flex;align-items:center;justify-content:space-between;margin:0' + (shown ? ' 0 12px' : '') + '">Active in the last 24 hours <label style="display:flex;align-items:center;gap:8px;font-size:11px;letter-spacing:0;text-transform:none;color:#b7b3a8;font-weight:600">' + (shown ? 'Hide' : 'Show') + '<input type="checkbox" class="pf-sw sm" id="seenSw"' + (shown ? ' checked' : '') + '></label></h3><div id="seenBody"' + (shown ? '' : ' style="display:none"') + '><div class="seen-row">' + box('terminal', 'Terminal') + box('lens', 'LENS') + box('pills', 'Pills') + '</div><div class="seen-note">Members only. Hover (or tap) a number to see who. LENS and Pills count from the day this went live; Terminal also uses the usage log. Left out: ' + (hn.length ? e(hn.join(', ')) : 'admins, TTM and Stokey') + '.</div></div>';
+      el.style.display = '';
+      el.innerHTML = '<h3 style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:0' + (shown ? ' 0 12px' : '') + '">Active in ' + rl + ' <span style="display:flex;align-items:center;gap:12px"><span class="seen-rg">' + RNG.map(x => '<button type="button" data-seenrg="' + x[0] + '"' + (x[0] === rg ? ' class="on"' : '') + '>' + x[1] + '</button>').join('') + '</span><label style="display:flex;align-items:center;gap:8px;font-size:11px;letter-spacing:0;text-transform:none;color:#b7b3a8;font-weight:600">' + (shown ? 'Hide' : 'Show') + '<input type="checkbox" class="pf-sw sm" id="seenSw"' + (shown ? ' checked' : '') + '></label></span></h3><div id="seenBody"' + (shown ? '' : ' style="display:none"') + '><div class="seen-row">' + box('terminal', 'Terminal') + box('lens', 'LENS') + box('pills', 'Pills') + '</div><div class="seen-note">Members only. Hover (or tap) a number to see who. LENS and Pills count from the day this went live; Terminal also uses the usage log. Left out: ' + (hn.length ? e(hn.join(', ')) : 'admins, TTM and Stokey') + '.</div></div>';
     }catch(err){}
   };
-  await paint(); if(!SEENT) SEENT = setInterval(() => { if(document.visibilityState === 'visible') paint(); }, 300000);
+  SEENP = paint; await paint(); if(!SEENT) SEENT = setInterval(() => { if(document.visibilityState === 'visible') paint(); }, 300000);
 }
+document.addEventListener('click', ev => { const g = ev.target.closest && ev.target.closest('[data-seenrg]'); if(g){ try{ localStorage.setItem('ttm_seen_rng', g.dataset.seenrg); }catch(err){} if(SEENP) SEENP(); } });
 document.addEventListener('change', ev => { if(ev.target && ev.target.id === 'seenSw'){ try{ localStorage.setItem('ttm_seen_show', ev.target.checked ? '1' : '0'); }catch(err){} const b = document.getElementById('seenBody'), h = ev.target.closest('h3'); if(b) b.style.display = ev.target.checked ? '' : 'none'; if(h){ h.style.marginBottom = ev.target.checked ? '12px' : '0'; ev.target.parentNode.firstChild.textContent = ev.target.checked ? 'Hide' : 'Show'; } } });
 document.addEventListener('click', ev => { const b = ev.target.closest && ev.target.closest('.seen-b'); document.querySelectorAll('.seen-b.open').forEach(x => { if(x !== b) x.classList.remove('open'); }); if(b) b.classList.toggle('open'); });
 function trkStart(){
