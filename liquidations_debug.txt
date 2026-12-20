@@ -1,23 +1,21 @@
-Run at 2026-12-20T01:17:49.208070+00:00
+Run at 2026-12-20T06:34:35.684171+00:00
 
 OKX: 571 swap contract sizes loaded
 Bybit: connected
 Binance: connected (wss://fstream.binance.com/market/ws/!forceOrder@arr)
 OKX: connected + subscribed
-OKX: raw message #1: {"event":"notice","msg":"WebSocket port 8443 will be retired soon. Please migrate to port 443.","code":"64010","connId":"725136ea"}
-Bybit: raw message #1 sample: {"success":true,"ret_msg":"","conn_id":"dcbq35roal5k0edgvop0-5jorf","req_id":"","op":"subscribe"}
+OKX: raw message #1: {"event":"notice","msg":"WebSocket port 8443 will be retired soon. Please migrate to port 443.","code":"64010","connId":"a69029f7"}
+Bybit: raw message #1 sample: {"success":true,"ret_msg":"","conn_id":"dcbq5mle74d26httjjk0-6s29t","req_id":"","op":"subscribe"}
 Bybit: subscribe ack -- success=True ret_msg=
-Bybit: raw message #2 sample: {"success":true,"ret_msg":"","conn_id":"dcbq35roal5k0edgvop0-5jorf","req_id":"","op":"subscribe"}
+Bybit: raw message #2 sample: {"success":true,"ret_msg":"","conn_id":"dcbq5mle74d26httjjk0-6s29t","req_id":"","op":"subscribe"}
 Bybit: subscribe ack -- success=True ret_msg=
-Bybit: raw message #3 sample: {"success":true,"ret_msg":"","conn_id":"dcbq35roal5k0edgvop0-5jorf","req_id":"","op":"subscribe"}
+Bybit: raw message #3 sample: {"success":true,"ret_msg":"","conn_id":"dcbq5mle74d26httjjk0-6s29t","req_id":"","op":"subscribe"}
 Bybit: subscribe ack -- success=True ret_msg=
-Bybit: raw message #4 sample: {"success":true,"ret_msg":"","conn_id":"dcbq35roal5k0edgvop0-5jorf","req_id":"","op":"subscribe"}
+Bybit: raw message #4 sample: {"success":true,"ret_msg":"","conn_id":"dcbq5mle74d26httjjk0-6s29t","req_id":"","op":"subscribe"}
 Bybit: subscribe ack -- success=True ret_msg=
-Bybit: raw message #5 sample: {"success":true,"ret_msg":"","conn_id":"dcbq35roal5k0edgvop0-5jorf","req_id":"","op":"subscribe"}
+Bybit: raw message #5 sample: {"success":true,"ret_msg":"","conn_id":"dcbq5mle74d26httjjk0-6s29t","req_id":"","op":"subscribe"}
 Bybit: subscribe ack -- success=True ret_msg=
-Bybit: raw message #6 sample: {"success":true,"ret_msg":"","conn_id":"dcbq35roal5k0edgvop0-5jorf","req_id":"","op":"subscribe"}
-Bybit: subscribe ack -- success=True ret_msg=
-Bybit: subscribe ack -- success=True ret_msg=
+Bybit: raw message #6 sample: {"success":true,"ret_msg":"","conn_id":"dcbq5mle74d26httjjk0-6s29t","req_id":"","op":"subscribe"}
 Bybit: subscribe ack -- success=True ret_msg=
 Bybit: subscribe ack -- success=True ret_msg=
 Bybit: subscribe ack -- success=True ret_msg=
@@ -31,6 +29,9 @@ Bybit: subscribe ack -- success=True ret_msg=
 Bybit: subscribe ack -- success=True ret_msg=
 Bybit: subscribe ack -- success=True ret_msg=
 Bybit: subscribe ack -- success=True ret_msg=
+Bybit: subscribe ack -- success=True ret_msg=
+Bybit: subscribe ack -- success=True ret_msg=
+OKX: raw message #2: {"event":"subscribe","arg":{"channel":"liquidation-orders","instType":"SWAP"},"connId":"a69029f7"}
 Bybit: subscribe ack -- success=False ret_msg=error:handler not found,topic:allLiquidation.PEPEUSDT
 Bybit: subscribe ack -- success=True ret_msg=
 Bybit: subscribe ack -- success=True ret_msg=
@@ -42,18 +43,17 @@ Bybit: subscribe ack -- success=True ret_msg=
 Bybit: subscribe ack -- success=True ret_msg=
 Bybit: subscribe ack -- success=True ret_msg=
 HTX: connected + subscribed
-OKX: raw message #2: {"event":"subscribe","arg":{"channel":"liquidation-orders","instType":"SWAP"},"connId":"725136ea"}
-HTX: message #1: {"status":"error","ts":1797729190693,"id":"ttm","err-code":"bad-request","err-msg":"invalid topic public.*.liquidation_orders"}
-Binance: first raw message sample: {"e":"forceOrder","E":1797729191106,"o":{"s":"WOOUSDT","S":"SELL","o":"LIMIT","f":"IOC","q":"43588","p":"0.00878","ap":"0.00891","X":"FILLED","l":"43588","z":"43588","T":1797729190104,"ps":"WOOUSDT","st":1}}
-OKX: raw message #3: {"arg":{"channel":"liquidation-orders","instType":"SWAP"},"data":[{"details":[{"bkLoss":"0","bkPx":"0.0009197","ccy":"","posSide":"long","side":"sell","sz":"12422","ts":"1797729220015"}],"instFamily":"ZIL-USDT","instId":"ZIL-USDT-SWAP","instType":"SWAP","uly":"ZIL-USDT"}]}
-Bybit: capture window closed, 30 raw messages received, 0 events parsed
-OKX: capture window closed, 12 raw messages, 10 liquidations parsed
+HTX: message #1: {"status":"error","ts":1797748196455,"id":"ttm","err-code":"bad-request","err-msg":"invalid topic public.*.liquidation_orders"}
+Binance: first raw message sample: {"e":"forceOrder","E":1797748197080,"o":{"s":"RESOLVUSDT","S":"BUY","o":"LIMIT","f":"IOC","q":"272418","p":"0.0133100","ap":"0.0129007","X":"FILLED","l":"4674","z":"272418","T":1797748196199,"ps":"RESOLVUSDT","st":1}}
+OKX: raw message #3: {"arg":{"channel":"liquidation-orders","instType":"SWAP"},"data":[{"details":[{"bkLoss":"0","bkPx":"0.012925","ccy":"","posSide":"short","side":"buy","sz":"1004","ts":"1797748197416"}],"instFamily":"RESOLV-USDT","instId":"RESOLV-USDT-SWAP","instType":"SWAP","uly":"RESOLV-USDT"}]}
+Bybit: capture window closed, 33 raw messages received, 1 events parsed
+OKX: capture window closed, 46 raw messages, 44 liquidations parsed
 HTX: capture window closed, 55 raw messages, 0 liquidations parsed
-Binance: capture window closed, 41 raw messages received, 1 events parsed
-Gate: 54 rows returned, 54 new liquidations counted
-Deribit: 7498 trades scanned, 0 liquidation entries counted
-Totals: 105 liquidations seen this run across 29 symbols; 184 5-min buckets kept
-Captured 1 new liquidation events this run
-Rolling log: 56 existing + 1 new -> 51 after dedupe/trim
-Mark prices: {'BTCUSDT': 46963.99, 'ETHUSDT': 1563.68}
+Binance: capture window closed, 96 raw messages received, 1 events parsed
+Gate: 148 rows returned, 148 new liquidations counted
+Deribit: 9107 trades scanned, 0 liquidation entries counted
+Totals: 291 liquidations seen this run across 51 symbols; 177 5-min buckets kept
+Captured 2 new liquidation events this run
+Rolling log: 51 existing + 2 new -> 47 after dedupe/trim
+Mark prices: {'BTCUSDT': 46601.73, 'ETHUSDT': 1551.79}
 Price history points: BTC=6 ETH=6
