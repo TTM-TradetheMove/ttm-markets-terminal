@@ -1,21 +1,21 @@
-Run at 2026-12-19T22:25:36.340955+00:00
+Run at 2026-12-20T01:17:49.208070+00:00
 
 OKX: 571 swap contract sizes loaded
-Binance: connected (wss://fstream.binance.com/market/ws/!forceOrder@arr)
 Bybit: connected
+Binance: connected (wss://fstream.binance.com/market/ws/!forceOrder@arr)
 OKX: connected + subscribed
-OKX: raw message #1: {"event":"notice","msg":"WebSocket port 8443 will be retired soon. Please migrate to port 443.","code":"64010","connId":"1e46d52d"}
-Bybit: raw message #1 sample: {"success":true,"ret_msg":"","conn_id":"dcbq43gnf92jrmpvhtrg-6joco","req_id":"","op":"subscribe"}
+OKX: raw message #1: {"event":"notice","msg":"WebSocket port 8443 will be retired soon. Please migrate to port 443.","code":"64010","connId":"725136ea"}
+Bybit: raw message #1 sample: {"success":true,"ret_msg":"","conn_id":"dcbq35roal5k0edgvop0-5jorf","req_id":"","op":"subscribe"}
 Bybit: subscribe ack -- success=True ret_msg=
-Bybit: raw message #2 sample: {"success":true,"ret_msg":"","conn_id":"dcbq43gnf92jrmpvhtrg-6joco","req_id":"","op":"subscribe"}
+Bybit: raw message #2 sample: {"success":true,"ret_msg":"","conn_id":"dcbq35roal5k0edgvop0-5jorf","req_id":"","op":"subscribe"}
 Bybit: subscribe ack -- success=True ret_msg=
-Bybit: raw message #3 sample: {"success":true,"ret_msg":"","conn_id":"dcbq43gnf92jrmpvhtrg-6joco","req_id":"","op":"subscribe"}
+Bybit: raw message #3 sample: {"success":true,"ret_msg":"","conn_id":"dcbq35roal5k0edgvop0-5jorf","req_id":"","op":"subscribe"}
 Bybit: subscribe ack -- success=True ret_msg=
-Bybit: raw message #4 sample: {"success":true,"ret_msg":"","conn_id":"dcbq43gnf92jrmpvhtrg-6joco","req_id":"","op":"subscribe"}
+Bybit: raw message #4 sample: {"success":true,"ret_msg":"","conn_id":"dcbq35roal5k0edgvop0-5jorf","req_id":"","op":"subscribe"}
 Bybit: subscribe ack -- success=True ret_msg=
-Bybit: raw message #5 sample: {"success":true,"ret_msg":"","conn_id":"dcbq43gnf92jrmpvhtrg-6joco","req_id":"","op":"subscribe"}
+Bybit: raw message #5 sample: {"success":true,"ret_msg":"","conn_id":"dcbq35roal5k0edgvop0-5jorf","req_id":"","op":"subscribe"}
 Bybit: subscribe ack -- success=True ret_msg=
-Bybit: raw message #6 sample: {"success":true,"ret_msg":"","conn_id":"dcbq43gnf92jrmpvhtrg-6joco","req_id":"","op":"subscribe"}
+Bybit: raw message #6 sample: {"success":true,"ret_msg":"","conn_id":"dcbq35roal5k0edgvop0-5jorf","req_id":"","op":"subscribe"}
 Bybit: subscribe ack -- success=True ret_msg=
 Bybit: subscribe ack -- success=True ret_msg=
 Bybit: subscribe ack -- success=True ret_msg=
@@ -41,19 +41,19 @@ Bybit: subscribe ack -- success=True ret_msg=
 Bybit: subscribe ack -- success=True ret_msg=
 Bybit: subscribe ack -- success=True ret_msg=
 Bybit: subscribe ack -- success=True ret_msg=
-OKX: raw message #2: {"event":"subscribe","arg":{"channel":"liquidation-orders","instType":"SWAP"},"connId":"1e46d52d"}
-Binance: first raw message sample: {"e":"forceOrder","E":1797718857117,"o":{"s":"ZILUSDT","S":"SELL","o":"LIMIT","f":"IOC","q":"18787","p":"0.0009580","ap":"0.0009751","X":"FILLED","l":"251","z":"18787","T":1797718856109,"ps":"ZILUSDT","st":1}}
 HTX: connected + subscribed
-HTX: message #1: {"status":"error","ts":1797718857443,"id":"ttm","err-code":"bad-request","err-msg":"invalid topic public.*.liquidation_orders"}
-OKX: raw message #3: {"arg":{"channel":"liquidation-orders","instType":"SWAP"},"data":[{"details":[{"bkLoss":"0","bkPx":"0.1338","ccy":"","posSide":"long","side":"sell","sz":"40.1","ts":"1797718884929"}],"instFamily":"ADA-USDT","instId":"ADA-USDT-SWAP","instType":"SWAP","uly":"ADA-USDT"}]}
-Bybit: capture window closed, 35 raw messages received, 0 events parsed
+OKX: raw message #2: {"event":"subscribe","arg":{"channel":"liquidation-orders","instType":"SWAP"},"connId":"725136ea"}
+HTX: message #1: {"status":"error","ts":1797729190693,"id":"ttm","err-code":"bad-request","err-msg":"invalid topic public.*.liquidation_orders"}
+Binance: first raw message sample: {"e":"forceOrder","E":1797729191106,"o":{"s":"WOOUSDT","S":"SELL","o":"LIMIT","f":"IOC","q":"43588","p":"0.00878","ap":"0.00891","X":"FILLED","l":"43588","z":"43588","T":1797729190104,"ps":"WOOUSDT","st":1}}
+OKX: raw message #3: {"arg":{"channel":"liquidation-orders","instType":"SWAP"},"data":[{"details":[{"bkLoss":"0","bkPx":"0.0009197","ccy":"","posSide":"long","side":"sell","sz":"12422","ts":"1797729220015"}],"instFamily":"ZIL-USDT","instId":"ZIL-USDT-SWAP","instType":"SWAP","uly":"ZIL-USDT"}]}
+Bybit: capture window closed, 30 raw messages received, 0 events parsed
 OKX: capture window closed, 12 raw messages, 10 liquidations parsed
 HTX: capture window closed, 55 raw messages, 0 liquidations parsed
-Binance: capture window closed, 40 raw messages received, 3 events parsed
-Gate: 134 rows returned, 134 new liquidations counted
-Deribit: 8956 trades scanned, 0 liquidation entries counted
-Totals: 189 liquidations seen this run across 42 symbols; 193 5-min buckets kept
-Captured 3 new liquidation events this run
-Rolling log: 69 existing + 3 new -> 56 after dedupe/trim
-Mark prices: {'BTCUSDT': 47112.71, 'ETHUSDT': 1558.14}
+Binance: capture window closed, 41 raw messages received, 1 events parsed
+Gate: 54 rows returned, 54 new liquidations counted
+Deribit: 7498 trades scanned, 0 liquidation entries counted
+Totals: 105 liquidations seen this run across 29 symbols; 184 5-min buckets kept
+Captured 1 new liquidation events this run
+Rolling log: 56 existing + 1 new -> 51 after dedupe/trim
+Mark prices: {'BTCUSDT': 46963.99, 'ETHUSDT': 1563.68}
 Price history points: BTC=6 ETH=6
