@@ -309,15 +309,21 @@ if(window.ResizeObserver){ var ro = new ResizeObserver(function(){ resize(); });
   tick(); iv = setInterval(tick, 1000);
   d.querySelector('.xx').onclick = function(){ try{ localStorage.setItem(KEY, day); }catch(e){} d.remove(); };
 })();</script>
-<script>(function(){ // Leaves a "last seen" mark for signed-in members (Admin counts only). Uses the sign-in already saved by the terminal; does nothing if signed out or expired.
+<script>(function(){ // Counts this visit for the Admin activity card (anonymous unless the member is signed in), and leaves a "last seen" mark for signed-in members. Respects Do Not Track.
   try{
-    if(navigator.doNotTrack === '1' || navigator.globalPrivacyControl === true) return;
-    var k = 'ttm_seen_pills', last = +localStorage.getItem(k) || 0; if(Date.now() - last < 15 * 60000) return;
-    var a = JSON.parse(localStorage.getItem('ttm_auth_v1') || 'null'); if(!a || !a.access || !a.exp || a.exp - 30000 < Date.now()) return;
-    var uid = JSON.parse(atob(a.access.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).sub; if(!uid) return;
+    if(navigator.doNotTrack === '1' || navigator.globalPrivacyControl === true || localStorage.getItem('ttm_no_track') === '1') return;
+    var rid = function(){ return Math.random().toString(36).slice(2, 10) + Math.random().toString(36).slice(2, 10); };
+    var vid = localStorage.getItem('ttm_vid_v1'); if(!vid){ vid = rid(); localStorage.setItem('ttm_vid_v1', vid); }
+    var sid = sessionStorage.getItem('ttm_sid_v1'); if(!sid){ sid = rid(); sessionStorage.setItem('ttm_sid_v1', sid); }
+    var a = null, uid = null; try{ a = JSON.parse(localStorage.getItem('ttm_auth_v1') || 'null'); if(a && a.access && a.exp && a.exp - 30000 > Date.now()) uid = JSON.parse(atob(a.access.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).sub || null; }catch(e){ uid = null; }
+    var dv = Math.min(screen.width || 1024, window.innerWidth || 1024) < 700 ? 'mobile' : Math.min(screen.width || 1024, window.innerWidth || 1024) < 1100 ? 'tablet' : 'desktop';
     fetch('../ttm_config.json').then(function(r){ return r.json(); }).then(function(c){
-      return fetch(c.supabase_url.replace(/\/$/, '') + '/rest/v1/ttm_seen?on_conflict=user_id,area', {method: 'POST', keepalive: true, headers: {apikey: c.supabase_anon_key, Authorization: 'Bearer ' + a.access, 'Content-Type': 'application/json', Prefer: 'resolution=merge-duplicates,return=minimal'}, body: JSON.stringify({user_id: uid, area: 'pills', ts: new Date().toISOString()})});
-    }).then(function(r){ if(r && r.ok) localStorage.setItem(k, String(Date.now())); }).catch(function(){});
+      var u = c.supabase_url.replace(/\/$/, ''), H = function(tk){ var h = {apikey: c.supabase_anon_key, 'Content-Type': 'application/json', Prefer: 'return=minimal'}; if(tk) h.Authorization = 'Bearer ' + tk; return h; };
+      if(!sessionStorage.getItem('ttm_pills_ev')){ sessionStorage.setItem('ttm_pills_ev', '1'); fetch(u + '/rest/v1/ttm_events', {method: 'POST', keepalive: true, headers: H(uid ? a.access : null), body: JSON.stringify({vid: vid, sid: sid, uid: uid, pg: 'pills', ev: 'start', tg: null, dv: dv, p: {}})}).catch(function(){}); }
+      var k = 'ttm_seen_pills', last = +localStorage.getItem(k) || 0; if(!uid || Date.now() - last < 15 * 60000) return;
+      var h = H(a.access); h.Prefer = 'resolution=merge-duplicates,return=minimal';
+      return fetch(u + '/rest/v1/ttm_seen?on_conflict=user_id,area', {method: 'POST', keepalive: true, headers: h, body: JSON.stringify({user_id: uid, area: 'pills', ts: new Date().toISOString()})}).then(function(r){ if(r && r.ok) localStorage.setItem(k, String(Date.now())); });
+    }).catch(function(){});
   }catch(e){}
 })();</script>
 <script src="../ttmwm.js?v=1"></script>
