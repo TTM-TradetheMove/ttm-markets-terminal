@@ -758,7 +758,7 @@ let TZ = ls('tz', 'local'); if(!TZS.some(z => z[0] === TZ)) TZ = 'local';
 const tzo = () => TZ === 'local' ? undefined : TZ;
 const fmtTime = (t, step) => { try{ return step >= 864e5 ? new Date(t).toLocaleDateString(undefined, {month: 'short', day: 'numeric', year: '2-digit', timeZone: 'UTC'}) : new Date(t).toLocaleString(undefined, {month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false, timeZone: tzo()}); }catch(e){ return new Date(t).toLocaleString(); } };
 const tzAbbr = () => { try{ const p = new Intl.DateTimeFormat('en-US', {timeZone: tzo(), timeZoneName: 'short'}).formatToParts(new Date()).find(x => x.type === 'timeZoneName'); return p ? p.value : ''; }catch(e){ return ''; } };
-window.ttmLensRefresh = () => { if(!S) return; try{ S.draw = ls(dk(S.sym), []); S.inds = ls('inds', S.inds); S.alerts = ls('alerts', S.alerts); S.sel = null; S.hist = []; S.lastSaved = JSON.stringify(S.draw); S.lastKey = dk(S.sym); selBar(); wlRender(); paint(); }catch(e){} };
+window.ttmLensRefresh = () => { if(!S) return; try{ S.draw = ls(dk(S.sym), []); S.inds = ls('inds', S.inds); S.alerts = ls('alerts', S.alerts); try{ window.TTM_HLV_MIG && window.TTM_HLV_MIG(); }catch(x){} S.sel = null; S.hist = []; S.lastSaved = JSON.stringify(S.draw); S.lastKey = dk(S.sym); selBar(); wlRender(); paint(); }catch(e){} };
 function open(o){ o = o || {}; PANE = o.pane ? String(o.pane) : ''; BACKTO = String(o.back || '');
   close(); o = o || {};
   let RL = false; try{ RL = !PANE && ((performance.getEntriesByType('navigation')[0] || {}).type === 'reload'); }catch(e){}   // a refresh goes back to the ticker, exchange and time frame you were last on, even if the link carries a different one
@@ -766,6 +766,7 @@ function open(o){ o = o || {}; PANE = o.pane ? String(o.pane) : ''; BACKTO = Str
   const exk = o.ex && EX[o.ex] && exOk(o.ex) ? o.ex : (ls('ex', 'bybit_perp') in EX ? ls('ex', 'bybit_perp') : 'bybit_perp'), sym = String(o.sym || ls('sym', 'BTC')).toUpperCase().replace(/USDT$/, ''), tf = TFS.includes(o.tf) ? o.tf : ls('tf', '1h');
   if(!PANE){ lsSet('sym', sym); lsSet('ex', exk); lsSet('tf', tf); } if(PANE && window.__layPane) window.__layPane();
   S = {lg: !!ls('lg', false), cmp: ls('cmp', null), ovs: ls('ovs', []), ex: exk, sym, tf, data: [], v0: 0, vn: 90, pv: null, tool: null, pts: [], mv: null, cross: null, draw: [], inds: ls('inds', {ema21: 1, ema50: 1, vol: 1}), rp: {on: false, pick: false, idx: 0, play: false, speed: 1}, tok: 0, done: false, loading: false, list: {}, orders: o.orders || [], ordSym: sym, embedded: !!o.embedded, magnet: ls('magnet2', false), alerts: ls('alerts', {phone: true, on: {}}), fired: {}}; S.draw = ls(dk(sym), []); S.col = '#e8e8e8'; alSrvStart(); setTimeout(() => { try{ alChips(); }catch(e){} }, 1500); if(!Array.isArray(S.ovs)) S.ovs = []; if(S.cmp && S.cmp.ov){ S.ovs.push({ex: cmpEx(S.cmp), sym: S.cmp.sym, col: OVCOL[0], on: true}); S.cmp.ov = false; lsSet('cmp', S.cmp); lsSet('ovs', S.ovs); }
+  try{ window.TTM_HLV_MIG && window.TTM_HLV_MIG(); }catch(x){}
   if(!document.getElementById('ttcCss')){ const st = document.createElement('style'); st.id = 'ttcCss'; st.textContent = css; document.head.appendChild(st); }
   logo.src = BASE + 'img/lens-192.png'; logo.onload = paint;
   const m = document.createElement('div'); m.id = 'ttc';
@@ -1647,7 +1648,7 @@ function fibPop(){ popClose(); const q = sel => document.querySelector('#ttc ' +
 }
 /* ---------- pointer ---------- */
 /* ---------- cloud alerts: the server keeps watching a coin + time frame (and your drawing alerts) when LENS is closed ---------- */
-const CL_EX = {bybit_perp: 1, bybit_spot: 1, binance_perp: 1, binance_spot: 1}, CL_TF = {'1m': 1, '5m': 1, '15m': 1, '30m': 1, '1h': 1, '4h': 1, '1d': 1, '1w': 1}, CL_IND = {tlb: 1, ema13: 1, ema21: 1, ema50: 1, ema100: 1, ema200: 1, sma20: 1, rsi: 1, stochrsi: 1, macd: 1, mom: 1, roc: 1, stoch: 1, cci: 1, wr: 1, mfi: 1, bb: 1, st: 1, ichi: 1, rsic: 1, bbfade: 1, gdx: 1, mon: 1, wkh: 1, kl_d: 1, kl_w: 1, kl_m: 1, kl_q: 1, kl_y: 1};
+const CL_EX = {bybit_perp: 1, bybit_spot: 1, binance_perp: 1, binance_spot: 1}, CL_TF = {'1m': 1, '5m': 1, '15m': 1, '30m': 1, '1h': 1, '4h': 1, '1d': 1, '1w': 1}, CL_IND = {tlb: 1, ema13: 1, ema21: 1, ema50: 1, ema100: 1, ema200: 1, sma20: 1, rsi: 1, stochrsi: 1, macd: 1, mom: 1, roc: 1, stoch: 1, cci: 1, wr: 1, mfi: 1, bb: 1, st: 1, ichi: 1, rsic: 1, bbfade: 1, gdx: 1, hlv: 1, mon: 1, wkh: 1, kl_d: 1, kl_w: 1, kl_m: 1, kl_q: 1, kl_y: 1};
 /* cloud limits by plan: n = slots (one ticker on one time frame), ind = indicators on each slot. The server applies the same numbers (PLAN_LIM in lens-alerts/calc.ts), keep the two in step.
    Watches made before CL_CUT (19 Dec 2026, when the limits came in) are always kept; they still use up slots. */
 const CL_LIM = [{nm: 'TTM LENS', n: 5, ind: 3}, {nm: 'Premium', n: 10, ind: 6}, {nm: 'Pro', n: 50, ind: 99}], CL_CUT = 1797685200000;

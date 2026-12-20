@@ -255,6 +255,58 @@ Object.keys(KLP).forEach(id => { const L = KLP[id];
 });
 
 
+/* 14b. High & Low Levels (TTM): Monday / weekend high and low plus the open and previous high / low / close of the day, week, month, quarter and year, in one indicator.
+   Every line has its own slide switch and colour; labels look like the limit-order labels. Replaces the separate Monday, Weekend and Key level indicators (those stay only for people who still use them). */
+const HLG = [
+  {id: 'mon', n: 'Monday', c: '#e8b038', L: [['mh', 'Monday High', 1], ['ml', 'Monday Low', 1]]},
+  {id: 'wkd', n: 'Weekend', c: '#f5f5f5', L: [['wh', 'Weekend High', 1], ['wl', 'Weekend Low', 1]]},
+  {id: 'd', n: 'Daily', c: '#9aa3b5', L: [['d_o', 'Daily Open', 0], ['d_h', 'Prev Day High', 1], ['d_l', 'Prev Day Low', 1], ['d_c', 'Prev Day Close', 0]]},
+  {id: 'w', n: 'Weekly', c: '#4aa3ff', L: [['w_o', 'Weekly Open', 0], ['w_h', 'Prev Week High', 1], ['w_l', 'Prev Week Low', 1], ['w_c', 'Prev Week Close', 0]]},
+  {id: 'm', n: 'Monthly', c: '#b18cff', L: [['m_o', 'Monthly Open', 0], ['m_h', 'Prev Month High', 1], ['m_l', 'Prev Month Low', 1], ['m_c', 'Prev Month Close', 0]]},
+  {id: 'q', n: 'Quarterly', c: '#ff9f43', L: [['q_o', 'Quarterly Open', 0], ['q_h', 'Prev Quarter High', 0], ['q_l', 'Prev Quarter Low', 0], ['q_c', 'Prev Quarter Close', 0]]},
+  {id: 'y', n: 'Yearly', c: '#ff6b9d', L: [['y_o', 'Yearly Open', 0], ['y_h', 'Prev Year High', 0], ['y_l', 'Prev Year Low', 0], ['y_c', 'Prev Year Close', 0]]}
+];
+const HLL = []; HLG.forEach(g => g.L.forEach(z => HLL.push({k: z[0], n: z[1], on: z[2], g: g.id, c: g.c, open: /_o$/.test(z[0]) || /_c$/.test(z[0]) ? true : false})));
+const hlvCfg = () => { const u = LSX().ls('hlvcfg', {}) || {}, o = {}; HLL.forEach(l => { const x = u[l.k] || {}; o[l.k] = {on: x.on == null ? !!l.on : !!x.on, col: x.col || l.c}; }); o._lab = u._lab == null ? true : !!u._lab; o._pr = u._pr == null ? true : !!u._pr; return o; };
+function hlvLevels(D){ const out = {}; if(!D || D.length < 3) return out; const m = dayMon(D), w = dayWke(D);
+  if(m){ out.mh = {v: m.hi, t0: m.t0, from: m.t0 + 864e5}; out.ml = {v: m.lo, t0: m.t0, from: m.t0 + 864e5}; } if(w){ out.wh = {v: w.hi, t0: w.t0, from: w.t0 + 2 * 864e5}; out.wl = {v: w.lo, t0: w.t0, from: w.t0 + 2 * 864e5}; }
+  Object.keys(KLP).forEach(p => { const G = klGroups(D, KLP[p].k); if(G.length < 2) return; const cur = G[G.length - 1], pv = G[G.length - 2]; out[p + '_o'] = {v: cur.o, t0: cur.t, from: cur.t}; out[p + '_h'] = {v: pv.h, t0: cur.t, from: cur.t}; out[p + '_l'] = {v: pv.l, t0: cur.t, from: cur.t}; out[p + '_c'] = {v: pv.c, t0: cur.t, from: cur.t}; });
+  return out; }
+function hlvDaily(a){ const S = a.S, key = S.ex + ':' + S.sym; let e = KL[key]; if(!e || (Date.now() - e.t > 9e5 && !e.busy)){ if(!e) e = KL[key] = {t: 0, D: null, busy: false}; e.busy = true; try{ a.daily(S.sym, 1000).then(D => { e.D = D; e.t = Date.now(); e.busy = false; a.repaint(); }).catch(() => { e.busy = false; e.t = Date.now(); }); }catch(x){ e.busy = false; e.t = Date.now(); } } return e.D; }
+push({id: 'hlv', name: 'High & Low Levels (TTM)', pane: 'overlay', ttm: true, calc: () => null, ver: () => JSON.stringify(LSX().ls('hlvcfg', {})),
+  alerts: lvX(HLL.map(l => ({k: l.k, name: 'Price touched ' + l.n}))),
+  alertHits: r => { const S = lvS(), e = S && KL[S.ex + ':' + S.sym]; if(!e || !e.D) return []; const V = hlvLevels(e.D); return lvHits(r, HLL.filter(l => V[l.k]).map(l => ({k: l.k, v: V[l.k].v, from: V[l.k].from}))); },
+  over: a => { const {c, g, X, Y, d} = a; if(!d.length) return; const D = hlvDaily(a); if(!D) return; const V = hlvLevels(D), cf = hlvCfg(), step = d.length > 1 ? d[1].t - d[0].t : 36e5, T = [];
+    c.save(); c.beginPath(); c.rect(0, g.mT, g.pw, g.mB - g.mT); c.clip();
+    HLL.forEach(l => { const q = cf[l.k], z = V[l.k]; if(!q.on || !z) return; const y = Y(z.v); if(y < g.mT - 4 || y > g.mB + 4) return; const x0 = Math.max(0, X((z.t0 - d[0].t) / step)); if(x0 > g.pw) return;
+      c.strokeStyle = q.col; c.lineWidth = l.open ? 1.6 : 1.3; c.setLineDash(l.open ? [] : [7, 4]); c.beginPath(); c.moveTo(x0, y); c.lineTo(g.pw, y); c.stroke(); c.setLineDash([]); T.push({y, col: q.col, t: l.n + (cf._pr ? '  ' + a.fx(z.v) : '')}); });
+    if(cf._lab && T.length){ T.sort((p1, p2) => p1.y - p2.y); T.forEach((z, i) => { z.ly = i && T[i - 1].ly + 17 > z.y ? T[i - 1].ly + 17 : z.y; });
+      c.font = '800 11px system-ui,sans-serif'; c.textBaseline = 'middle'; T.forEach(z => { const lw = Math.ceil(c.measureText(z.t).width) + 12; c.fillStyle = z.col; c.fillRect(g.pw - 42 - lw, z.ly - 8, lw, 16); c.fillStyle = '#111'; c.textAlign = 'center'; c.fillText(z.t, g.pw - 42 - lw / 2, z.ly + 1); }); c.textAlign = 'left'; c.font = '11px system-ui,sans-serif'; }
+    c.restore(); c.lineWidth = 1; },
+  settings: p => { const cf = hlvCfg(), rp = () => { try{ window.TTM_REPAINT(); }catch(e){} }, sw = (k, on, f) => '<input type="checkbox" class="pf-sw sm" data-k="' + k + '" data-f="' + f + '"' + (on ? ' checked' : '') + '>';
+    const row = l => { const q = cf[l.k]; return '<div style="display:flex;align-items:center;gap:10px;margin:6px 0 6px 6px">' + sw(l.k, q.on, 'on') + '<span style="flex:1;font-size:13px">' + l.n + '</span><input type="color" data-k="' + l.k + '" data-f="col" value="' + q.col + '" style="width:38px;height:26px;padding:0;border:0;background:none"></div>'; };
+    p.innerHTML = '<b style="color:#e8b038;font-size:13px">High & Low Levels</b><div style="font-size:11px;color:#8b8f9a;margin:4px 0 8px">Slide a line on to show it, pick its colour. Each line can also give an alert (Alerts button).</div>' +
+      '<div style="display:flex;align-items:center;gap:10px;margin:6px 0">' + sw('_lab', cf._lab, 'opt') + '<span style="font-size:13px">Show labels on the chart</span></div><div style="display:flex;align-items:center;gap:10px;margin:6px 0 10px">' + sw('_pr', cf._pr, 'opt') + '<span style="font-size:13px">Show the price in the label</span></div>' +
+      HLG.map(g => { const all = g.L.every(z => cf[z[0]].on); return '<div style="border-top:1px solid rgba(255,255,255,.1);margin-top:8px;padding-top:6px"><div style="display:flex;align-items:center;gap:10px"><b style="flex:1;font-size:12px;letter-spacing:.8px;text-transform:uppercase;color:' + g.c + '">' + g.n + '</b><span style="font-size:11px;color:#8b8f9a">All</span><input type="checkbox" class="pf-sw sm" data-g="' + g.id + '"' + (all ? ' checked' : '') + '><input type="color" data-gc="' + g.id + '" value="' + g.c + '" title="One colour for the whole group" style="width:38px;height:26px;padding:0;border:0;background:none"></div>' + HLL.filter(l => l.g === g.id).map(row).join('') + '</div>'; }).join('') + '<div style="margin-top:12px"><button type="button" data-reset="1" style="background:transparent;border:1px solid #555;color:#ccc;border-radius:6px;padding:4px 10px;cursor:pointer">Reset to defaults</button></div>';
+    const save = fn => { const u = LSX().ls('hlvcfg', {}) || {}; fn(u); LSX().lsSet('hlvcfg', u); rp(); };
+    p.onchange = p.oninput = e => { const t = e.target; if(t.dataset.g){ save(u => HLL.filter(l => l.g === t.dataset.g).forEach(l => { u[l.k] = Object.assign({}, u[l.k], {on: t.checked}); })); p.querySelectorAll('input[data-f="on"]').forEach(x => { const l = HLL.find(z => z.k === x.dataset.k); if(l && l.g === t.dataset.g) x.checked = t.checked; }); return; }
+      if(t.dataset.gc){ save(u => HLL.filter(l => l.g === t.dataset.gc).forEach(l => { u[l.k] = Object.assign({}, u[l.k], {col: t.value}); })); p.querySelectorAll('input[data-f="col"]').forEach(x => { const l = HLL.find(z => z.k === x.dataset.k); if(l && l.g === t.dataset.gc) x.value = t.value; }); return; }
+      const k = t.dataset.k, f = t.dataset.f; if(!k) return; save(u => { if(f === 'opt') u[k] = t.checked; else u[k] = Object.assign({}, u[k], {[f]: f === 'on' ? t.checked : t.value}); }); };
+    p.onclick = e => { const b = e.target.closest('button'); if(b && b.dataset.reset){ LSX().lsSet('hlvcfg', {}); rp(); o2(p); } }; const o2 = q => { try{ q.innerHTML = ''; (L.find(z => z.id === 'hlv').settings)(q); }catch(x){} }; }});
+/* the old separate level indicators stay only for people who still use them (in a chart, an alert or a cloud watch) */
+const hlvOld = ['mon', 'wkh', 'kl_d', 'kl_w', 'kl_m', 'kl_q', 'kl_y'];
+const hlvUsed = id => { try{ const S = lvS(); if(S && S.inds && S.inds[id]) return true; if(S && S.alerts && S.alerts.on && Object.keys(S.alerts.on).some(k => S.alerts.on[k] && k.indexOf(id + '.') === 0)) return true;
+  const has = A => Array.isArray(A) && A.some(x => x && x.on && Object.keys(x.on).some(k => x.on[k] && k.indexOf(id + '.') === 0)); const LS = LSX(); return has(LS.ls('srvw', [])) || has(LS.ls('wlal', [])); }catch(e){ return false; } };
+hlvOld.forEach(id => { const o = L.find(x => x.id === id); if(o){ o.gate = () => hlvUsed(id); o.name = o.name + ' (old: use High & Low Levels)'; } });
+/* one-time move for anyone using the old ones in a chart: they are switched off, the matching lines of High & Low Levels are switched on, and chart alerts are renamed */
+window.TTM_HLV_MIG = () => { try{ const S = lvS(); if(!S || !S.inds) return; const LS = LSX(), old = hlvOld.filter(id => S.inds[id]), A = S.alerts && S.alerts.on ? Object.keys(S.alerts.on).filter(k => hlvOld.indexOf(k.split('.')[0]) >= 0) : [];
+    if(!old.length && !A.length) return;
+    const u = LS.ls('hlvcfg', null), fresh = !u, cfg = u || {}; if(fresh) HLL.forEach(l => { cfg[l.k] = {on: false}; });
+    const lines = id => id === 'mon' ? ['mh', 'ml'] : id === 'wkh' ? ['wh', 'wl'] : ['o', 'h', 'l', 'c'].map(z => id[3] + '_' + z);
+    old.forEach(id => { lines(id).forEach(k => { cfg[k] = Object.assign({}, cfg[k], {on: true}); }); S.inds[id] = 0; }); if(old.length){ S.inds.hlv = 1; LS.lsSet('hlvcfg', cfg); LS.lsSet('inds', S.inds); }
+    if(A.length){ A.forEach(k => { const i = k.indexOf('.'), id = k.slice(0, i), rest = k.slice(i + 1), nk = 'hlv.' + (id === 'mon' || id === 'wkh' ? rest : id[3] + '_' + rest); if(S.alerts.on[k]) S.alerts.on[nk] = 1; delete S.alerts.on[k]; }); LS.lsSet('alerts', S.alerts); }
+  }catch(e){} };
+
 /* 15. Eclipse cycles: vertical lines named Lunar 1-4 (red) and Solar 1-4 (green), same data as the Eclipse screen */
 const ECL = (() => { const DAYMS = 864e5;
 const LD = '2011-06-15T,2011-12-10T,2012-06-04P,2012-11-28N,2013-04-25P,2013-05-25N,2013-10-18N,2014-04-15T,2014-10-08T,2015-04-04T,2015-09-28T,2016-03-23N,2016-09-16N,2017-02-11N,2017-08-07P,2018-01-31T,2018-07-27T,2019-01-21T,2019-07-16P,2020-01-10N,2020-06-05N,2020-07-05N,2020-11-30N,2021-05-26T,2021-11-19P,2022-05-16T,2022-11-08T,2023-05-05N,2023-10-28P,2024-03-25N,2024-09-18P,2025-03-14T,2025-09-07T,2026-03-03T,2026-08-28P,2027-02-20N,2027-07-18N,2027-08-17N,2028-01-12P,2028-07-06P,2028-12-31T,2029-06-26T,2029-12-20T,2030-06-15P,2030-12-09N,2031-05-07N,2031-06-05N,2031-10-30N,2032-04-25T,2032-10-18T,2033-04-14T,2033-10-08T,2034-04-03N,2034-09-28P,2035-02-22N,2035-08-19P,2036-02-11T,2036-08-07T,2037-01-31T,2037-07-27P,2038-01-21N,2038-06-17N,2038-07-16N,2038-12-11N,2039-06-06P,2039-11-30P,2040-05-26T,2040-11-18T'.split(',');
