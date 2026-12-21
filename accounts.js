@@ -1697,21 +1697,26 @@ async function gifSearch(q){
   try{ const r = await fetch('https://api.giphy.com/v1/gifs/' + (q ? 'search' : 'trending') + '?api_key=' + encodeURIComponent(CFG.giphy_key) + '&limit=18&rating=pg' + (q ? '&q=' + encodeURIComponent(q) : '')); const j = await r.json();
     res.innerHTML = (j.data || []).map(g => `<img src="${e(g.images.fixed_height_small.url)}" data-gif="${e(g.id)}" alt="" style="width:100%;height:90px;object-fit:cover;border-radius:6px;cursor:pointer">`).join('') || '<p class="calendar-note">No GIFs found.</p>'; }catch(err){ res.innerHTML = '<p class="calendar-note">GIF search is not available right now.</p>'; }
 }
+document.addEventListener('dragover', ev => { const z = ev.target.closest && ev.target.closest('#gfDrop'); if(z){ ev.preventDefault(); z.style.borderColor = '#e8b038'; z.style.background = 'rgba(232,176,56,.08)'; } });
+document.addEventListener('dragleave', ev => { const z = ev.target.closest && ev.target.closest('#gfDrop'); if(z){ z.style.borderColor = '#6b5320'; z.style.background = ''; } });
+document.addEventListener('drop', ev => { const z = ev.target.closest && ev.target.closest('#gfDrop'); if(!z) return; ev.preventDefault(); z.style.borderColor = '#6b5320'; z.style.background = ''; const fs = Array.from(ev.dataTransfer && ev.dataTransfer.files || []); if(fs.length) gfUpload(fs); });
 // Admin: GIF library. Files go to the public ttm-gifs bucket and each gets a row in ttm_gifs (name + tags for search). Members pick them from the TTM GIFs tab in chat.
 function gifAdminHtml(){ return `<div class="rr-card"><h3>GIF library (chat)</h3><p class="calendar-note" style="margin:0 0 10px">GIFs you add here show up for members in the chat GIF picker, on the TTM GIFs tab, and members can search them by name or tag. GIF or WebP files up to 3 MB.</p>
+  <div id="gfDrop" style="border:2px dashed #6b5320;border-radius:12px;padding:22px 12px;text-align:center;margin-bottom:10px;color:#cdb676;font-size:14px">Drag and drop GIF files here (as many as you like). Each is added straight away, named from its file name.</div>
   <div class="rr-acts" style="margin:0;align-items:center;flex-wrap:wrap"><input type="file" id="gfFile" accept="image/gif,image/webp" multiple><input id="gfName" placeholder="Name (one file) or leave blank to use file names" style="flex:1;min-width:180px"><input id="gfTags" placeholder="Tags, e.g. moon, pump, celebrate" style="flex:1;min-width:160px"><button class="rr-btn" data-gfup="1">Upload</button></div>
   <p class="calendar-note" id="gfNote" style="margin:8px 0 0"></p><div id="gfList" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px;margin-top:8px"></div></div>`; }
 async function gfLoad(){ const l = $('gfList'); if(!l) return; GL.list = null; const lib = await gifLib();
   l.innerHTML = lib.map(g => `<div style="position:relative"><img src="${e(g.url)}" loading="lazy" alt="" style="width:100%;height:90px;object-fit:cover;border-radius:6px"><div style="font-size:11px;opacity:.8;margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${e(g.name + (g.tags ? ' · ' + g.tags : ''))}">${e(g.name)}</div><button data-gfdel="${g.id}" title="Delete" style="position:absolute;top:3px;right:3px;padding:0 6px;border-radius:5px;border:1px solid #555;background:rgba(0,0,0,.7);color:#fff;cursor:pointer">✕</button></div>`).join('') || '<p class="calendar-note">No GIFs yet.</p>'; }
-async function gfUpload(){
-  const n = $('gfNote'), fs = Array.from(($('gfFile') || {}).files || []); if(!fs.length){ if(n) n.textContent = 'Choose one or more GIF files first.'; return; }
-  const nm = ($('gfName').value || '').trim(), tg = ($('gfTags').value || '').trim(), t = await token(); let ok = 0, bad = [];
+const gfNice = f => String(f).replace(/\.(gif|webp)$/i, '').replace(/^ttm[-_ ]+/i, '').replace(/[-_]+/g, ' ').trim();
+async function gfUpload(list){
+  const n = $('gfNote'), fs = list || Array.from(($('gfFile') || {}).files || []); if(!fs.length){ if(n) n.textContent = 'Choose one or more GIF files first.'; return; }
+  const nm = list ? '' : ($('gfName').value || '').trim(), tg0 = ($('gfTags').value || '').trim(), t = await token(); let ok = 0, bad = [];
   for(const f of fs){
     if(!/^image\/(gif|webp)$/.test(f.type)){ bad.push(f.name + ' (not a GIF or WebP)'); continue; } if(f.size > 3145728){ bad.push(f.name + ' (over 3 MB)'); continue; }
     if(n) n.textContent = 'Uploading ' + (ok + bad.length + 1) + ' of ' + fs.length + '…';
     const path = Date.now() + '-' + Math.random().toString(36).slice(2, 8) + (f.type === 'image/webp' ? '.webp' : '.gif');
     try{ const up = await fetch(CFG.url + '/storage/v1/object/ttm-gifs/' + path, {method: 'POST', headers: {apikey: CFG.key, Authorization: 'Bearer ' + t, 'Content-Type': f.type}, body: f}); if(!up.ok){ bad.push(f.name + ' (upload failed ' + up.status + ')'); continue; }
-      const r = await api('/rest/v1/ttm_gifs', {method: 'POST', headers: {Prefer: 'return=minimal'}, body: JSON.stringify({name: (fs.length === 1 && nm ? nm : f.name.replace(/\.(gif|webp)$/i, '')).slice(0, 80), tags: tg.slice(0, 200), url: CFG.url + '/storage/v1/object/public/ttm-gifs/' + path, path})});
+      const r = await api('/rest/v1/ttm_gifs', {method: 'POST', headers: {Prefer: 'return=minimal'}, body: JSON.stringify({name: (fs.length === 1 && nm ? nm : gfNice(f.name)).slice(0, 80), tags: [tg0, gfNice(f.name)].filter(Boolean).join(', ').slice(0, 200), url: CFG.url + '/storage/v1/object/public/ttm-gifs/' + path, path})});
       if(r.ok) ok++; else bad.push(f.name + ' (could not save: ' + (r.json && r.json.message || r.status) + ')'); }catch(x){ bad.push(f.name + ' (network error)'); }
   }
   if(n) n.textContent = ok + ' added.' + (bad.length ? ' Not added: ' + bad.join('; ') + '. If every upload failed, run supabase/gif_library.sql once.' : ''); $('gfFile').value = ''; if(ok) gfLoad();
