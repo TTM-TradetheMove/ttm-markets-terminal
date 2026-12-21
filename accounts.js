@@ -363,7 +363,7 @@ document.addEventListener('click', async ev => {
   else if(t.id === 'rmMuteBtn'){ await rmMuteForm(); }
   else if(t.dataset && t.dataset.rmunmute){ await api('/rest/v1/ttm_room_mutes?user_id=eq.' + t.dataset.rmunmute + '&room=eq.' + (t.dataset.rmroom || 'all'), {method: 'DELETE'}); rmMutesLoad(); }
   else if(t.id === 'rmGifBtn'){ const b = $('rmGifBox'); if(!b) return; const open = b.style.display === 'none'; b.style.display = open ? 'block' : 'none'; if(open) gifPanel(); }
-  else if(t.dataset && t.dataset.ttmgif){ const i = $('rmIn'); if(i){ i.value = (i.value ? i.value + ' ' : '') + t.dataset.ttmgif; i.focus(); $('rmGifBox').style.display = 'none'; } }
+  else if(t.dataset && t.dataset.ttmgif){ const i = $('rmIn'); if(i){ const had = !!(i.value || '').trim(); i.value = (i.value ? i.value + ' ' : '') + t.dataset.ttmgif; $('rmGifBox').style.display = 'none'; if(had) i.focus(); else rmSend(); } }
   else if(t.dataset && t.dataset.gtab){ GL.tab = t.dataset.gtab; gifPanel(); }
   else if(t.dataset && t.dataset.gfup){ gfUpload(); }
   else if(t.dataset && t.dataset.gfdel){ if(!confirm('Delete this GIF from the library? Messages that already used it will stop showing it.')) return; const g = (GL.list || []).find(x => String(x.id) === t.dataset.gfdel); await api('/rest/v1/ttm_gifs?id=eq.' + encodeURIComponent(t.dataset.gfdel), {method: 'DELETE'}); if(g && g.url){ try{ await fetch(CFG.url + '/storage/v1/object/ttm-gifs/' + g.url.split('/ttm-gifs/')[1], {method: 'DELETE', headers: {apikey: CFG.key, Authorization: 'Bearer ' + await token()}}); }catch(x){} } gfLoad(); }
