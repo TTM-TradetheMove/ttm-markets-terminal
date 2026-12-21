@@ -5429,7 +5429,7 @@ function syncOrders(x){
   x.fill = f.length ? 'filled' : 'pending';
 }
 function ensureOrders(x){   // turn a single-entry trade into an order list (the current position becomes order 1)
-  if(x.orders) return; const sn = x.snap, pp = priceOf(sn.asset);
+  if(x.orders) return; const sn = x.snap, pp = priceFor(x);
   x.orders = [{id: uid() + 'o', p: sn.E, m: sn.margin, side: x.side || (pp && pp.live ? (pp.p > sn.E ? 1 : -1) : null), filled: x.fill !== 'pending', ft: x.fill !== 'pending' ? (x.opened || x.t) : null}];
 }
 function settle(sn, hits, rest){
@@ -5734,7 +5734,7 @@ function drawModal(){
   $('rrModalBody').innerHTML = `<h3>Close / update trade</h3><p style="margin:0 0 12px;font-size:13.5px"><b>${esc(x.name)}</b> · ${esc(sn.asset)} ${sn.long ? 'long' : 'short'} · entry ${pr(sn.E)} · stop ${pr(sn.SL)} · margin locked ${usd(sn.margin)}</p>` +
     optBox('full', 'Fully played out (all targets hit)', 'Every take-profit was reached. Adds your planned profit to the account.') + optBox('sl', 'Stop loss hit', 'Stopped out for the planned loss. Takes the risk amount off the account.') +
     optBox('price', 'Close at a price (live price, full or part)', 'Close all or a share of the position at the live price or a price you type. A part close books that share and leaves the rest open.') +
-    (cur.mode === 'price' ? (() => { const lv = priceOf(sn.asset); return `<div style="margin:2px 0 12px 4px"><div style="font-size:12px;color:var(--mute);margin-bottom:6px">Exit price (USD)</div>
+    (cur.mode === 'price' ? (() => { const lv = priceFor(x); return `<div style="margin:2px 0 12px 4px"><div style="font-size:12px;color:var(--mute);margin-bottom:6px">Exit price (USD)</div>
       <div style="display:flex;gap:8px;flex-wrap:wrap"><input id="rrPrice" type="number" step="any" inputmode="decimal" placeholder="Exit price" value="${esc(cur.price)}" style="flex:1;min-width:140px;box-sizing:border-box;background:rgba(255,255,255,.04);border:1px solid var(--line);color:var(--text);border-radius:8px;padding:9px 10px;font:inherit"><button type="button" class="rr-btn ghost sm" id="rrUseLive" ${lv ? '' : 'disabled'}>${lv ? 'Use live price (' + pr(lv.p) + ')' : 'Live price not available'}</button></div>
       <div style="font-size:12px;color:var(--mute);margin:10px 0 6px">How much of the position</div>
       <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">${[25, 50, 75, 100].map(v => `<button type="button" class="rr-btn ${num(cur.pctTxt) === v ? '' : 'ghost'} sm" data-pct="${v}">${v === 100 ? 'Full 100%' : v + '%'}</button>`).join('')}<input id="rrPct" type="number" step="any" min="1" max="100" inputmode="decimal" value="${esc(cur.pctTxt)}" style="width:80px;box-sizing:border-box;background:rgba(255,255,255,.04);border:1px solid var(--line);color:var(--text);border-radius:8px;padding:9px 10px;font:inherit"><span style="color:var(--mute);font-size:13px">%</span></div></div>`; })() : '') +
@@ -5804,7 +5804,7 @@ function edPrev(){
   $('edSave').disabled = c.errs.length > 0; $('edSave').style.opacity = c.errs.length ? .45 : 1;
 }
 function drawEdit(){
-  const x = loadSaved()[ed.i], sn = x.snap, hit = x.hit || [], hitAny = hit.some(Boolean), pp = priceOf(sn.asset);
+  const x = loadSaved()[ed.i], sn = x.snap, hit = x.hit || [], hitAny = hit.some(Boolean), pp = priceFor(x);
   const inp = (id, v, ph, dis) => `<input id="${id}" type="number" step="any" inputmode="decimal" value="${v === '' || v == null ? '' : v}" placeholder="${ph || ''}" ${dis ? 'disabled' : ''} style="width:100%;box-sizing:border-box;background:rgba(255,255,255,.04);border:1px solid var(--line);color:var(--text);border-radius:8px;padding:9px 10px;font:inherit;${dis ? 'opacity:.5' : ''}">`;
   $('rrModalBody').innerHTML = `<h3>Edit open trade</h3><p style="margin:0 0 12px;font-size:13.5px"><b>${esc(x.name)}</b> · ${esc(sn.asset)} ${sn.long ? 'long' : 'short'} · ${sn.mkt === 'spot' ? 'spot' : sn.lev + '×'} · entry ${pr(sn.E)}${pp ? ' · live ' + pr(pp.p) : ''}</p>
     <div class="rr-f" style="margin-bottom:10px"><label>Stop loss</label>${inp('edSl', ed.sl)}</div>
@@ -5832,7 +5832,7 @@ function wireEdit(){
     else if(e.target.id === 'edAddMore'){ ed.adds.push({m: '', p: ''}); drawEdit(); }
     else if(e.target.dataset && e.target.dataset.edx != null){ if(ed.adds.length > 1) ed.adds.splice(+e.target.dataset.edx, 1); drawEdit(); }
     else if(e.target.id === 'edTpMore'){ ed.ntp = Math.min(NTP, (ed.ntp || 3) + 1); drawEdit(); }
-    else if(e.target.id === 'edLive'){ const x = loadSaved()[ed.i]; let pp = priceOf(x.snap.asset); if(!pp || !pp.live){ const t = await getTickers(); if(t){ PRICES = t.map; PSTAMP = t.t; PUSED = t.used; pp = priceOf(x.snap.asset); } } if(pp){ const lp = pp.p >= 1 ? +pp.p.toFixed(4) : +pp.p.toPrecision(5), q = ed.adds.find(q => !q.p) || ed.adds[ed.adds.length - 1], k = ed.adds.indexOf(q); q.p = lp; $('edAddP' + k).value = lp; edPrev(); } else e.target.textContent = 'No live price for ' + x.snap.asset; }
+    else if(e.target.id === 'edLive'){ const x = loadSaved()[ed.i]; let pp = priceFor(x); if(!pp || !pp.live){ const t = await getTickers(); if(t){ PRICES = t.map; PSTAMP = t.t; PUSED = t.used; pp = priceFor(x); } } if(pp){ const lp = pp.p >= 1 ? +pp.p.toFixed(4) : +pp.p.toPrecision(5), q = ed.adds.find(q => !q.p) || ed.adds[ed.adds.length - 1], k = ed.adds.indexOf(q); q.p = lp; $('edAddP' + k).value = lp; edPrev(); } else e.target.textContent = 'No live price for ' + x.snap.asset; }
     else if(e.target.id === 'edSave'){ const c = editCalc(); if(c.errs.length) return; window.ttmTrack && ttmTrack('feat', 'edit_trade'); const list = loadSaved(), x = list[ed.i], old = x.snap;
       if(c.adds.length){ ensureOrders(x); c.adds.forEach(q => x.orders.push({id: uid() + 'a', p: q.p, m: q.m, side: 1, filled: true, ft: Date.now()})); }
       x.snap = c.snap; x.snap.slMoved = c.SL === c.E; if(x.orders) syncOrders(x);
@@ -5854,7 +5854,7 @@ function wireJournal(){
   function refreshModalNums(){ const o = $('rrCalcOut'); if(!o || !cur) return; const x = loadSaved()[cur.i]; o.innerHTML = calcOutHtml(modalCalc(), x, x.snap, acct(accOf(x))); }
   $('rrModalBody').addEventListener('click', e => {
     if(e.target.id === 'rrCancelClose'){ $('rrModal').classList.remove('open'); cur = null; }
-    else if(e.target.id === 'rrUseLive' || e.target.id === 'rrUseLive2'){ const x = loadSaved()[cur.i], lv = priceOf(x.snap.asset); if(lv){ const v = String(lv.p); if(e.target.id === 'rrUseLive') cur.price = v; else cur.custom = v; drawModal(); } }
+    else if(e.target.id === 'rrUseLive' || e.target.id === 'rrUseLive2'){ const x = loadSaved()[cur.i], lv = priceFor(x); if(lv){ const v = String(lv.p); if(e.target.id === 'rrUseLive') cur.price = v; else cur.custom = v; drawModal(); } }
     else if(e.target.dataset.pct){ cur.pctTxt = e.target.dataset.pct; drawModal(); }
     else if(e.target.id === 'rrConfirm'){ const m = modalCalc(), list = loadSaved(), x = list[cur.i];
       if(m.bad){ const o = $('rrCalcOut'); if(o) o.querySelector('p').style.color = '#e0554d'; return; }
@@ -5882,8 +5882,8 @@ function wireJournal(){
     else if(a === 'quiet'){ x.quiet = !x.quiet; saveAll(list); renderSaved(); render(); }
     else if(a === 'mv'){ const opts = ACCS.map((q, k) => (k + 1) + ' = ' + q[1]).join('\n'), v = prompt('Move ' + x.name + ' to which account?\n' + opts, '1'), q = ACCS[(parseInt(v, 10) || 0) - 1]; if(!q) return; if(q[0] === accOf(x)) return; x.snap.acc = q[0]; if(x.s) x.s.acc = q[0]; saveAll(list); renderSaved(); render(); renderJournal(); window.setTimeout(() => { HDT = 0; publishHoldings(); }, 500); }
     else if(a === 'mpx'){ const v = num(prompt('Current price of ' + x.snap.asset + ' (for assets without a live feed):', x.snap.manualPx || x.snap.E)); if(v > 0){ x.snap.manualPx = v; saveAll(list); renderSaved(); render(); renderJournal(); window.setTimeout(() => { HDT = 0; publishHoldings(); }, 500); } }
-    else if(a === 'pend'){ if(x.orders){ x.orders.forEach(o => { o.filled = false; o.ft = null; }); syncOrders(x); } x.fill = 'pending'; { const pq = priceOf(x.snap.asset); if(pq) x.side = pq.p > x.snap.E ? 1 : -1; } x.hit = (x.snap.tps || []).map(() => false); saveAll(list); renderSaved(); render(); }
-    else if(a === 'addpos'){ const pp = priceOf(x.snap.asset), p0 = parseFloat(prompt('Add to ' + x.name + ': price to add at?', pp ? pp.p : x.snap.E)); if(!(p0 > 0)) return; const av0 = acct(accOf(x)).avail, ans = prompt('Margin to add in $? You have $' + Math.floor(av0).toLocaleString('en') + ' available. Type a dollar amount, or a % of what is available (for example 50%).', Math.round(Math.min(x.snap.margin / 2, av0))); if(ans == null) return; const m0 = /%\s*$/.test(ans) ? Math.round(av0 * parseFloat(ans) / 100 * 100) / 100 : parseFloat(String(ans).replace(/[$,\s]/g, '')); if(!(m0 > 0)) return; if(m0 > av0 + 1e-9 && !confirm('That is $' + Math.round(m0).toLocaleString('en') + ', more than the $' + Math.floor(av0).toLocaleString('en') + ' available in this account. Add it anyway?')) return; ensureOrders(x); x.orders.push({id: uid() + 'o', p: p0, m: m0, side: null, filled: true, ft: Date.now()}); syncOrders(x); saveAll(list); renderSaved(); render(); window.ttmTrack && ttmTrack('feat', 'add_position', {asset: String(x.snap.asset).slice(0, 12)}); }
+    else if(a === 'pend'){ if(x.orders){ x.orders.forEach(o => { o.filled = false; o.ft = null; }); syncOrders(x); } x.fill = 'pending'; { const pq = priceFor(x); if(pq) x.side = pq.p > x.snap.E ? 1 : -1; } x.hit = (x.snap.tps || []).map(() => false); saveAll(list); renderSaved(); render(); }
+    else if(a === 'addpos'){ const pp = priceFor(x), p0 = parseFloat(prompt('Add to ' + x.name + ': price to add at?', pp ? pp.p : x.snap.E)); if(!(p0 > 0)) return; const av0 = acct(accOf(x)).avail, ans = prompt('Margin to add in $? You have $' + Math.floor(av0).toLocaleString('en') + ' available. Type a dollar amount, or a % of what is available (for example 50%).', Math.round(Math.min(x.snap.margin / 2, av0))); if(ans == null) return; const m0 = /%\s*$/.test(ans) ? Math.round(av0 * parseFloat(ans) / 100 * 100) / 100 : parseFloat(String(ans).replace(/[$,\s]/g, '')); if(!(m0 > 0)) return; if(m0 > av0 + 1e-9 && !confirm('That is $' + Math.round(m0).toLocaleString('en') + ', more than the $' + Math.floor(av0).toLocaleString('en') + ' available in this account. Add it anyway?')) return; ensureOrders(x); x.orders.push({id: uid() + 'o', p: p0, m: m0, side: null, filled: true, ft: Date.now()}); syncOrders(x); saveAll(list); renderSaved(); render(); window.ttmTrack && ttmTrack('feat', 'add_position', {asset: String(x.snap.asset).slice(0, 12)}); }
     else if(a === 'be'){ x.snap.SL = x.snap.E; x.snap.slMoved = true; myPush(x, 'be:' + x.id, 'SL moved to entry', 'Stop is now at ' + pr(x.snap.E)); saveAll(list); renderSaved(); render(); }
     else if(a === 'reopen'){ x.status = 'open'; delete x.res; saveAll(list); renderSaved(); render(); }
     else if(a === 'del'){ if(x.status === 'closed' || x.status === 'open'){ if(!confirm(x.status === 'open' ? 'Cancel this open trade and release its margin?' : 'Delete this whole trade, with all its part closes, from your history? Your balance will change back.')) return; } if(x.status === 'closed' && !isPartRow(x)){ const gone = list.filter(y => y === x || (isPartRow(y) && isPartOf(y, x))); gone.forEach(y => list.splice(list.indexOf(y), 1)); } else list.splice(i, 1); saveAll(list); renderSaved(); render(); } }
@@ -6081,7 +6081,7 @@ async function wickScan(){
   for(const x of list){
     if(!x || x.status !== 'open' || !x.snap || (WKT[x.id] && now - WKT[x.id] < 55000)) continue;
     const sn = x.snap, anyFilled = x.orders ? x.orders.some(o => o.filled) : x.fill !== 'pending', anyPend = x.orders ? x.orders.some(o => !o.filled) : x.fill === 'pending';
-    if(x.wkStop || sn.mkt === 'tradfi' || !sn.asset) continue;
+    if(x.wkStop || sn.mkt === 'tradfi' || !sn.asset || stkMk(x)) continue;
     WKT[x.id] = now;
     let from = x.wkAt || (!anyFilled ? x.t : (x.filledAt || x.opened || x.t));
     from = Math.max(from, now - 40 * 864e5); const iv = now - from <= 2.9 * 864e5 ? '5m' : '1h';
@@ -6105,17 +6105,30 @@ async function wickScan(){
 }
 async function liveLoad(){
   const t = await getTickers(); if(t){ PRICES = t.map; PSTAMP = t.t; PUSED = t.used; }
+  try{ await stkLoad(); }catch(e){}
   try{ await wickScan(); }catch(e){}
   trackHits(); renderJournal();
 }
 document.addEventListener('visibilitychange', () => { if(!document.hidden && needLive()) { Object.keys(WKT).forEach(k => delete WKT[k]); liveLoad(); } });
+// Shares and ETFs held in SUPER (ASX / US, for example QETH; TradFi has its own watcher in tfwatch.js): priced from the same delayed relay LENS uses, in the market's own currency.
+const STKPX = {}, stkMk = x => { if(!x || !x.snap || accOf(x) !== 'super') return ''; const e = x.s && x.s.ex; return e === 'stocks_au' ? 'au' : e === 'stocks_us' ? 'us' : ''; }, stkYs = x => x.snap.asset + (stkMk(x) === 'au' ? '.AX' : '');
+let STKU = null, STKL = null; const FXK = 'ttm_audusd_v1';
+async function stkQuote(ys){ const c = STKPX[ys]; if(c && Date.now() - c.at < 180000) return c.p;
+  try{ if(!STKU) STKU = (await (await fetch('../ttm_config.json')).json()).supabase_url; const r = await fetch(STKU + '/functions/v1/stock-proxy?s=' + encodeURIComponent(ys) + '&i=15m&r=1mo'); if(!r.ok) throw 0;
+    const R = (await r.json()).chart.result[0], cl = R.indicators.quote[0].close.filter(v => v > 0), p = R.meta && R.meta.regularMarketPrice > 0 ? +R.meta.regularMarketPrice : cl[cl.length - 1]; if(!(p > 0)) throw 0;
+    STKPX[ys] = {p, at: Date.now()}; if(ys === 'AUDUSD=X') lsSet(FXK, p); return p; }catch(e){ STKPX[ys] = {p: c ? c.p : 0, at: Date.now()}; return c ? c.p : 0; } }
+async function stkLoad(){ const L = loadSaved().filter(x => x && x.status === 'open' && x.snap && stkMk(x)); if(!L.length) return; const ys = [...new Set(L.map(stkYs))]; if(L.some(x => stkMk(x) === 'au')) ys.push('AUDUSD=X'); await Promise.all(ys.map(stkQuote)); }
+const audUsd = () => { const c = STKPX['AUDUSD=X']; return c && c.p > 0 ? c.p : (+lsGet(FXK, 0) || 0); };
+// Is this code an ETF LENS knows? ASX first, then US.
+async function stkFind(a){ try{ STKL = STKL || await (await fetch('../stock_list.json')).json(); const f = l => (l || []).find(z => z[0] === a && z[3] === 'ETFs'), h = f(STKL.au); if(h) return {ex: 'stocks_au', mk: 'au', n: h[1]}; const u = f(STKL.us); return u ? {ex: 'stocks_us', mk: 'us', n: u[1]} : null; }catch(e){ return null; } }
+function priceFor(x){ if(stkMk(x)){ const c = STKPX[stkYs(x)]; return c && c.p > 0 ? {p: c.p, live: true} : null; } return priceOf(x.snap.asset); }
 function priceOf(a){ if(PRICES[a] > 0) return {p: PRICES[a], live: true}; const c = COINS.find(x => x.s === a); return c && c.p ? {p: c.p, live: false} : null; }
 const hitsOf = (x, p) => x.snap.tps.map((t, i) => !!(x.hit && x.hit[i]) || (p != null && (x.snap.long ? p >= t.P : p <= t.P)));
 // A waiting (limit or stop-entry) order fills when price touches the entry from the side it started on.
 const fillSide = (x, p) => x.side || (x.snap.long ? 1 : -1);   // +1: market above entry at the start, -1: below (older trades: long = above, short = below)
 const entryReached = (x, p) => fillSide(x) > 0 ? p <= x.snap.E : p >= x.snap.E;
 function openState(x){
-  const sn = x.snap, pp = priceOf(sn.asset) || (sn.manualPx > 0 ? {p: sn.manualPx, live: false, manual: true} : null), long = sn.long, nt = sn.tps.length;
+  const sn = x.snap, pp = priceFor(x) || (sn.manualPx > 0 ? {p: sn.manualPx, live: false, manual: true} : null), long = sn.long, nt = sn.tps.length;
   const best = settle(sn, sn.tps.map(() => true), sn.E), stH = hitsOf(x, null), worst = settle(sn, stH, sn.SL);
   const far = nt ? sn.tps.reduce((a, b) => (long ? b.P > a.P : b.P < a.P) ? b : a).P : sn.E;
   if(x.fill === 'pending' && (x.orders || !(pp && entryReached(x, pp.p)))) return {pp, pending: true, real: 0, open: 0, pnl: 0, best, worst, hits: stH.map(() => false), far, move: null, away: pp ? (sn.E - pp.p) / pp.p * 100 : null, label: 'Waiting for entry'};
@@ -6150,7 +6163,7 @@ function openCards(items){
   rows.forEach(({x, s}) => { const i = list.findIndex(y => y.id === x.id), anyHit = s.hits && s.hits.some(Boolean), moved = x.snap.SL === x.snap.E, bk = x.booked != null ? x.booked : list.filter(y => y.status === 'closed' && y.res && isPartOf(y, x)).reduce((t, y) => t + y.res.pnl, 0), live = s.pp && !s.pending;
     const stc = s.pending ? 'var(--gold2)' : s.stopped ? '#e0554d' : anyHit ? '#3fb47a' : 'var(--mute)', st = (k, v, col) => `<div><small>${k}</small><b${col ? ` style="color:${col}"` : ''}>${v}</b></div>`;
     const isAdm = window.ttmIsAdmin && ttmIsAdmin() && x.snap.mkt === 'spot' && accOf(x) === 'spot';
-    const more = (isAdm ? `<button class="rr-btn ghost sm" data-j="quiet" data-i="${i}">${x.quiet ? '🔕 Not announced' : '🔔 Announced'}</button>` : '') + `<button class="rr-btn ghost sm" data-j="addpos" data-i="${i}">Add to position</button><button class="rr-btn ghost sm" data-j="edit" data-i="${i}">Edit / add</button>` + (x.snap.noSL && !(PRICES[x.snap.asset] > 0) ? `<button class="rr-btn ghost sm" data-j="mpx" data-i="${i}">Update price</button>` : '') + (!moved && !s.pending && !x.snap.noSL ? `<button class="rr-btn ghost sm" data-j="be" data-i="${i}">Move SL to entry</button>` : '') + (s.pending ? `<button class="rr-btn ghost sm" data-j="filled" data-i="${i}">Mark as filled</button>` : (!anyHit && !s.stopped && !x.snap.noSL ? `<button class="rr-btn ghost sm" data-j="pend" data-i="${i}">Not filled yet</button>` : '')) + `<button class="rr-btn ghost sm" data-j="mv" data-i="${i}">Move account</button><button class="rr-btn ghost sm" data-j="load" data-i="${i}">Load</button><button class="rr-btn ghost sm" data-j="del" data-i="${i}">Cancel trade</button>`;
+    const more = (isAdm ? `<button class="rr-btn ghost sm" data-j="quiet" data-i="${i}">${x.quiet ? '🔕 Not announced' : '🔔 Announced'}</button>` : '') + `<button class="rr-btn ghost sm" data-j="addpos" data-i="${i}">Add to position</button><button class="rr-btn ghost sm" data-j="edit" data-i="${i}">Edit / add</button>` + (x.snap.noSL && !((priceFor(x) || {}).live) ? `<button class="rr-btn ghost sm" data-j="mpx" data-i="${i}">Update price</button>` : '') + (!moved && !s.pending && !x.snap.noSL ? `<button class="rr-btn ghost sm" data-j="be" data-i="${i}">Move SL to entry</button>` : '') + (s.pending ? `<button class="rr-btn ghost sm" data-j="filled" data-i="${i}">Mark as filled</button>` : (!anyHit && !s.stopped && !x.snap.noSL ? `<button class="rr-btn ghost sm" data-j="pend" data-i="${i}">Not filled yet</button>` : '')) + `<button class="rr-btn ghost sm" data-j="mv" data-i="${i}">Move account</button><button class="rr-btn ghost sm" data-j="load" data-i="${i}">Load</button><button class="rr-btn ghost sm" data-j="del" data-i="${i}">Cancel trade</button>`;
     const notes = (s.pending && s.away != null ? `<div>Entry ${pr(x.snap.E)} is ${Math.abs(s.away).toFixed(2)}% ${s.away < 0 ? 'below' : 'above'} live</div>` : '') + (x.orders ? `<div>${x.orders.filter(q => q.filled).length} of ${x.orders.length} orders filled</div>` : '') + (moved ? '<div style="color:var(--gold2)">Stop at entry</div>' : '') + (bk ? `<div>Includes ${usd(bk)} already booked</div>` : '') + (!(s.pp && s.pp.live) ? (WKN[x.id] ? '<div style="color:#e0554d">⚠ No live price and no candle history: this trade is NOT being watched. Set the price by hand or close it yourself.</div>' : '<div>No live price: checked from candle history</div>') : '');
     o += `<div class="oc" style="--c:${x.snap.long ? '#3fb47a' : '#e0554d'}"><div class="oc-h"><button class="tkr" data-j="chart" data-i="${i}" title="Open chart, orders and average entry"><b>${esc(x.name)}</b></button><span class="oc-chip" style="color:${x.snap.long ? '#3fb47a' : '#e0554d'}">${x.snap.long ? 'Long' : 'Short'}</span><span class="oc-st" style="color:${stc};border-color:${stc}">${s.label}</span></div>
       <div class="oc-sub">${esc(accName(accOf(x)))} · ${x.snap.mkt === 'spot' ? 'Spot' : x.snap.lev + '×'} · ${esc(tfName(tfOf(x)))}</div>
@@ -6169,17 +6182,19 @@ function openTbl(items, noteEmpty){
     o += `<tr><td><button class="tkr" data-j="chart" data-i="${i}" title="Open chart, orders and average entry"><b>${esc(x.name)}</b></button><br><small style="color:var(--mute)">${x.snap.mkt === 'spot' ? 'Spot' : x.snap.lev + '×'} · ${esc(tfName(tfOf(x)))}</small></td><td>${esc(accName(accOf(x)))}</td><td><button class="tkr" data-j="chart" data-i="${i}" title="Open chart, orders and average entry">${esc(x.snap.asset)} ▸</button></td><td style="color:${x.snap.long ? '#3fb47a' : '#e0554d'}">${x.snap.long ? 'Long' : 'Short'}</td><td>${pr(x.snap.E)}${x.orders ? `<br><small style="color:var(--mute)">${x.orders.filter(q => q.filled).length} of ${x.orders.length} orders filled</small>` : ''}</td><td><b>${usd(x.snap.margin)}</b><br><small style="color:var(--mute)">${x.snap.mkt === 'spot' ? 'full cost' : 'size ' + usd(x.snap.notional)}</small></td><td>${s.pp ? pr(s.pp.p) + (s.pp.live ? '' : s.pp.manual ? ' <small style="color:var(--mute)">(typed)</small>' : ' <small style="color:var(--mute)">(snapshot)</small>') : '—'}</td>` +
       `<td style="color:${c(s.move)}">${s.move == null ? '—' : (s.move >= 0 ? '+' : '') + s.move.toFixed(2) + '%'}</td><td style="color:${c(s.real + bk)}">${s.pp && !s.pending ? usd(s.real + bk) : (bk ? usd(bk) : '—')}${bk ? `<br><small style="color:var(--mute)">incl. ${usd(bk)} booked</small>` : ''}</td><td style="color:${c(s.open)}">${s.pp && !s.pending ? usd(s.open) : '—'}</td><td style="color:${c(s.pnl + bk)}"><b>${s.pp && !s.pending ? usd(s.pnl + bk) : (bk ? usd(bk) : '—')}</b></td><td>${barHtml(x, s)}</td>` +
       `<td style="color:${s.pending ? 'var(--gold2)' : s.stopped ? '#e0554d' : anyHit ? '#3fb47a' : 'var(--mute)'}">${s.label}${s.pending && s.away != null ? `<br><small style="color:var(--mute)">entry ${pr(x.snap.E)} is ${Math.abs(s.away).toFixed(2)}% ${s.away < 0 ? 'below' : 'above'} live</small>` : ''}${moved ? '<br><small style="color:var(--gold2)">Stop at entry</small>' : ''}${!(s.pp && s.pp.live) ? (WKN[x.id] ? '<br><small style="color:#e0554d">⚠ No live price and no candle history: this trade is NOT being watched. Set the price by hand or close it yourself.</small>' : '<br><small style="color:var(--mute)">No live price: checked from candle history</small>') : ''}</td>` +
-      `<td><div class="rr-acts" style="margin:0"><button class="rr-btn sm" data-j="close" data-i="${i}">Close / update</button><button class="rr-btn ghost sm" data-j="chart" data-i="${i}">Chart / orders</button>${(window.ttmIsAdmin && ttmIsAdmin() && x.snap.mkt === 'spot' && accOf(x) === 'spot') ? `<button class="rr-btn ghost sm" data-j="quiet" data-i="${i}" title="Tap to switch whether members are told about this trade">${x.quiet ? '🔕 Not announced' : '🔔 Announced'}</button>` : ''}<button class="rr-btn sm" data-j="addpos" data-i="${i}">Add to position</button><button class="rr-btn ghost sm" data-j="edit" data-i="${i}">Edit / add</button>${x.snap.noSL && !(PRICES[x.snap.asset] > 0) ? `<button class="rr-btn ghost sm" data-j="mpx" data-i="${i}">Update price</button>` : ''}${!moved && !s.pending && !x.snap.noSL ? `<button class="rr-btn ghost sm" data-j="be" data-i="${i}">Move SL to entry</button>` : ''}${s.pending ? `<button class="rr-btn ghost sm" data-j="filled" data-i="${i}">Mark as filled</button>` : (!anyHit && !s.stopped && !x.snap.noSL ? `<button class="rr-btn ghost sm" data-j="pend" data-i="${i}">Not filled yet</button>` : '')}<button class="rr-btn ghost sm" data-j="mv" data-i="${i}">Move account</button><button class="rr-btn ghost sm" data-j="load" data-i="${i}">Load</button><button class="rr-btn ghost sm" data-j="del" data-i="${i}">Cancel</button></div></td></tr>`; });
+      `<td><div class="rr-acts" style="margin:0"><button class="rr-btn sm" data-j="close" data-i="${i}">Close / update</button><button class="rr-btn ghost sm" data-j="chart" data-i="${i}">Chart / orders</button>${(window.ttmIsAdmin && ttmIsAdmin() && x.snap.mkt === 'spot' && accOf(x) === 'spot') ? `<button class="rr-btn ghost sm" data-j="quiet" data-i="${i}" title="Tap to switch whether members are told about this trade">${x.quiet ? '🔕 Not announced' : '🔔 Announced'}</button>` : ''}<button class="rr-btn sm" data-j="addpos" data-i="${i}">Add to position</button><button class="rr-btn ghost sm" data-j="edit" data-i="${i}">Edit / add</button>${x.snap.noSL && !((priceFor(x) || {}).live) ? `<button class="rr-btn ghost sm" data-j="mpx" data-i="${i}">Update price</button>` : ''}${!moved && !s.pending && !x.snap.noSL ? `<button class="rr-btn ghost sm" data-j="be" data-i="${i}">Move SL to entry</button>` : ''}${s.pending ? `<button class="rr-btn ghost sm" data-j="filled" data-i="${i}">Mark as filled</button>` : (!anyHit && !s.stopped && !x.snap.noSL ? `<button class="rr-btn ghost sm" data-j="pend" data-i="${i}">Not filled yet</button>` : '')}<button class="rr-btn ghost sm" data-j="mv" data-i="${i}">Move account</button><button class="rr-btn ghost sm" data-j="load" data-i="${i}">Load</button><button class="rr-btn ghost sm" data-j="del" data-i="${i}">Cancel</button></div></td></tr>`; });
   if(items.length){ const tm = items.reduce((a, x) => a + (x.snap.margin || 0), 0), tn = items.reduce((a, x) => a + (x.snap.notional || 0), 0); o += `<tr><td colspan="5" style="text-align:right;color:var(--mute)"><b>Total margin locked</b> across ${items.length} open trade${items.length > 1 ? 's' : ''}</td><td><b style="color:var(--gold2)">${usd(tm)}</b><br><small style="color:var(--mute)">size ${usd(tn)}</small></td><td colspan="8"></td></tr>`; }
   return o + '</tbody>';
 }
 // ---- add a holding bought before the tracker
-document.addEventListener('click', e => { if(e.target.id !== 'ehAdd') return;
+document.addEventListener('click', async e => { if(e.target.id !== 'ehAdd') return;
   const a = ($('ehAsset').value || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, ''), amt = num($('ehAmt').value), px = num($('ehPx').value), n = $('ehNote');
   if(!a || !(amt > 0) || !(px > 0)){ n.style.color = '#e0554d'; n.textContent = 'Fill in the asset, the amount paid and the average buy price.'; return; }
-  const lv = Math.max(1, Math.min(200, num($('ehLev').value) || 1)), lg = lv > 1 ? $('ehDir').value !== 'short' : true, dt = $('ehDate').value ? new Date($('ehDate').value + 'T12:00:00').getTime() : Date.now(), acc = $('ehAcc').value, list = loadSaved();
-  list.unshift({id: uid(), name: a + ' holding', t: dt, opened: dt, s: {asset: a, acc, mkt: 'spot', dir: 'long'}, status: 'open', fill: 'filled', snap: {asset: a, acc, tf: 'd1', long: lg, mkt: lv > 1 ? 'fut' : 'spot', lev: lv, E: px, SL: lg ? 0 : 1e12, noSL: true, units: amt * lv / px, notional: amt * lv, margin: amt, riskUsd: amt, fee: 0, tps: [], manualPx: num($('ehNow').value) > 0 ? num($('ehNow').value) : null}});
-  saveAll(list); $('ehLev').value = ''; $('ehAsset').value = $('ehAmt').value = $('ehNow').value = $('ehPx').value = $('ehDate').value = ''; n.style.color = ''; n.textContent = a + ' added to ' + accName(acc) + '. Add more of the same coin any time.'; renderSaved(); render(); renderJournal(); });
+  const lv = Math.max(1, Math.min(200, num($('ehLev').value) || 1)), lg = lv > 1 ? $('ehDir').value !== 'short' : true, dt = $('ehDate').value ? new Date($('ehDate').value + 'T12:00:00').getTime() : Date.now(), acc = $('ehAcc').value; let stk = null;
+  if(acc === 'super' && lv === 1){ const b = e.target; if(b.disabled) return; b.disabled = true; try{ if(!priceOf(a)){ const t = await getTickers(); if(t){ PRICES = t.map; PSTAMP = t.t; PUSED = t.used; } } if(!priceOf(a)) stk = await stkFind(a); }catch(x){} b.disabled = false; }
+  const list = loadSaved();
+  list.unshift({id: uid(), name: a + ' holding', t: dt, opened: dt, s: Object.assign({asset: a, acc, mkt: 'spot', dir: 'long'}, stk ? {ex: stk.ex, mk: stk.mk} : {}), status: 'open', fill: 'filled', snap: {asset: a, acc, tf: 'd1', long: lg, mkt: lv > 1 ? 'fut' : 'spot', lev: lv, E: px, SL: lg ? 0 : 1e12, noSL: true, units: amt * lv / px, notional: amt * lv, margin: amt, riskUsd: amt, fee: 0, tps: [], manualPx: num($('ehNow').value) > 0 ? num($('ehNow').value) : null}});
+  saveAll(list); $('ehLev').value = ''; $('ehAsset').value = $('ehAmt').value = $('ehNow').value = $('ehPx').value = $('ehDate').value = ''; n.style.color = ''; n.textContent = a + ' added to ' + accName(acc) + (stk ? ' as ' + stk.n + ', priced from the ' + (stk.mk === 'au' ? 'ASX in A$ (about 20 minutes delayed). Enter A$ amounts for it.' : 'US market in US$ (about 15 minutes delayed).') : '. Add more of the same coin any time.'); renderSaved(); render(); renderJournal(); if(stk) liveLoad(); });
 // ---- trade chart: candles, every limit order, the average entry, stop and targets; add or manage orders
 let tc = null;
 function openTC(i){ const x = loadSaved()[i]; if(!x || !x.snap) return; tc = {i, tf: tfOf(x) || 'h1', rows: null, err: '', src: '', busy: false}; drawTC(); $('rrModal').classList.add('open'); loadTC(); }
@@ -6189,7 +6204,7 @@ function tcLevels(x){
   ord.forEach((o, k) => L.push({k: ord.length > 1 || x.orders ? 'LO' + (k + 1) + (o.filled ? '' : ' (waiting)') : 'Entry' + (o.filled ? '' : ' (waiting)'), p: o.p, col: '#e8b038', dash: !o.filled, w: 1.2, ord: o}));
   if(ord.filter(o => o.filled).length > 1 || (x.orders && x.orders.length > 1 && ord.some(o => o.filled))) L.push({k: 'Avg entry', p: sn.E, col: '#ffffff', w: 2.6});
   if(!sn.noSL) L.push({k: 'Stop', p: sn.SL, col: '#e0554d', w: 1.6, dash: true}); sn.tps.forEach((t, i) => L.push({k: 'TP' + (i + 1), p: t.P, col: '#3fb47a', w: 1.4, dash: true}));
-  const pp = priceOf(sn.asset); if(pp) L.push({k: 'Live', p: pp.p, col: '#8ab4ff', w: 1.4});
+  const pp = priceFor(x); if(pp) L.push({k: 'Live', p: pp.p, col: '#8ab4ff', w: 1.4});
   return L;
 }
 function tcSvg(x, rows){
@@ -6213,7 +6228,7 @@ function tcSvg(x, rows){
   return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block;background:#0e0e11;border-radius:10px">${g}</svg>`;
 }
 function tcOrdersHtml(x){
-  const sn = x.snap, lev = sn.mkt === 'spot' ? 1 : sn.lev, ord = x.orders || [{id: 'single', p: sn.E, m: sn.margin, filled: x.fill !== 'pending', ft: x.opened || null}], pp = priceOf(sn.asset), cnt = ord.filter(o => o.filled).length;
+  const sn = x.snap, lev = sn.mkt === 'spot' ? 1 : sn.lev, ord = x.orders || [{id: 'single', p: sn.E, m: sn.margin, filled: x.fill !== 'pending', ft: x.opened || null}], pp = priceFor(x), cnt = ord.filter(o => o.filled).length;
   const rows = ord.map((o, k) => `<tr><td><b>${ord.length > 1 || x.orders ? 'LO' + (k + 1) : 'Entry'}</b></td><td>${pr(o.p)}</td><td>${usd(o.m)}</td><td>${qty(o.m * lev / o.p)} ${esc(sn.asset)}</td><td style="color:${o.filled ? '#3fb47a' : 'var(--gold2)'}">${o.filled ? 'Filled' + (o.ft ? ' · ' + new Date(o.ft).toLocaleDateString() : '') : 'Waiting' + (pp ? ` · ${Math.abs(o.p / pp.p - 1) * 100 < 100 ? (Math.abs(o.p / pp.p - 1) * 100).toFixed(2) + '% away' : ''}` : '')}</td><td>${x.orders && !o.filled ? `<div style="display:flex;flex-direction:column;gap:4px"><button class="rr-btn ghost sm" data-tc="fill" data-o="${k}">Mark filled</button>${ord.length > 1 ? `<button class="rr-btn ghost sm" data-tc="rm" data-o="${k}">Remove</button>` : ''}</div>` : ''}</td></tr>`).join('');
   return `<div class="rr-out" style="grid-template-columns:repeat(4,1fr);margin:0 0 10px"><div><small>Average entry</small><strong>${pr(sn.E)}</strong></div><div><small>Orders filled</small><strong>${cnt} of ${ord.length}</strong></div><div><small>Position</small><strong>${qty(sn.units)} ${esc(sn.asset)}</strong></div><div><small>Margin locked</small><strong>${usd(sn.margin)}</strong></div></div>
     <div class="rr-wrap"><table class="rr-tbl"><thead><tr><th>Order</th><th>Price</th><th>Margin</th><th>Size</th><th>Status</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>`;
@@ -6227,7 +6242,7 @@ function paintTC(){
 const tcInp = (id, ph) => `<input id="${id}" type="number" step="any" inputmode="decimal" placeholder="${ph}" style="width:100%;box-sizing:border-box;background:rgba(255,255,255,.04);border:1px solid var(--line);color:var(--text);border-radius:8px;padding:9px 10px;font:inherit">`;
 function tcRowHtml(inp){ const n = 'tcRow' + (tcRowHtml.n = (tcRowHtml.n || 0) + 1); return `<div class="rr-tp tcRow" style="margin-bottom:6px;align-items:center"><div>${inp(n + 'P', 'Order price').replace('id="' + n + 'P"', 'class="tcP"')}</div><div style="display:flex;gap:6px">${inp(n + 'M', 'Margin ($)').replace('id="' + n + 'M"', 'class="tcM"')}<button type="button" class="rr-btn ghost sm" data-tcx="1" title="Remove this row" style="padding:0 10px">✕</button></div></div>`; }
 function drawTC(){
-  const x = loadSaved()[tc.i], sn = x.snap, pp = priceOf(sn.asset);
+  const x = loadSaved()[tc.i], sn = x.snap, pp = priceFor(x);
   const inp = tcInp;
   const _unused = (id, ph) => `<input id="${id}" type="number" step="any" inputmode="decimal" placeholder="${ph}" style="width:100%;box-sizing:border-box;background:rgba(255,255,255,.04);border:1px solid var(--line);color:var(--text);border-radius:8px;padding:9px 10px;font:inherit">`;
   $('rrModalBody').innerHTML = `<h3>${esc(x.name)} <span style="font-weight:400;color:var(--mute);font-size:13px">· ${esc(accName(accOf(x)))} · ${sn.long ? 'long' : 'short'} ${sn.mkt === 'spot' ? 'spot' : sn.lev + '×'}</span></h3>
@@ -6246,7 +6261,7 @@ function tcAddOrder(){
   const rows = [...document.querySelectorAll('#tcRows .tcRow')].map((r, k) => ({k: k + 1, r, p: num(r.querySelector('.tcP').value), m: num(r.querySelector('.tcM').value), empty: !r.querySelector('.tcP').value && !r.querySelector('.tcM').value})).filter(q => !q.empty);
   if(!rows.length) return note('Enter an order price and margin.');
   if((x0.orders || []).length + rows.length > MAXLO) return note(`This trade has ${(x0.orders || []).length} orders and the limit is ${MAXLO}, so you can add ${Math.max(0, MAXLO - (x0.orders || []).length)} more.`);
-  const list = loadSaved(), x = list[tc.i], lv0 = priceOf(sn.asset), lv = lv0 && lv0.live ? lv0 : null, A = acct(accOf(x)); let avail = A.avail;
+  const list = loadSaved(), x = list[tc.i], lv0 = priceFor(x), lv = lv0 && lv0.live ? lv0 : null, A = acct(accOf(x)); let avail = A.avail;
   const ok = [];
   for(const q of rows){ const w = rows.length > 1 ? `Row ${q.k}: ` : '';
     if(!(q.p > 0)) return note(w + 'Enter the order price.'); if(!(q.m > 0)) return note(w + 'Enter how much margin to put in this order.');
@@ -6265,7 +6280,7 @@ $('rrModalBody').addEventListener('click', e => {
   if(t.id === 'tcClose'){ $('rrModal').classList.remove('open'); tc = null; }
   else if(t.dataset && t.dataset.tcall != null){ tc.all = !tc.all; paintTC(); }
   else if(t.dataset && t.dataset.tf){ tc.tf = t.dataset.tf; document.querySelectorAll('#tcTf .filter-chip').forEach(b => b.classList.toggle('active', b.dataset.tf === tc.tf)); loadTC(); }
-  else if(t.id === 'tcLive'){ const pp = priceOf(loadSaved()[tc.i].snap.asset); if(pp){ const ps = [...document.querySelectorAll('#tcRows .tcP')], e0 = ps.find(q => !q.value) || ps[ps.length - 1]; if(e0) e0.value = String(pp.p); } }
+  else if(t.id === 'tcLive'){ const pp = priceFor(loadSaved()[tc.i]); if(pp){ const ps = [...document.querySelectorAll('#tcRows .tcP')], e0 = ps.find(q => !q.value) || ps[ps.length - 1]; if(e0) e0.value = String(pp.p); } }
   else if(t.id === 'tcMore'){ const room = MAXLO - (loadSaved()[tc.i].orders || []).length; if(document.querySelectorAll('#tcRows .tcRow').length >= room){ $('tcAddNote').textContent = 'That is the most orders this trade can hold.'; return; } $('tcRows').insertAdjacentHTML('beforeend', tcRowHtml(tcInp)); const ps = document.querySelectorAll('#tcRows .tcP'); ps[ps.length - 1].focus(); }
   else if(t.dataset && t.dataset.tcx){ const rs = document.querySelectorAll('#tcRows .tcRow'); if(rs.length > 1) t.closest('.tcRow').remove(); else { rs[0].querySelector('.tcP').value = ''; rs[0].querySelector('.tcM').value = ''; } }
   else if(t.id === 'tcAdd') tcAddOrder();
@@ -6283,16 +6298,19 @@ function spotEv(x, kind, ukey, pct){ if(!x || !x.snap || x.quiet || x.snap.mkt !
   feedEv(ukey, kind, A, T[0], T[1], null); }
 const feedPct = x => { const A = acct(accOf(x)); return A.equity > 0 ? Math.round(x.snap.margin / A.equity * 1000) / 10 : null; };
 function holdingsSnap(accId){
-  const A = acct(accId), L = loadSaved(), pos = {}, pend = {}, sold = []; let extra = 0, unreal = 0;
+  const A = acct(accId), L = loadSaved(), pos = {}, pend = {}, sold = []; let extra = 0, unreal = 0, adjR = 0, adjL = 0;
+  // ASX holdings are in A$: count them in US$ like everything else, so the percentages are right
+  const fx = x => stkMk(x) === 'au' ? audUsd() || 1 : 1; L.forEach(x => { if(!x.snap || accOf(x) !== accId) return; const d = fx(x) - 1; if(!d) return; if(x.status === 'closed' && x.res) adjR += x.res.pnl * d; else if(x.status === 'open') adjL += (x.snap.margin + (+x.snap.xm || 0)) * d; });
+  A.real += adjR; A.equity += adjR; A.locked += adjL; A.avail = Math.max(0, A.equity - A.locked);
   const partsOf = x => L.filter(y => y.status === 'closed' && y.res && y.snap && isPartOf(y, x));
-  L.forEach(x => { if(!x.snap || x.quiet || accOf(x) !== accId) return; const sn = x.snap;
+  L.forEach(x => { if(!x.snap || x.quiet || accOf(x) !== accId) return; const sn = x.snap, F = fx(x);
     if(x.status === 'open'){
       let pm = 0, pp = [];
-      if(x.orders){ const un = x.orders.filter(o => !o.filled); if(un.length){ pm = un.reduce((t, o) => t + o.m, 0); pp = un.map(o => o.p); if(x.orders.some(o => o.filled)) extra += pm; } }
-      else if(x.fill === 'pending'){ pm = sn.margin; pp = [sn.E]; }
+      if(x.orders){ const un = x.orders.filter(o => !o.filled); if(un.length){ pm = un.reduce((t, o) => t + o.m, 0) * F; pp = un.map(o => o.p); if(x.orders.some(o => o.filled)) extra += pm; } }
+      else if(x.fill === 'pending'){ pm = sn.margin * F; pp = [sn.E]; }
       if(pm > 0){ const o = pend[sn.asset] || (pend[sn.asset] = {a: sn.asset, m: 0, p: []}); o.m += pm; o.p = o.p.concat(pp); }
       if(x.fill === 'pending') return;
-      const lv = priceOf(sn.asset), px = lv ? lv.p : (sn.manualPx > 0 ? sn.manualPx : sn.E), val = sn.mkt === 'spot' ? sn.units * px : sn.margin + sn.units * (px - sn.E) * (sn.long ? 1 : -1), cost = sn.mkt === 'spot' ? sn.units * sn.E : sn.margin, pr0 = partsOf(x), pc = pr0.reduce((t, y) => t + y.snap.margin, 0), bk = x.booked != null ? x.booked : pr0.reduce((t, y) => t + y.res.pnl, 0);
+      const lv = priceFor(x), px = lv ? lv.p : (sn.manualPx > 0 ? sn.manualPx : sn.E), val = (sn.mkt === 'spot' ? sn.units * px : sn.margin + sn.units * (px - sn.E) * (sn.long ? 1 : -1)) * F, cost = (sn.mkt === 'spot' ? sn.units * sn.E : sn.margin) * F, pr0 = partsOf(x), pc = pr0.reduce((t, y) => t + y.snap.margin, 0) * F, bk = (x.booked != null ? x.booked : pr0.reduce((t, y) => t + y.res.pnl, 0)) * F;
       const k0 = sn.asset + (sn.mkt === 'spot' ? '' : '|' + sn.lev + (sn.long ? 'L' : 'S')), o = pos[k0] || (pos[k0] = {a: sn.asset, lev: sn.mkt === 'spot' ? 0 : sn.lev, dir: sn.long ? 'long' : 'short', val: 0, cost: 0, all: 0, bk: 0, since: x.opened || x.t}); o.val += val; o.cost += cost; o.all += cost + pc; o.bk += bk; o.since = Math.min(o.since, x.opened || x.t); unreal += val - cost;
     } else if(x.status === 'closed' && x.res){ const part = /% closed\)$/.test(x.name); sold.push({a: sn.asset, bought: x.opened || x.t, sold: x.res.closed || x.t, pct: sn.margin ? Math.round(x.res.pnl / sn.margin * 1000) / 10 : 0, part}); } });
   const list = Object.keys(pos).map(k => pos[k]), pl = Object.keys(pend).map(k => pend[k]), cash = Math.max(0, A.avail - extra), pt = pl.reduce((t, o) => t + o.m, 0), tot = list.reduce((t, o) => t + o.val, 0) + cash + pt;
@@ -6307,13 +6325,15 @@ let HDT = 0;
 async function publishHoldings(){
   if(!(window.ttmIsAdmin && ttmIsAdmin() && window.ttmPublishHoldings) || Date.now() - HDT < 50000) return; HDT = Date.now();
   try{ const t = await getTickers(); if(t){ PRICES = t.map; PSTAMP = t.t; } }catch(e){}
+  try{ await stkLoad(); }catch(e){}
+  if(!audUsd() && loadSaved().some(x => stkMk(x) === 'au')) return;   // no exchange rate yet: keep the last published numbers rather than show wrong ones
   await ttmPublishHoldings({crypto: holdingsSnap('spot'), tokenised: holdingsSnap('tokenised'), super: holdingsSnap('super')});
 }
 setTimeout(publishHoldings, 9000); setInterval(publishHoldings, 60000);
 document.addEventListener('click', e => { if(e.target.closest && e.target.closest('[data-j="close"],#rrOpen,#rrConfirm,[data-tc]')) setTimeout(() => { HDT = 0; publishHoldings(); }, 1500); });
 function trackHits(){
   const list = loadSaved(); let changed = false;
-  list.forEach(x => { if(x.status !== 'open' || !x.snap) return; const pp = priceOf(x.snap.asset), live = !!(pp && pp.live);
+  list.forEach(x => { if(x.status !== 'open' || !x.snap) return; const pp = priceFor(x), live = !!(pp && pp.live);
     // No live price: the candle replay (wickScan) still works out fills, stops and targets from history. Settle on what it found.
     if(!live && !(x.fill !== 'pending' && (x.wkStop || (x.hit && x.snap.tps && x.snap.tps.length && x.hit.every(Boolean))))) return;
     const sn = x.snap, p = live ? pp.p : sn.E;
@@ -6931,7 +6951,7 @@ fill(); paint();
 })();
 </script>
 <script src="../chartpro.js?v=1795864995"></script>
-<script src="../tfpublish.js?v=1"></script><script src="../tfwatch.js?v=2"></script><script src="../ttmcharts.js?v=1797930009"></script>
+<script src="../tfpublish.js?v=1"></script><script src="../tfwatch.js?v=2"></script><script src="../ttmcharts.js?v=1797930010"></script>
 <script src="../education.js?v=1797340000"></script>
 <script src="../ttmind.js?v=87"></script>
 <script src="../ttmtest.js?v=2"></script><script src="../ttmmoon.js?v=5"></script>
