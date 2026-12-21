@@ -7348,7 +7348,12 @@ window.ttmLuna = {cycles: CY, phaseNow};
     if(BAL){ c.strokeStyle = '#9b7bff'; c.lineWidth = 1.8; c.beginPath(); var st0 = false; P.forEach(function(p){ var v = BM[p[0]]; if(!v) return; var x = X(Date.parse(p[0])), y = Yp(v); st0 ? c.lineTo(x, y) : c.moveTo(x, y); st0 = true; }); c.stroke(); }
     line(2, '#3fb97a', 1.8); line(1, '#e8b038', 1.8);
     if(hover != null){ var q = P[hover], x = X(Date.parse(q[0])); c.strokeStyle = 'rgba(255,255,255,.35)'; c.lineWidth = 1; c.beginPath(); c.moveTo(x, T); c.lineTo(x, H - B); c.stroke();
-      var tip = document.getElementById('rpTip'), rel = (q[1] / q[2] - 1) * 100; tip.innerHTML = '<b>' + new Date(q[0]).toLocaleDateString(undefined, {day: 'numeric', month: 'short', year: 'numeric'}) + '</b><br><span style="color:#e8b038">Price ' + fmt(q[1]) + '</span><br><span style="color:#3fb97a">Realized ' + fmt(q[2]) + '</span><br>' + (BAL && BM[q[0]] ? '<span style="color:#9b7bff">Balanced ' + fmt(BM[q[0]]) + '</span><br>' : '') + (rel >= 0 ? '+' : '') + rel.toFixed(0) + '% vs realized'; tip.style.display = 'block'; tip.style.left = Math.min(Math.max(4, x - 60), W - 150) + 'px'; tip.style.top = '14px'; }
+      var tip = document.getElementById('rpTip'), rel = (q[1] / q[2] - 1) * 100; tip.innerHTML = '<b>' + new Date(q[0]).toLocaleDateString(undefined, {day: 'numeric', month: 'short', year: 'numeric'}) + '</b><br><span style="color:#e8b038">Price ' + fmt(q[1]) + '</span><br><span style="color:#3fb97a">Realized ' + fmt(q[2]) + '</span><br>' + (BAL && BM[q[0]] ? '<span style="color:#9b7bff">Balanced ' + fmt(BM[q[0]]) + '</span><br>' : '') + (rel >= 0 ? '+' : '') + rel.toFixed(0) + '% vs realized'; tip.style.display = 'block';
+      var ys = [Yp(q[1]), Yp(q[2])]; if(BAL && BM[q[0]]) ys.push(Yp(BM[q[0]])); var yT = Math.min.apply(null, ys), yB = Math.max.apply(null, ys);
+      [[q[1], '#e8b038'], [q[2], '#3fb97a'], [BAL && BM[q[0]] ? BM[q[0]] : 0, '#9b7bff']].forEach(function(d){ if(!d[0]) return; c.fillStyle = d[1]; c.strokeStyle = '#0d0d10'; c.lineWidth = 1.5; c.beginPath(); c.arc(x, Yp(d[0]), 3.5, 0, 7); c.fill(); c.stroke(); });
+      var tw = tip.offsetWidth, th = tip.offsetHeight, ty, tx = x + 16 + tw <= W - 4 ? x + 16 : x - 16 - tw; tx = Math.max(4, tx);
+      if(yT - th - 10 >= 4) ty = yT - th - 10; else if(yB + 10 + th <= H - B) ty = yB + 10; else ty = (yT - T) > (H - B - yB) ? Math.max(4, yT - th - 6) : Math.min(H - B - th, yB + 6);
+      tip.style.left = (tx + cv.offsetLeft) + 'px'; tip.style.top = (Math.max(2, ty) + cv.offsetTop) + 'px'; }
     else document.getElementById('rpTip').style.display = 'none';
     cv._m = {L: L, R: R, W: W, P: P, t0: t0, t1: t1};
   }
