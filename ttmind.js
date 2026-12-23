@@ -279,9 +279,16 @@ push({id: 'hlv', name: 'High & Low Levels (TTM)', pane: 'overlay', ttm: true, ca
   over: a => { const {c, g, X, Y, d} = a; if(!d.length) return; const D = hlvDaily(a); if(!D) return; const V = hlvLevels(D), cf = hlvCfg(), step = d.length > 1 ? d[1].t - d[0].t : 36e5, T = [];
     c.save(); c.beginPath(); c.rect(0, g.mT, g.pw, g.mB - g.mT); c.clip();
     HLL.forEach(l => { const q = cf[l.k], z = V[l.k]; if(!q.on || !z) return; const y = Y(z.v); if(y < g.mT - 4 || y > g.mB + 4) return; const x0 = Math.max(0, X((z.t0 - d[0].t) / step)); if(x0 > g.pw) return;
-      c.strokeStyle = q.col; c.lineWidth = l.open ? 1.6 : 1.3; c.setLineDash(l.open ? [] : [7, 4]); c.beginPath(); c.moveTo(x0, y); c.lineTo(g.pw, y); c.stroke(); c.setLineDash([]); T.push({y, col: q.col, t: l.n + (cf._pr ? '  ' + a.fx(z.v) : '')}); });
-    if(cf._lab && T.length){ T.sort((p1, p2) => p1.y - p2.y); T.forEach((z, i) => { z.ly = i && T[i - 1].ly + 17 > z.y ? T[i - 1].ly + 17 : z.y; });
-      c.font = '800 11px system-ui,sans-serif'; c.textBaseline = 'middle'; T.forEach(z => { const lw = Math.ceil(c.measureText(z.t).width) + 12; c.fillStyle = z.col; c.fillRect(g.pw - 42 - lw, z.ly - 8, lw, 16); c.fillStyle = '#111'; c.textAlign = 'center'; c.fillText(z.t, g.pw - 42 - lw / 2, z.ly + 1); }); c.textAlign = 'left'; c.font = '11px system-ui,sans-serif'; }
+      c.strokeStyle = q.col; c.lineWidth = l.open ? 1.6 : 1.3; c.setLineDash(l.open ? [] : [7, 4]); c.beginPath(); c.moveTo(x0, y); c.lineTo(g.pw, y); c.stroke(); c.setLineDash([]); T.push({y, col: q.col, n: l.n, p: cf._pr ? a.fx(z.v) : ''}); });
+    if(cf._lab && T.length){ T.sort((p1, p2) => p1.y - p2.y);
+      // levels on (almost) the same price share one label: names side by side in their own colours, price once
+      const G = []; T.forEach(z => { const g0 = G[G.length - 1]; if(g0 && z.y - g0.y < 5) g0.m.push(z); else G.push({y: z.y, m: [z]}); });
+      G.forEach((z, i) => { z.ly = i && G[i - 1].ly + 17 > z.y ? G[i - 1].ly + 17 : z.y; });
+      c.font = '800 11px system-ui,sans-serif'; c.textBaseline = 'middle'; c.textAlign = 'center';
+      G.forEach(z => { const pr = z.m[0].p, parts = z.m.length === 1 ? [{t: z.m[0].n + (pr ? '  ' + pr : ''), col: z.m[0].col}] : z.m.map(m => ({t: m.n, col: m.col})); if(z.m.length > 1 && pr) parts.push({t: pr, col: z.m[z.m.length - 1].col});
+        parts.forEach(q => { q.w = Math.ceil(c.measureText(q.t).width) + 12; }); let x = g.pw - 42 - parts.reduce((s0, q) => s0 + q.w, 0);
+        parts.forEach(q => { c.fillStyle = q.col; c.fillRect(x, z.ly - 8, q.w, 16); c.fillStyle = '#111'; c.fillText(q.t, x + q.w / 2, z.ly + 1); x += q.w; }); });
+      c.textAlign = 'left'; c.font = '11px system-ui,sans-serif'; }
     c.restore(); c.lineWidth = 1; },
   settings: p => { const cf = hlvCfg(), rp = () => { try{ window.TTM_REPAINT(); }catch(e){} }, sw = (k, on, f) => '<input type="checkbox" class="pf-sw sm" data-k="' + k + '" data-f="' + f + '"' + (on ? ' checked' : '') + '>';
     const row = l => { const q = cf[l.k]; return '<div style="display:flex;align-items:center;gap:10px;margin:6px 0 6px 6px">' + sw(l.k, q.on, 'on') + '<span style="flex:1;font-size:13px">' + l.n + '</span><input type="color" data-k="' + l.k + '" data-f="col" value="' + q.col + '" style="width:38px;height:26px;padding:0;border:0;background:none"></div>'; };
