@@ -231,7 +231,7 @@ function hbStart(el){ if(!HB.cv || !el.contains(HB.cv)){ const cv = document.cre
 function hbStop(){ if(HB.raf){ cancelAnimationFrame(HB.raf); HB.raf = 0; } }
 const hslRgb = h => { const a = .9 * Math.min(.6, 1 - .6) , f = n => { const k = (n + h / 30) % 12; return Math.round(255 * (.6 - a * Math.max(-1, Math.min(k - 3, 9 - k, 1)))); }; return f(0) + ',' + f(8) + ',' + f(4); };
 addEventListener('resize', () => { if(HB.raf) hbSize(); });
-function usePhoto(el, kind){ const L = kind === 'harbour' ? ['Sydney.png', 'sydney.jpg', 'harbour.jpg'] : ['xmas.jpg', 'XMAS.png', 'lapland.jpg'], br = kind === 'harbour' ? .95 : .5; let i = 0;
+function usePhoto(el, kind){ const L = kind === 'harbour' ? ['Melbourne.jpg', 'Melbourne.png', 'melbourne.jpg', 'melbourne.png', 'Sydney.png', 'sydney.jpg', 'harbour.jpg'] : ['xmas.jpg', 'XMAS.png', 'lapland.jpg'], br = kind === 'harbour' ? .95 : .5; let i = 0;
   const next = () => { if(i >= L.length) return; const im = new Image(); im.onerror = next; im.onload = () => { if(el.dataset.kind !== kind) return; const sv = el.querySelector('svg'), sl = el.querySelector('.fsSl'); if(sv) sv.style.display = 'none'; if(sl) sl.style.display = 'none';
       const pi = document.createElement('img'); pi.src = im.src; pi.alt = ''; pi.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:' + (kind === 'harbour' ? '60%' : '50%') + ' 100%;filter:brightness(' + br + ') saturate(1.05)'; el.insertBefore(pi, el.firstChild);
       if(kind === 'harbour'){ HB.photo = {nw: im.naturalWidth, nh: im.naturalHeight}; if(HB.raf) hbSize(); } }; im.src = FBASE + 'festive/' + L[i++]; }; next(); }
