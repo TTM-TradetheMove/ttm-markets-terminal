@@ -5086,6 +5086,7 @@ function draw(){
   if(hov >= a && hov <= b && ST.tip){ const x = X(hov); ctx.strokeStyle = 'rgba(255,255,255,.55)'; ctx.setLineDash([4, 3]); ctx.beginPath(); ctx.moveTo(x, PAD.t); ctx.lineTo(x, h - PAD.b); ctx.stroke(); ctx.setLineDash([]);
     L.forEach(s => { const v = s.v[hov]; if(v != null && isFinite(v)){ ctx.fillStyle = s.c; ctx.beginPath(); ctx.arc(x, Yy(tr(v)), 3.5, 0, 7); ctx.fill(); } });
     const tip = $('cvTip'); let d = 0, mi = 0; while(mi < 11 && hov >= d + MD[mi] + (0)) { d += MD[mi]; mi++; }
+    { const tx = MN[mi] + ' ' + (hov - d + 1), pw2 = ctx.measureText(tx).width + 16, lx = Math.max(2, Math.min(w - pw2 - 2, x - pw2 / 2)); ctx.fillStyle = '#e8b038'; ctx.fillRect(lx, h - PAD.b + 4, pw2, 19); ctx.fillStyle = '#111'; ctx.textAlign = 'center'; ctx.fillText(tx, lx + pw2 / 2, h - PAD.b + 14); }   // the date under the hover line
     tip.innerHTML = '<b>' + MN[mi] + ' ' + (hov - d + 1) + '</b>' + L.map(s => { const v = s.v[hov]; return v == null || !isFinite(v) ? '' : '<br><span style="color:' + s.c + '">&#9632;</span> ' + s.n + ' <b>' + (v > 0 ? '+' : '') + v.toFixed(1) + '%</b>'; }).join(''); tip.style.display = 'block';
     const tw = tip.offsetWidth; tip.style.left = Math.max(4, Math.min(w - tw - 4, x + 12 + tw > w ? x - tw - 12 : x + 12)) + 'px'; tip.style.top = (PAD.t + 6) + 'px'; } else $('cvTip').style.display = 'none';
 }
@@ -6966,7 +6967,7 @@ fill(); paint();
 <script src="../education.js?v=1797340002"></script>
 <script src="../ttmind.js?v=88"></script>
 <script src="../ttmtest.js?v=2"></script><script src="../ttmmoon.js?v=5"></script>
-<script src="../ttmlab.js?v=6"></script>
+<script src="../ttmlab.js?v=7"></script>
 <script src="../ttmsetups.js?v=1797240000"></script>
 <script src="../ttmcard.js?v=7"></script>
 <script src="../ttmpaper.js?v=1797330001"></script>
