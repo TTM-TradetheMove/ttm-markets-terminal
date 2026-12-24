@@ -261,7 +261,8 @@ async function sideBySide(box){
   draw();
 }
 
-// The side by side chart has its own plan tick (Admin > access list, c:cyclesbs, Pro by default); the rest of Cycle Overlay keeps the page's plan.
+async function renderSbs(box){ box.innerHTML = ''; sbsGate(box); }
+// Cycles Side by Side is its own page with its own plan tick (Admin > access list, c:cyclesbs, Pro by default).
 // The account can finish loading after this page draws, so nothing is shown until the plan is known, and it is checked again if the plan changes.
 function sbsGate(box){
   const w = document.createElement('div'); box.appendChild(w); let st = '', t0 = Date.now();
@@ -290,7 +291,6 @@ async function renderCycle(box){
     + '<div class="lb-st"><small>Past cycles bottomed</small><b>' + dmin + ' to ' + dmax + ' days</b><em>after the top (average ' + davg + ')</em></div>'
     + '<div class="lb-st"><small>Past drawdowns</small><b>' + past.map(p => pct(p.dd)).join(', ') + '</b><em>top to bottom, 2013, 2017, 2021</em></div>';
   box.appendChild(g);
-  sbsGate(box);
     await peakRoi(box);
   const hv = [['2012 halving', '2012-11-28', '#8b8b94'], ['2016 halving', '2016-07-09', '#5aa9e6'], ['2020 halving', '2020-05-11', '#b07cf7'], ['2024 halving', '2024-04-20', GOLD]];
   const hd = hv.map(([n, d, c]) => { const i = at(d); const x = [], y = []; for(let k = i; k <= last && (ts[k] - ts[i]) / DAY <= 1500; k++){ x.push((ts[k] - ts[i]) / DAY); y.push(ps[k] / ps[i]); } return {n, c, i, x, y}; });
@@ -463,7 +463,7 @@ async function renderWhale(box){
 }
 
 /* ---------- boot: render a section the first time it is opened ---------- */
-const SECS = {cycleoverlay: renderCycle, ttmrisk: renderRisk, pairrisk: renderPair, stabledom: renderStable, whalemoves: renderWhale}, done = {};
+const SECS = {cycleoverlay: renderCycle, cyclesbs: renderSbs, ttmrisk: renderRisk, pairrisk: renderPair, stabledom: renderStable, whalemoves: renderWhale}, done = {};
 function boot(){
   const id = (location.hash || '').slice(1), f = SECS[id], sec = id && $(id); if(!f || !sec || done[id]) return;
   if(window.ttmCan && !ttmCan('c:' + id)) return;
