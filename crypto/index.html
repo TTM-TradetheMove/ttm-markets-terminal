@@ -4288,7 +4288,7 @@ function phaseWindows(now, session, wkSkip){
   const parts = Object.fromEntries(fmt.formatToParts(now).map(p => [p.type, p.value]));
   const y = Number(parts.year), m = Number(parts.month), d = Number(parts.day);
   const out = [];
-  for(const off of [-1, 0, 1, 2, 3, 4]){
+  for(const off of (wkSkip ? [-1, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11] : [-1, 0, 1, 2, 3, 4])){
     const dt = new Date(Date.UTC(y, m-1, d + off));
     const dow = dt.getUTCDay();
     const yy = dt.getUTCFullYear(), mm = dt.getUTCMonth()+1, dd = dt.getUTCDate();
@@ -4317,6 +4317,7 @@ function formatCountdown(totalSeconds){
   totalSeconds = Math.max(0, Math.floor(totalSeconds));
   const h = Math.floor(totalSeconds / 3600), m = Math.floor((totalSeconds % 3600) / 60), s = totalSeconds % 60;
   const pad = n => String(n).padStart(2, '0');
+  if(h >= 48) return `${Math.floor(h / 24)}d ${h % 24}h ${pad(m)}m`;
   if(h > 0) return `${h}h ${pad(m)}m ${pad(s)}s`;
   if(m > 0) return `${m}m ${pad(s)}s`;
   return `${s}s`;
