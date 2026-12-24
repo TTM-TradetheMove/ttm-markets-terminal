@@ -1,5 +1,5 @@
-liq heatmap run 2026-12-24T08:20:54.982785+00:00
-BTCUSDT: coinbase candles - 8615
+liq heatmap run 2026-12-24T08:30:57.758513+00:00
+BTCUSDT: coinbase candles - 8616
 BTCUSDT: OKX 5m open interest - 1439 points from www.okx.com
 BTCUSDT: OKX daily open interest - 800 days from www.okx.com
 BTCUSDT: HTF scale factor 1.58
@@ -10,7 +10,7 @@ ETHUSDT: HTF scale factor 1.79
 SOLUSDT: coinbase candles - 8611
 SOLUSDT: OKX 5m open interest - 1439 points from www.okx.com
 SOLUSDT: OKX daily open interest - 800 days from www.okx.com
-SOLUSDT: HTF scale factor 2.30
+SOLUSDT: HTF scale factor 2.29
 XRPUSDT: coinbase candles - 8611
 XRPUSDT: OKX 5m open interest - 1439 points from www.okx.com
 XRPUSDT: OKX daily open interest - 800 days from www.okx.com
@@ -22,7 +22,7 @@ DOGEUSDT: HTF scale factor 2.27
 BNBUSDT: coinbase candles - 8603
 BNBUSDT: OKX 5m open interest - 1439 points from www.okx.com
 BNBUSDT: OKX daily open interest - 800 days from www.okx.com
-BNBUSDT: HTF scale factor 1.58
+BNBUSDT: HTF scale factor 1.57
 ADAUSDT: coinbase candles - 8611
 ADAUSDT: OKX 5m open interest - 1439 points from www.okx.com
 ADAUSDT: OKX daily open interest - 800 days from www.okx.com
@@ -30,13 +30,24 @@ ADAUSDT: HTF scale factor 1.69
 AVAXUSDT: coinbase candles - 8609
 AVAXUSDT: OKX 5m open interest - 1439 points from www.okx.com
 AVAXUSDT: OKX daily open interest - 800 days from www.okx.com
-AVAXUSDT: HTF scale factor 2.47
+AVAXUSDT: HTF scale factor 2.50
 LINKUSDT: coinbase candles - 8611
 LINKUSDT: OKX 5m open interest - 1439 points from www.okx.com
 LINKUSDT: OKX daily open interest - 800 days from www.okx.com
 LINKUSDT: HTF scale factor 1.73
-SUIUSDT: coinbase candles - 8611
-SUIUSDT: OKX 5m open interest - 1439 points from www.okx.com
-SUIUSDT: OKX daily open interest - 800 days from www.okx.com
-SUIUSDT: HTF scale factor 2.34
+  GET fail (1/3) https://api.exchange.coinbase.com/products/SUI-USD/candles?granularity=300&start=2026-12-15T02:50:00 -> TimeoutError: The read operation timed out
+  GET fail (2/3) https://api.exchange.coinbase.com/products/SUI-USD/candles?granularity=300&start=2026-12-15T02:50:00 -> TimeoutError: The read operation timed out
+  GET fail (3/3) https://api.exchange.coinbase.com/products/SUI-USD/candles?granularity=300&start=2026-12-15T02:50:00 -> TimeoutError: The read operation timed out
+SUIUSDT: coinbase candles - FAILED
+  GET fail (1/3) https://fapi.binance.com/fapi/v1/klines?symbol=SUIUSDT&interval=5m&startTime=1795509000000&limit=150 -> HTTPError: HTTP Error 451: 
+  GET fail (2/3) https://fapi.binance.com/fapi/v1/klines?symbol=SUIUSDT&interval=5m&startTime=1795509000000&limit=150 -> HTTPError: HTTP Error 451: 
+  GET fail (3/3) https://fapi.binance.com/fapi/v1/klines?symbol=SUIUSDT&interval=5m&startTime=1795509000000&limit=150 -> HTTPError: HTTP Error 451: 
+SUIUSDT: Binance failed
+  GET fail (1/3) https://api.bybit.com/v5/market/kline?category=linear&symbol=SUIUSDT&interval=5&end=1798101000000&li -> HTTPError: HTTP Error 403: Forbidden
+  GET fail (2/3) https://api.bybit.com/v5/market/kline?category=linear&symbol=SUIUSDT&interval=5&end=1798101000000&li -> HTTPError: HTTP Error 403: Forbidden
+  GET fail (3/3) https://api.bybit.com/v5/market/kline?category=linear&symbol=SUIUSDT&interval=5&end=1798101000000&li -> HTTPError: HTTP Error 403: Forbidden
+  GET fail (1/3) https://api.bybit.com/v5/market/open-interest?category=linear&symbol=SUIUSDT&intervalTime=5min&start -> HTTPError: HTTP Error 403: Forbidden
+  GET fail (2/3) https://api.bybit.com/v5/market/open-interest?category=linear&symbol=SUIUSDT&intervalTime=5min&start -> HTTPError: HTTP Error 403: Forbidden
+  GET fail (3/3) https://api.bybit.com/v5/market/open-interest?category=linear&symbol=SUIUSDT&intervalTime=5min&start -> HTTPError: HTTP Error 403: Forbidden
+SUIUSDT: Bybit failed
 wrote /home/runner/work/ttm-markets-terminal/ttm-markets-terminal/liq_heatmap_data.json (2611 KB)
