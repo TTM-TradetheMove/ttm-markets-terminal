@@ -526,7 +526,7 @@ select{color-scheme:dark}select option,select optgroup{background:#16161a;color:
 
 .th-countdown{font-size:11px;color:var(--gold2);font-weight:600;font-variant-numeric:tabular-nums;margin-top:4px}
 .th-countdown.closing{color:#4ade80}
-.th-status.weekend{background:rgba(251,191,36,.15);color:#fbbf24;border-color:rgba(251,191,36,.35)}
+.th-flag.wkd{background:#374151;color:#e5e7eb}.th-status.weekend{background:rgba(251,191,36,.15);color:#fbbf24;border-color:rgba(251,191,36,.35)}
 .th-box.weekend{border-color:rgba(251,191,36,.3)}
 .th-box[data-role="primary"]{grid-area:primary;border-color:rgba(232,176,56,.35);background:linear-gradient(180deg,rgba(232,176,56,.06),transparent)}
 .th-box[data-role="primary"] .th-clock{font-size:38px}
@@ -4281,7 +4281,7 @@ function renderHolidays(){
   el.innerHTML = '<h3>Coming up: market holidays and early closes</h3>' + (days.length ? '<div class="th-tiles">' + tiles + '</div>' : '<p class="calendar-note">No market holidays in the next 75 days.</p>') +
     '<p class="calendar-note" style="margin:8px 0 0">Dates come from each exchange\'s own calendar and are used by the session clocks above, so a closed day shows as a holiday and the overlap skips it. Always confirm with the exchange.</p>';
 }
-function phaseWindows(now, session){
+function phaseWindows(now, session, wkSkip){
   if(session.derive) return deriveCore(now, session.derive);
   const zone = session.zone;
   const fmt = new Intl.DateTimeFormat('en-US', {timeZone: zone, year:'numeric', month:'2-digit', day:'2-digit'});
@@ -4293,6 +4293,7 @@ function phaseWindows(now, session){
     const dow = dt.getUTCDay();
     const yy = dt.getUTCFullYear(), mm = dt.getUTCMonth()+1, dd = dt.getUTCDate();
     const hx = HOL && HOL[ZONE_EX[zone]], iso = yy + '-' + String(mm).padStart(2,'0') + '-' + String(dd).padStart(2,'0');
+    if(wkSkip && (dow === 0 || dow === 6)) continue;   // real exchange hours: closed Sat/Sun (crypto session boxes keep running)
     if(hx && hx.holidays[iso]) continue;   // exchange closed all day
     const E = hx ? hx.early[iso] : null;   // early close, local minutes
     session.phases.forEach(p => {
@@ -4356,7 +4357,7 @@ const TH_EX = {
 const hhmm = (d, zone) => new Intl.DateTimeFormat('en-GB', {timeZone: zone, hour:'2-digit', minute:'2-digit', hour12:false}).format(d);
 const mm2 = m => String(Math.floor(m/60)).padStart(2,'0') + ':' + String(m%60).padStart(2,'0');
 function exWindows(now, ex){
-  return phaseWindows(now, {zone: ex.zone, phases: ex.segs.map(([o,c]) => ({name:'core', open:o, close:c}))});
+  return phaseWindows(now, {zone: ex.zone, phases: ex.segs.map(([o,c]) => ({name:'core', open:o, close:c}))}, true);
 }
 function renderSessionExchanges(key, now){
   const el = document.getElementById('thEx-' + key); if(!el) return;
@@ -4368,7 +4369,7 @@ function renderSessionExchanges(key, now){
     const nxt = w.filter(x => x.openUTC > now).sort((a,b) => a.openUTC - b.openUTC)[0];
     const brk = !cur && ex.segs.length > 1 && prev && nxt && (nxt.openUTC - prev.closeUTC) < 2*3600e3;
     const ht = holidayToday(ex.zone, now), state = cur ? 'Open' : brk ? 'Lunch break' : 'Closed';
-    const flag = ht && ht.n ? '<b class="th-flag hol">HOLIDAY · ' + ht.n + '</b>' : ht && ht.early != null ? '<b class="th-flag early">EARLY CLOSE ' + mm2(ht.early) + (ht.why ? ' · ' + ht.why : '') + '</b>' : '';
+    const wkd = !cur && !ht && isWeekendLocal(now, ex.zone), flag = wkd ? '<b class="th-flag wkd">WEEKEND CLOSE · OPENS MONDAY</b>' : ht && ht.n ? '<b class="th-flag hol">HOLIDAY · ' + ht.n + '</b>' : ht && ht.early != null ? '<b class="th-flag early">EARLY CLOSE ' + mm2(ht.early) + (ht.why ? ' · ' + ht.why : '') + '</b>' : '';
     const cd = cur ? 'Closes in ' + formatCountdown((cur.closeUTC - now)/1000)
              : nxt ? (brk ? 'Reopens in ' : 'Opens in ') + formatCountdown((nxt.openUTC - now)/1000) : '—';
     return `<div class="th-ex-row ${cur ? 'open' : brk ? 'brk' : ''}${ht && ht.n ? ' hol' : ht && ht.early != null ? ' erl' : ''}"><span class="n">${ex.n}</span><span class="s">${state}</span>${flag}
@@ -4424,24 +4425,24 @@ function updateTradingHours(){
     let status, phaseText, runningText = '—', countText, closing = false;
 
     if(phase === 'core'){
-      status = x.weekend ? 'Weekend · Open' : 'Open';
-      phaseText = partners.length ? `Core — overlap with ${partners.join(' & ')}` : 'Core — solo, no overlap';
+      status = x.weekend ? 'Weekend · Crypto open' : 'Open';
+      phaseText = x.weekend ? 'Crypto session hours · stock exchanges closed for the weekend' : partners.length ? `Core — overlap with ${partners.join(' & ')}` : 'Core — solo, no overlap';
       runningText = `Running ${formatRunning((now - x.cur.openUTC)/1000)}`;
       countText = `Closes in ${formatCountdown((x.cur.closeUTC - now)/1000)}`;
       closing = true;
     } else if(phase === 'pre'){
-      status = x.weekend ? 'Weekend · Pre-market' : 'Pre-market';
+      status = x.weekend ? 'Weekend · Crypto pre-session' : 'Pre-market';
       phaseText = 'Pre-market';
       runningText = `Pre-market for ${formatRunning((now - x.cur.openUTC)/1000)}`;
       countText = `Core opens in ${formatCountdown((x.cur.closeUTC - now)/1000)}`;
     } else if(phase === 'post'){
-      status = x.weekend ? 'Weekend · Post-market' : 'Post-market';
+      status = x.weekend ? 'Weekend · Crypto post-session' : 'Post-market';
       phaseText = 'Post-market';
       runningText = `Post-market for ${formatRunning((now - x.cur.openUTC)/1000)}`;
       countText = `Post-market ends in ${formatCountdown((x.cur.closeUTC - now)/1000)}`;
     } else {
       status = x.weekend ? 'Weekend · Closed' : 'Closed';
-      phaseText = x.weekend ? 'Closed — weekend' : 'Closed';
+      phaseText = x.weekend ? 'Outside the crypto session · stock exchanges closed for the weekend' : 'Closed';
       const up = x.upcoming;
       countText = up ? `${up.phase === 'pre' ? 'Pre-market opens' : 'Opens'} in ${formatCountdown((up.openUTC - now)/1000)}` : '—';
     }
@@ -4450,7 +4451,7 @@ function updateTradingHours(){
     const hrsEl = document.getElementById('thHours-' + key);
     if(hrsEl && s.derive){
       const w = x.cur || x.upcoming;
-      hrsEl.textContent = w ? `Core ${hhmm(w.openUTC, s.zone)}–${hhmm(w.closeUTC, s.zone)} ${key === 'asia' ? 'Melbourne' : 'London'} · ${key === 'asia' ? 'ASX, Tokyo, Hong Kong & Singapore all open' : 'LSE & Xetra both open'}` : '';
+      hrsEl.textContent = w ? `Core ${hhmm(w.openUTC, s.zone)}–${hhmm(w.closeUTC, s.zone)} ${key === 'asia' ? 'Melbourne' : 'London'} · ${x.weekend ? 'crypto session hours (stock exchanges closed for the weekend)' : key === 'asia' ? 'ASX, Tokyo, Hong Kong & Singapore all open' : 'LSE & Xetra both open'}` : '';
     }
     const statusEl = document.getElementById('thStatus-' + key);
     const boxEl = document.getElementById('thBox-' + key);
