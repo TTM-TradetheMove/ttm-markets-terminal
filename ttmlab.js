@@ -218,7 +218,7 @@ async function peakRoi(box){
 }
 
 /* ---------- Cycles side by side: bear, bull, bear to bull, or the same calendar dates, with each cycle on or off ---------- */
-const SBS = {mode: 'bear', hide: {}, log: {bear: false, bull: true, full: true, dates: false}, pre: 'around', from: null, len: 90};
+const SBS = {mode: 'bear', hide: {}, log: {bear: false, bull: true, full: true, bullbear: true, dates: false}, pre: 'around', from: null, len: 90};
 const SBC = ['#8b8b94', '#f0693e', '#f4f4f6', '#8fb8e8', GOLD];
 async function btcCloses(){ if(KC.btcCloses) return KC.btcCloses; try{ const r = await fetch('../btc_daily.json?t=' + Math.floor(Date.now() / 36e5)), d = await r.json(), t0 = Date.parse(d.first); if(!(d.closes.length > 1000)) throw 0; return KC.btcCloses = d.closes.map((p, i) => ({t: t0 + i * DAY, p})); }catch(e){ return btcLong(); } }
 async function sideBySide(box){
@@ -236,6 +236,7 @@ async function sideBySide(box){
     if(m === 'dates'){ const st = Date.parse(SBS.from), yr = t => { const a = new Date(t).getUTCFullYear(), b = new Date(t + SBS.len * DAY).getUTCFullYear(); return a === b ? '' + a : a + '/' + String(b).slice(2); };
       [12, 8, 4, 0].forEach((k, i) => { const t = yrBack(st, k); if(t < t0 || t > S[n].t) return; const a = at(t); add(i + 1, yr(t) + (k ? '' : ' (now)'), a, Math.min(n, a + SBS.len), !k); }); return L; }
     const nm = ['2011', '2013', '2017', '2021', '2025'], lw = ['2011', '2015', '2018', '2022', '2026'].map((y, i) => '' + new Date(S[lows[i]].t).getUTCFullYear());
+    if(m === 'bullbear'){ for(let i = 0; i < 4; i++){ const cur = i === 3; add(cur ? 4 : i, lw[i] + ' low' + (cur ? ' (now)' : ''), lows[i], cur ? n : lows[i + 1], cur); } return L; }   // the 2022 low is where the current cycle began, so it takes the gold line
     for(let i = 0; i < 5; i++){ const cur = i === 4, tp = tops[i];
       if(m === 'bear') add(i, nm[i] + ' top' + (cur ? ' (now)' : ''), tp, cur ? n : lows[i], cur);
       else if(m === 'bull') add(i, lw[i] + ' low' + (cur ? ' (so far)' : ''), lows[i], cur ? n : tops[i + 1], cur);
@@ -244,20 +245,32 @@ async function sideBySide(box){
   const preset = v => { const td = S[n].t; SBS.pre = v; if(v === 'around'){ SBS.from = ymd(td - 30 * DAY); SBS.len = 90; } else if(v === 'next'){ SBS.from = ymd(td); SBS.len = 60; } else if(v === 'decjan'){ const d = new Date(td), y = d.getUTCMonth() === 0 ? d.getUTCFullYear() - 1 : d.getUTCFullYear(); SBS.from = y + '-12-23'; SBS.len = 39; } };
   if(!SBS.from) preset('around');
   const draw = () => { const m = SBS.mode, L = lines(), dm = m === 'dates', lg = SBS.log[m], hid = k => !!SBS.hide[k], cur = L.find(l => l.cur);
-    q('#sbM').innerHTML = [['bear', 'Bear: top to low'], ['bull', 'Bull: low to top'], ['full', 'Bear to bull: top to next top'], ['dates', 'Same dates']].map(z => btn('mode', z[0], z[1], m === z[0])).join('');
+    q('#sbM').innerHTML = [['bear', 'Bear: top to low'], ['bull', 'Bull: low to top'], ['full', 'Bear to bull: top to next top'], ['bullbear', 'Bull to bear: low to next low'], ['dates', 'Same dates']].map(z => btn('mode', z[0], z[1], m === z[0])).join('');
     q('#sbD').style.display = dm ? '' : 'none';
     if(dm) q('#sbD').innerHTML = [['around', 'Last 30 and next 60 days'], ['next', 'Next 60 days'], ['decjan', '23 Dec to 31 Jan']].map(z => btn('pre', z[0], z[1], SBS.pre === z[0])).join('') + '<label style="font-size:12px;color:#8a8a92">From <input type="date" class="lb-sel" id="sbF" value="' + SBS.from + '" style="color-scheme:dark"></label><label style="font-size:12px;color:#8a8a92">for <select class="lb-sel" id="sbN2">' + [...new Set([30, 60, 90, 180, 365, SBS.len])].sort((a, b) => a - b).map(v => '<option value="' + v + '"' + (v === SBS.len ? ' selected' : '') + '>' + v + ' days</option>').join('') + '</select></label>';
-    q('#sbSub').textContent = {bear: 'Every line starts at 0% on its own cycle top and runs down to that cycle\'s low.', bull: 'Every line starts at 0% on its own cycle low and runs up to the next top. The current line starts at the lowest close so far, which may not be the final low.', full: 'Every line starts at 0% on its cycle top, goes through the bear market low and on to the next top.', dates: 'The same calendar dates in each four-year cycle. Every line starts at 0% on the first date.'}[m];
+    q('#sbSub').textContent = {bear: 'Every line starts at 0% on its own cycle top and runs down to that cycle\'s low.', bull: 'Every line starts at 0% on its own cycle low and runs up to the next top. The current line starts at the lowest close so far, which may not be the final low.', bullbear: 'Every line starts at 0% on its cycle low, runs up through the top and back down to the next low. The gold line started at the 2022 low and is still running, so its final low is not known yet.', full: 'Every line starts at 0% on its cycle top, goes through the bear market low and on to the next top.', dates: 'The same calendar dates in each four-year cycle. Every line starts at 0% on the first date.'}[m];
     ch.o.series = L.map(l => { const x = [], y = []; for(let i = l.a; i <= l.b; i++){ x.push(i - l.a); y.push(px(i) / px(l.a)); } return {x, y, c: SBC[l.k], w: l.cur ? 3 : 1.8, name: l.name, off: hid(l.k)}; });
     ch.o.logY = lg; ch.o.xMax = dm ? SBS.len : null; const day = v => 'Day ' + Math.round(v), ds = Date.parse(SBS.from), dl = v => { const d = new Date(ds + Math.round(v) * DAY); return d.getUTCDate() + ' ' + MON[d.getUTCMonth()]; };
     ch.o.fmtX = dm ? dl : v => Math.round(v) + 'd'; ch.o.fmtX2 = dm ? dl : day; ch.o.vm = cur && !hid(cur.k) && cur.b > cur.a ? {x: cur.b - cur.a, t: 'Now'} : null;
     q('#sbL').innerHTML = '<span style="align-self:center;font-size:12px;color:#8a8a92">Show or hide:</span>' + L.map(l => '<button type="button" data-k="' + l.k + '" aria-pressed="' + !hid(l.k) + '" class="' + (hid(l.k) ? '' : 'on') + '" style="' + (hid(l.k) ? 'opacity:.6' : 'background:' + SBC[l.k] + ';border-color:' + SBC[l.k] + ';color:#0b0b0d') + '">' + l.name + '</button>').join('') + btn('log', '1', 'Log scale', lg);
-    q('#sbT').innerHTML = '<table class="lb-t" style="white-space:nowrap"><thead><tr><th>Cycle</th><th>From</th><th>To</th><th>Days</th><th>Change</th>' + (dm ? '<th>Lowest</th>' : '') + '</tr></thead><tbody>' + L.filter(l => !hid(l.k)).map(l => { const v = px(l.b) / px(l.a), mn = best(l.a, l.b); return '<tr><td style="color:' + SBC[l.k] + ';font-weight:700">' + l.name + '</td><td>' + dstr(S[l.a].t) + '<br><small style="color:#8a8a92">' + usd(px(l.a)) + '</small></td><td>' + dstr(S[l.b].t) + '<br><small style="color:#8a8a92">' + usd(px(l.b)) + '</small></td><td>' + (l.b - l.a) + '</td><td style="color:' + cl(v - 1) + ';font-weight:700">' + ret(v) + '</td>' + (dm ? '<td>' + ret(px(mn) / px(l.a)) + '<br><small style="color:#8a8a92">' + dstr(S[mn].t) + '</small></td>' : '') + '</tr>'; }).join('') + '</tbody></table>';
+    q('#sbT').innerHTML = '<table class="lb-t" style="white-space:nowrap"><thead><tr><th>Cycle</th><th>From</th><th>To</th><th>Days</th><th>Change</th>' + (dm ? '<th>Lowest</th>' : m === 'bullbear' ? '<th>Top on the way</th>' : '') + '</tr></thead><tbody>' + L.filter(l => !hid(l.k)).map(l => { const v = px(l.b) / px(l.a), mn = best(l.a, l.b); return '<tr><td style="color:' + SBC[l.k] + ';font-weight:700">' + l.name + '</td><td>' + dstr(S[l.a].t) + '<br><small style="color:#8a8a92">' + usd(px(l.a)) + '</small></td><td>' + dstr(S[l.b].t) + '<br><small style="color:#8a8a92">' + usd(px(l.b)) + '</small></td><td>' + (l.b - l.a) + '</td><td style="color:' + cl(v - 1) + ';font-weight:700">' + ret(v) + '</td>' + (dm ? '<td>' + ret(px(mn) / px(l.a)) + '<br><small style="color:#8a8a92">' + dstr(S[mn].t) + '</small></td>' : m === 'bullbear' ? (() => { const mx = best(l.a, l.b, 1); return '<td>' + ret(px(mx) / px(l.a)) + '<br><small style="color:#8a8a92">' + dstr(S[mx].t) + '</small></td>'; })() : '') + '</tr>'; }).join('') + '</tbody></table>';
     q('#sbN').textContent = 'Daily closes from Bitstamp, to ' + dstr(S[n].t) + ' (UTC). Tops and lows are the highest and lowest daily closes of each cycle, so they differ a little from intraday highs and lows. Only a few past cycles exist, so this is a comparison, not a forecast. Educational only, not financial advice.';
     tip.textContent = 'Hover or tap the chart to read values.'; ch.draw(); };
   el.addEventListener('click', e => { const b = e.target.closest('button'); if(!b) return; const g = b.dataset.g; if(g === 'mode') SBS.mode = b.dataset.v; else if(g === 'pre') preset(b.dataset.v); else if(g === 'log') SBS.log[SBS.mode] = !SBS.log[SBS.mode]; else if(b.dataset.k) SBS.hide[b.dataset.k] = !SBS.hide[b.dataset.k]; else return; const sel = g ? '[data-g="' + g + '"][data-v="' + b.dataset.v + '"]' : '[data-k="' + b.dataset.k + '"]'; draw(); const f = q(sel); if(f) f.focus({preventScroll: true}); });
   el.addEventListener('change', e => { const t = e.target; if(t.id === 'sbF'){ const v = Date.parse(t.value); if(!(v >= t0 && v <= S[n].t)){ t.value = SBS.from; tip.textContent = 'Pick a start date between ' + dstr(t0) + ' and ' + dstr(S[n].t) + '.'; return; } SBS.from = t.value; SBS.pre = ''; } else if(t.id === 'sbN2'){ SBS.len = +t.value; SBS.pre = ''; } else return; draw(); });
   draw();
+}
+
+// The side by side chart has its own plan tick (Admin > access list, c:cyclesbs, Pro by default); the rest of Cycle Overlay keeps the page's plan.
+// The account can finish loading after this page draws, so nothing is shown until the plan is known, and it is checked again if the plan changes.
+function sbsGate(box){
+  const w = document.createElement('div'); box.appendChild(w); let st = '', t0 = Date.now();
+  const known = () => { const u = window.ttmWho ? ttmWho() : null; if(!window.ttmCan) return Date.now() - t0 > 6000; let auth = false; try{ auth = !!localStorage.getItem('ttm_auth_v1'); }catch(e){} return !!(window.ttmCharging && ttmCharging() && u && u.ready && (u.user || !auth)) || Date.now() - t0 > 12000; };
+  const go = () => { if(!known()){ if(!st) w.innerHTML = '<div class="lb-card"><p class="lb-n" style="margin:0">Checking your plan…</p></div>', st = 'wait'; return; }
+    const ns = !window.ttmCan || ttmCan('c:cyclesbs') ? 'ok' : 'lock'; if(ns === st) return; st = ns; w.innerHTML = '';
+    if(ns === 'ok'){ sideBySide(w).catch(() => { w.innerHTML = '<div class="lb-card"><p class="lb-n" style="margin:0">The cycle chart could not be loaded right now. Refresh to try again.</p></div>'; }); return; }
+    w.innerHTML = '<div class="lb-card"><h3>🔒 Bitcoin cycles side by side is part of the Pro plan</h3><p>Compare every Bitcoin cycle on one chart: bear, bull, bear to bull, bull to bear, or the same dates in each cycle, and turn each one on or off.</p>' + (window.ttmUpsell ? '<button type="button" class="lb-btn on">See Pro</button>' : '') + '</div>'; const b = w.querySelector('button'); if(b) b.onclick = () => { try{ ttmUpsell('c:cyclesbs'); }catch(e){} }; };
+  go(); const iv = setInterval(go, 500); setTimeout(() => { clearInterval(iv); setInterval(go, 5000); }, 30000);
 }
 
 async function renderCycle(box){
@@ -277,7 +290,7 @@ async function renderCycle(box){
     + '<div class="lb-st"><small>Past cycles bottomed</small><b>' + dmin + ' to ' + dmax + ' days</b><em>after the top (average ' + davg + ')</em></div>'
     + '<div class="lb-st"><small>Past drawdowns</small><b>' + past.map(p => pct(p.dd)).join(', ') + '</b><em>top to bottom, 2013, 2017, 2021</em></div>';
   box.appendChild(g);
-  try{ await sideBySide(box); }catch(e){}
+  sbsGate(box);
     await peakRoi(box);
   const hv = [['2012 halving', '2012-11-28', '#8b8b94'], ['2016 halving', '2016-07-09', '#5aa9e6'], ['2020 halving', '2020-05-11', '#b07cf7'], ['2024 halving', '2024-04-20', GOLD]];
   const hd = hv.map(([n, d, c]) => { const i = at(d); const x = [], y = []; for(let k = i; k <= last && (ts[k] - ts[i]) / DAY <= 1500; k++){ x.push((ts[k] - ts[i]) / DAY); y.push(ps[k] / ps[i]); } return {n, c, i, x, y}; });
