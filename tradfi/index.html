@@ -373,7 +373,7 @@ td.num{font-variant-numeric:tabular-nums;color:var(--mute)}
 
 .th-countdown{font-size:11px;color:var(--gold2);font-weight:600;font-variant-numeric:tabular-nums;margin-top:4px}
 .th-countdown.closing{color:#4ade80}
-.th-status.weekend{background:rgba(251,191,36,.15);color:#fbbf24;border-color:rgba(251,191,36,.35)}
+.th-flag.wkd{background:#374151;color:#e5e7eb}.th-status.weekend{background:rgba(251,191,36,.15);color:#fbbf24;border-color:rgba(251,191,36,.35)}
 .th-box.weekend{border-color:rgba(251,191,36,.3)}
 .th-box[data-role="primary"]{grid-area:primary;border-color:rgba(232,176,56,.35);background:linear-gradient(180deg,rgba(232,176,56,.06),transparent)}
 .th-box[data-role="primary"] .th-clock{font-size:38px}
@@ -1870,7 +1870,7 @@ function phaseWindows(now, session){
   const parts = Object.fromEntries(fmt.formatToParts(now).map(p => [p.type, p.value]));
   const y = Number(parts.year), m = Number(parts.month), d = Number(parts.day);
   const out = [];
-  for(const off of [-1, 0, 1, 2, 3, 4]){
+  for(const off of [-1, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]){   // far enough to clear a weekend plus a run of holidays
     const dt = new Date(Date.UTC(y, m-1, d + off));
     const dow = dt.getUTCDay();
     if(dow === 0 || dow === 6) continue;
@@ -1899,6 +1899,7 @@ function formatCountdown(totalSeconds){
   totalSeconds = Math.max(0, Math.floor(totalSeconds));
   const h = Math.floor(totalSeconds / 3600), m = Math.floor((totalSeconds % 3600) / 60), s = totalSeconds % 60;
   const pad = n => String(n).padStart(2, '0');
+  if(h >= 48) return `${Math.floor(h / 24)}d ${h % 24}h ${pad(m)}m`;
   if(h > 0) return `${h}h ${pad(m)}m ${pad(s)}s`;
   if(m > 0) return `${m}m ${pad(s)}s`;
   return `${s}s`;
@@ -1950,7 +1951,7 @@ function renderSessionExchanges(key, now){
     const nxt = w.filter(x => x.openUTC > now).sort((a,b) => a.openUTC - b.openUTC)[0];
     const brk = !cur && ex.segs.length > 1 && prev && nxt && (nxt.openUTC - prev.closeUTC) < 2*3600e3;
     const ht = holidayToday(ex.zone, now), state = cur ? 'Open' : brk ? 'Lunch break' : 'Closed';
-    const flag = ht && ht.n ? '<b class="th-flag hol">HOLIDAY · ' + ht.n + '</b>' : ht && ht.early != null ? '<b class="th-flag early">EARLY CLOSE ' + mm2(ht.early) + (ht.why ? ' · ' + ht.why : '') + '</b>' : '';
+    const wkd = !cur && !ht && isWeekendLocal(now, ex.zone), flag = wkd ? '<b class="th-flag wkd">WEEKEND CLOSE · OPENS MONDAY</b>' : ht && ht.n ? '<b class="th-flag hol">HOLIDAY · ' + ht.n + '</b>' : ht && ht.early != null ? '<b class="th-flag early">EARLY CLOSE ' + mm2(ht.early) + (ht.why ? ' · ' + ht.why : '') + '</b>' : '';
     const cd = cur ? 'Closes in ' + formatCountdown((cur.closeUTC - now)/1000)
              : nxt ? (brk ? 'Reopens in ' : 'Opens in ') + formatCountdown((nxt.openUTC - now)/1000) : '—';
     return `<div class="th-ex-row ${cur ? 'open' : brk ? 'brk' : ''}${ht && ht.n ? ' hol' : ht && ht.early != null ? ' erl' : ''}"><span class="n">${ex.n}</span><span class="s">${state}</span>${flag}
@@ -2022,8 +2023,8 @@ function updateTradingHours(){
       runningText = `Post-market for ${formatRunning((now - x.cur.openUTC)/1000)}`;
       countText = `Post-market ends in ${formatCountdown((x.cur.closeUTC - now)/1000)}`;
     } else {
-      status = 'Closed';
-      phaseText = 'Closed';
+      status = x.weekend ? 'Weekend · Closed' : 'Closed';
+      phaseText = x.weekend ? 'Closed for the weekend · opens Monday' : 'Closed';
       const up = x.upcoming;
       countText = up ? `${up.phase === 'pre' ? 'Pre-market opens' : 'Opens'} in ${formatCountdown((up.openUTC - now)/1000)}` : '—';
     }
@@ -2038,7 +2039,7 @@ function updateTradingHours(){
     const boxEl = document.getElementById('thBox-' + key);
     statusEl.textContent = status;
     ['open','pre','post','weekend'].forEach(c => {
-      const on = (c === 'open' && phase === 'core') || c === phase || false;
+      const on = c === 'weekend' ? (x.weekend && !phase) : ((c === 'open' && phase === 'core') || c === phase || false);
       statusEl.classList.toggle(c, on);
       boxEl.classList.toggle(c, on);
     });
