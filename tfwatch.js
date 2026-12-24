@@ -8,7 +8,7 @@ const rd = () => { try{ const v = JSON.parse(localStorage.getItem(SK) || '[]'); 
 const wr = v => { try{ localStorage.setItem(SK, JSON.stringify(v)); }catch(e){} try{ if(window.ttmSync) ttmSync.dirty(); }catch(e){} };
 const admin = () => !!(window.ttmIsAdmin && ttmIsAdmin());
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-const isTf = x => x && x.snap && x.snap.acc === 'tradfi' && x.snap.mkt === 'spot' && x.snap.long !== false;
+const isTf = x => x && x.lt == null && x.snap && x.snap.acc === 'tradfi' && x.snap.mkt === 'spot' && x.snap.long !== false;   // x.lt = managed by an LT call (Holds), not by this watcher
 function ev(kind, x, ukey, pct){ try{ if(!admin() || !window.ttmFeedPost || !isTf(x)) return; const A = x.snap.asset,
   T = {buy: ['TTM opened a TradFi Spot Long position on ' + A, ''], fill: ['TTM TradFi Spot Long limit order on ' + A + ' has been collected', ''], part: ['TTM took partial profit on ' + A, pct != null ? pct + '% of the position sold' : ''], sell: ['TTM closed its TradFi Spot Long position on ' + A, '']}[kind];
   if(T) ttmFeedPost({ukey, kind, asset: A, title: T[0], body: T[1], pct: null, market: 'tradfi'}); }catch(e){} }

@@ -69,6 +69,7 @@ button:focus-visible,a:focus-visible{outline:2px solid var(--gold2);outline-offs
 <main id="app"><div class="sk" style="height:120px"></div><div class="sk" style="height:300px"></div></main>
 <script src="../accounts.js"></script>
 <script src="../ttmwm.js"></script>
+<script src="../tfpublish.js?v=1"></script>
 <script>
 (function(){
 const $ = id => document.getElementById(id), esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
@@ -323,7 +324,48 @@ async function load(){
   if(sel == null && R.length) sel = R[0].id;
   try{ push = window.ttmPushState ? await window.ttmPushState() : 'off'; }catch(e){ push = 'off'; }
   if(PRE && ADMIN && !edit){ edit = PRE; msg = 'Filled in from LENS. Add the levels and a short thesis, then save to post the call. Pro and Team members get the alert with the plan, and anyone else with phone alerts on gets a teaser with no levels.'; } PRE = null;
-  paint(); liveRefresh();
+  paint(); liveRefresh(); try{ ltSync(); }catch(e){}
+}
+// ---- TradFi long-term calls -> TradFi tracker (admin only). Each Stocks / ETFs / Metals / Commodities call with a private position size is rebuilt into the TradFi tracker (saved trades, account "tradfi") from its orders every time Holds loads, so TradFi > TTM Spot shows it as percentages. The call is the source of truth; its tracker entries are tagged lt = call id and are overwritten on each sync.
+const LT_CLS = ['Stocks', 'ETFs', 'Metals', 'Commodities'];
+async function ltSync(){
+  if(!ADMIN) return;
+  const SK = 'ttm_rr_saved_v1', rdL = () => { try{ const v = JSON.parse(localStorage.getItem(SK) || '[]'); return Array.isArray(v) ? v : []; }catch(e){ return []; } };
+  try{ if(window.ttmSync && ttmSync.pull) await ttmSync.pull(); }catch(e){}
+  const old = rdL(), keep = old.filter(x => x.lt == null), notes = [], made = [], seen = {};
+  const exist = {}; keep.forEach(x => { if(x.snap && x.snap.acc === 'tradfi' && x.status === 'open') exist[x.snap.asset] = 1; });
+  const prevT = {}; old.filter(x => x.lt != null && x.id === 'lt' + x.lt).forEach(x => { prevT[x.id] = x.t; });
+  const prevClosed = {}; old.filter(x => x.lt != null && x.res && x.res.closed).forEach(x => { prevClosed[x.id] = x.res.closed; });
+  (R || []).filter(h => LT_CLS.includes(h.asset_class) && h.published !== false).forEach(h => {
+    const B = +h.position_usd, A = String(h.sym).toUpperCase(), by = buysOf(h), tot = by.reduce((a, o) => a + (+o.pct || 0), 0);
+    if(!(B > 0)){ notes.push(A + ': add a position size on the call'); return; }
+    if(!by.length || !(tot > 0)) return;
+    if(exist[A]){ notes.push(A + ' is already in the tracker from LENS, so it was not added again'); return; }
+    const amt = o => B * (+o.pct || 0) / tot, fl = by.filter(o => o.st === 'filled' && o.p > 0), op = by.filter(o => o.st !== 'filled' && o.p > 0), exited = h.status === 'Exited';
+    if(!fl.length && exited) return;
+    const pend = !fl.length, base = pend ? op : fl; if(!base.length) return;
+    let m = 0, u = 0; base.forEach(o => { m += amt(o); u += amt(o) / o.p; }); const E = m / u, U0 = u, C0 = m;
+    const when = Date.parse(h.entered_at || h.called_at || '') || prevT['lt' + h.id] || Date.now(), inv = +h.invalid > 0 ? +h.invalid : 0, lp = +h.last_px > 0 ? +h.last_px : 0, mk = /\.AX$/i.test(h.feed_sym || '') ? 'au' : 'us';
+    const sells = sellsOf(h).filter(o => o.p > 0).sort((a, b) => new Date(a.at || 0) - new Date(b.at || 0));
+    const mkSnap = (un, mg) => ({asset: A, acc: 'tradfi', tf: 'h1', long: true, mkt: 'spot', lev: 1, E, SL: inv, units: un, notional: mg, margin: mg, riskUsd: inv > 0 ? Math.abs(E - inv) * un : mg, fee: 0.001, tps: [], mm: 'iso', usedUnreal: 0, noSL: !(inv > 0), psl: null, manualPx: lp || 0});
+    const main = {id: 'lt' + h.id, lt: h.id, quiet: true, venue: 'other', name: A + ' spot buy', t: when, opened: when, s: {asset: A, acc: 'tradfi', ex: 'ttm_tradfi', mkt: 'spot', dir: 'long', mk}, status: 'open', fill: pend ? 'pending' : 'filled', snap: mkSnap(U0, C0)};
+    if(pend) main.side = 1;
+    if(by.length > 1 || op.length) main.orders = by.filter(o => o.p > 0).map(o => ({id: 'lt' + h.id + o.id, p: o.p, m: amt(o), side: 'buy', filled: o.st === 'filled', ft: o.at ? Date.parse(o.at) : undefined}));
+    const parts = []; let rem = 1;
+    if(!pend){
+      sells.filter(o => o.st === 'filled').forEach(o => { const f = Math.min(rem, (+o.pct || 0) / 100); if(!(f > 0)) return; rem -= f; const pu = U0 * f, pnl = pu * (o.p - E), pid = 'lt' + h.id + 's' + o.id;
+        const part = JSON.parse(JSON.stringify(main)); part.id = pid; delete part.orders; part.name = A + ' spot buy (' + Math.round(f * 1000) / 10 + '% closed)'; part.status = 'closed'; part.snap = mkSnap(pu, C0 * f);
+        part.res = {pnl: Math.round(pnl * 100) / 100, r: C0 * f ? pnl / (C0 * f) : 0, how: 'Part take profit at ' + o.p, closed: prevClosed[pid] || Date.parse(o.at || '') || Date.now()}; parts.push(part); });
+      const sn = main.snap; sn.units = U0 * rem; sn.notional = sn.margin = C0 * rem; sn.riskUsd = inv > 0 ? Math.abs(E - inv) * sn.units : sn.margin; sn.units0 = U0;
+      sn.tps = sells.filter(o => o.st !== 'filled').map(o => ({P: o.p, share: +o.pct || 0}));
+      if(exited || rem < 0.001){ const cp = exited && +h.closed_px > 0 ? +h.closed_px : (sells.length ? sells[sells.length - 1].p : E), pnl = U0 * rem * (cp - E); main.status = 'closed';
+        main.res = {pnl: Math.round(pnl * 100) / 100, r: sn.margin ? pnl / sn.margin : 0, how: exited ? 'Call closed at ' + cp : 'Take profit', closed: prevClosed[main.id] || Date.parse(h.closed_at || '') || Date.now()}; }
+    } else main.snap.tps = sells.map(o => ({P: o.p, share: +o.pct || 0}));
+    made.push(main, ...parts); seen[h.id] = 1;
+  });
+  const next = made.concat(keep), a = JSON.stringify(old.filter(x => x.lt != null)), b = JSON.stringify(made);
+  if(a !== b){ try{ localStorage.setItem(SK, JSON.stringify(next.slice(0, 500))); if(window.ttmSync && ttmSync.dirty) ttmSync.dirty(); }catch(e){ notes.push('Could not save to the tracker (storage full)'); } try{ if(window.tfPublish) await tfPublish(); }catch(e){} }
+  if(notes.length && !msg) { msg = 'TradFi tracker: ' + notes.join('; ') + '.'; paint(); }
 }
 const fnCall = async body => { try{ const cfg = window.ttmCfg(), tk = await window.ttmWho().token(); const r = await fetch(cfg.url + '/functions/v1/holds-watch', {method: 'POST', headers: {apikey: cfg.key, Authorization: 'Bearer ' + tk, 'Content-Type': 'application/json'}, body: JSON.stringify(body || {})}); return await r.json(); }catch(e){ return {ok: false, error: String(e)}; } };
 const nv = id => { const v = ($(id).value || '').trim().replace(/,/g, ''); return v === '' ? null : +v; };
