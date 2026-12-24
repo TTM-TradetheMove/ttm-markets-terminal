@@ -99,7 +99,7 @@ function LC(cv, o){
     if(o.xt === 'date'){ const sp = (e.xmax - e.xmin) / DAY, yrStep = sp > 365 * 12 ? 2 : 1; const y0d = new Date(e.xmin).getUTCFullYear() + 1, y1d = new Date(e.xmax).getUTCFullYear();
       if(sp > 900){ for(let y = y0d; y <= y1d; y += yrStep){ const x = X(Date.UTC(y, 0, 1)); ctx.fillText(y, x, H - 7); ctx.beginPath(); ctx.strokeStyle = '#1d1d22'; ctx.moveTo(x, P.t); ctx.lineTo(x, H - P.b); ctx.stroke(); } }
       else { let d = new Date(e.xmin); d = Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 1); const stepM = sp > 400 ? 3 : 1; let k = 0; for(; d <= e.xmax; k++){ const dd = new Date(d); if(k % stepM === 0) ctx.fillText(MON[dd.getUTCMonth()] + ' ' + String(dd.getUTCFullYear()).slice(2), X(d), H - 7); d = Date.UTC(dd.getUTCFullYear(), dd.getUTCMonth() + 1, 1); } } }
-    else { for(let k = 0; k <= 6; k++){ const x = e.xmin + (e.xmax - e.xmin) * k / 6; ctx.fillText((o.fmtX || (q => Math.round(q)))(x), X(x), H - 7); } }
+    else { for(let k = 0; k <= 6; k++){ const x = e.xmin + (e.xmax - e.xmin) * k / 6; ctx.textAlign = k === 6 ? 'right' : 'center'; ctx.fillText((o.fmtX || (q => Math.round(q)))(x), X(x) + (k === 6 ? P.r - 2 : 0), H - 7); } ctx.textAlign = 'center'; }
     (o.hl || []).forEach(h => { const y = Y(h.y); ctx.strokeStyle = h.c || '#555'; ctx.setLineDash([4, 4]); ctx.beginPath(); ctx.moveTo(P.l, y); ctx.lineTo(W - P.r, y); ctx.stroke(); ctx.setLineDash([]); if(h.t){ ctx.fillStyle = h.c || '#888'; ctx.textAlign = 'left'; ctx.fillText(h.t, P.l + 6, y - 4); ctx.textAlign = 'center'; } });
     o.series.forEach(s => { if(s.off) return; ctx.lineWidth = s.w || 1.6; ctx.setLineDash(s.dash || []); let pen = false, px = 0, py = 0;
       for(let i = 0; i < s.x.length; i++){ const x = s.x[i], y = s.y[i]; if(y == null || isNaN(y) || (o.logY && y <= 0) || (o.xMin != null && x < o.xMin) || (o.xMax != null && x > o.xMax)){ pen = false; continue; } const cx = X(x), cy = Y(y);
@@ -107,6 +107,7 @@ function LC(cv, o){
         else { if(!pen){ ctx.strokeStyle = s.c || GOLD; ctx.beginPath(); ctx.moveTo(cx, cy); pen = true; } else ctx.lineTo(cx, cy); }
         if(s.by) pen = true; px = cx; py = cy; }
       if(!s.by && pen) ctx.stroke(); ctx.setLineDash([]); });
+    if(o.vm && o.vm.x >= e.xmin && o.vm.x <= e.xmax){ const x = X(o.vm.x); ctx.strokeStyle = '#e8b03899'; ctx.lineWidth = 1; ctx.setLineDash([3, 4]); ctx.beginPath(); ctx.moveTo(x, P.t); ctx.lineTo(x, H - P.b); ctx.stroke(); ctx.setLineDash([]); const rt = x > W - 70; ctx.fillStyle = GOLD; ctx.font = '700 11px system-ui'; ctx.textAlign = rt ? 'right' : 'left'; ctx.fillText(o.vm.t, x + (rt ? -5 : 5), P.t + 10); }   // "we are here" marker
     box = {X, Y, e};
     if(hx != null){ const x = X(hx); ctx.strokeStyle = '#ffffff55'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(x, P.t); ctx.lineTo(x, H - P.b); ctx.stroke();
       o.series.forEach(s => { if(s.off) return; const i = near(s.x, hx); if(i < 0 || s.y[i] == null || isNaN(s.y[i])) return; ctx.fillStyle = s.by ? s.by(i) : (s.c || GOLD); ctx.beginPath(); ctx.arc(X(s.x[i]), Y(s.y[i]), 3.5, 0, 6.3); ctx.fill(); }); }
@@ -216,6 +217,49 @@ async function peakRoi(box){
   await draw();
 }
 
+/* ---------- Cycles side by side: bear, bull, bear to bull, or the same calendar dates, with each cycle on or off ---------- */
+const SBS = {mode: 'bear', hide: {}, log: {bear: false, bull: true, full: true, dates: false}, pre: 'around', from: null, len: 90};
+const SBC = ['#8b8b94', '#f0693e', '#f4f4f6', '#8fb8e8', GOLD];
+async function btcCloses(){ if(KC.btcCloses) return KC.btcCloses; try{ const r = await fetch('../btc_daily.json?t=' + Math.floor(Date.now() / 36e5)), d = await r.json(), t0 = Date.parse(d.first); if(!(d.closes.length > 1000)) throw 0; return KC.btcCloses = d.closes.map((p, i) => ({t: t0 + i * DAY, p})); }catch(e){ return btcLong(); } }
+async function sideBySide(box){
+  const S = await btcCloses(), n = S.length - 1, t0 = S[0].t, at = t => Math.max(0, Math.min(n, Math.round((t - t0) / DAY))), D = d => at(Date.parse(d)), px = i => S[i].p;
+  const best = (a, b, up) => { let m = a; for(let i = a; i <= b; i++) if(up ? px(i) > px(m) : px(i) < px(m)) m = i; return m; };
+  const tops = [null, best(D('2013-09-01'), D('2014-03-01'), 1), best(D('2017-06-01'), D('2018-03-01'), 1), best(D('2021-09-01'), D('2022-03-01'), 1), best(D('2024-06-01'), n, 1)];
+  const lows = [best(0, D('2012-03-01')), best(tops[1], D('2015-10-01')), best(tops[2], D('2019-04-01')), best(tops[3], D('2023-02-01')), best(tops[4], n)];
+  const el = document.createElement('div'); el.className = 'lb-card'; box.appendChild(el);
+  const btn = (g, v, t, on) => '<button type="button" data-g="' + g + '" data-v="' + v + '" aria-pressed="' + !!on + '" class="' + (on ? 'on' : '') + '">' + t + '</button>';
+  el.innerHTML = '<h3>Bitcoin cycles side by side</h3><p id="sbSub"></p><div class="lb-tabs" id="sbM"></div><div class="lb-tabs" id="sbD" style="align-items:center"></div><canvas id="sbCv" role="img" aria-label="Bitcoin cycles compared on one chart"></canvas><div class="lb-tip"></div><div class="lb-tabs" id="sbL" style="margin:12px 0 0"></div><div id="sbT" style="overflow-x:auto;margin-top:10px"></div><p class="lb-n" id="sbN"></p>';
+  const q = s => el.querySelector(s), tip = q('.lb-tip'), ymd = t => new Date(t).toISOString().slice(0, 10), ret = v => Math.abs(v - 1) < 5e-4 ? '0%' : v >= 11 ? (v >= 100 ? Math.round(v) : +v.toFixed(1)) + 'x' : (v >= 1 ? '+' : '−') + Math.abs((v - 1) * 100).toFixed(Math.abs(v - 1) < .1 && v !== 1 ? 1 : 0) + '%';
+  const ch = LC(q('#sbCv'), {h: 360, series: [], fmtY: ret, tipEl: tip, xMin: 0, hl: [{y: 1, c: '#6d6d76'}]});
+  const yrBack = (t, k) => { const d = new Date(t); return Date.UTC(d.getUTCFullYear() - k, d.getUTCMonth(), d.getUTCDate()); };
+  const lines = () => { const L = [], m = SBS.mode, add = (k, name, a, b, cur) => { if(a != null && b >= a) L.push({k, name, a, b, cur}); };
+    if(m === 'dates'){ const st = Date.parse(SBS.from), yr = t => { const a = new Date(t).getUTCFullYear(), b = new Date(t + SBS.len * DAY).getUTCFullYear(); return a === b ? '' + a : a + '/' + String(b).slice(2); };
+      [12, 8, 4, 0].forEach((k, i) => { const t = yrBack(st, k); if(t < t0 || t > S[n].t) return; const a = at(t); add(i + 1, yr(t) + (k ? '' : ' (now)'), a, Math.min(n, a + SBS.len), !k); }); return L; }
+    const nm = ['2011', '2013', '2017', '2021', '2025'], lw = ['2011', '2015', '2018', '2022', '2026'].map((y, i) => '' + new Date(S[lows[i]].t).getUTCFullYear());
+    for(let i = 0; i < 5; i++){ const cur = i === 4, tp = tops[i];
+      if(m === 'bear') add(i, nm[i] + ' top' + (cur ? ' (now)' : ''), tp, cur ? n : lows[i], cur);
+      else if(m === 'bull') add(i, lw[i] + ' low' + (cur ? ' (so far)' : ''), lows[i], cur ? n : tops[i + 1], cur);
+      else add(i, nm[i] + ' top' + (cur ? ' (now)' : ''), tp, cur ? n : tops[i + 1], cur); }
+    return L; };
+  const preset = v => { const td = S[n].t; SBS.pre = v; if(v === 'around'){ SBS.from = ymd(td - 30 * DAY); SBS.len = 90; } else if(v === 'next'){ SBS.from = ymd(td); SBS.len = 60; } else if(v === 'decjan'){ const d = new Date(td), y = d.getUTCMonth() === 0 ? d.getUTCFullYear() - 1 : d.getUTCFullYear(); SBS.from = y + '-12-23'; SBS.len = 39; } };
+  if(!SBS.from) preset('around');
+  const draw = () => { const m = SBS.mode, L = lines(), dm = m === 'dates', lg = SBS.log[m], hid = k => !!SBS.hide[k], cur = L.find(l => l.cur);
+    q('#sbM').innerHTML = [['bear', 'Bear: top to low'], ['bull', 'Bull: low to top'], ['full', 'Bear to bull: top to next top'], ['dates', 'Same dates']].map(z => btn('mode', z[0], z[1], m === z[0])).join('');
+    q('#sbD').style.display = dm ? '' : 'none';
+    if(dm) q('#sbD').innerHTML = [['around', 'Last 30 and next 60 days'], ['next', 'Next 60 days'], ['decjan', '23 Dec to 31 Jan']].map(z => btn('pre', z[0], z[1], SBS.pre === z[0])).join('') + '<label style="font-size:12px;color:#8a8a92">From <input type="date" class="lb-sel" id="sbF" value="' + SBS.from + '" style="color-scheme:dark"></label><label style="font-size:12px;color:#8a8a92">for <select class="lb-sel" id="sbN2">' + [...new Set([30, 60, 90, 180, 365, SBS.len])].sort((a, b) => a - b).map(v => '<option value="' + v + '"' + (v === SBS.len ? ' selected' : '') + '>' + v + ' days</option>').join('') + '</select></label>';
+    q('#sbSub').textContent = {bear: 'Every line starts at 0% on its own cycle top and runs down to that cycle\'s low.', bull: 'Every line starts at 0% on its own cycle low and runs up to the next top. The current line starts at the lowest close so far, which may not be the final low.', full: 'Every line starts at 0% on its cycle top, goes through the bear market low and on to the next top.', dates: 'The same calendar dates in each four-year cycle. Every line starts at 0% on the first date.'}[m];
+    ch.o.series = L.map(l => { const x = [], y = []; for(let i = l.a; i <= l.b; i++){ x.push(i - l.a); y.push(px(i) / px(l.a)); } return {x, y, c: SBC[l.k], w: l.cur ? 3 : 1.8, name: l.name, off: hid(l.k)}; });
+    ch.o.logY = lg; ch.o.xMax = dm ? SBS.len : null; const day = v => 'Day ' + Math.round(v), ds = Date.parse(SBS.from), dl = v => { const d = new Date(ds + Math.round(v) * DAY); return d.getUTCDate() + ' ' + MON[d.getUTCMonth()]; };
+    ch.o.fmtX = dm ? dl : v => Math.round(v) + 'd'; ch.o.fmtX2 = dm ? dl : day; ch.o.vm = cur && !hid(cur.k) && cur.b > cur.a ? {x: cur.b - cur.a, t: 'Now'} : null;
+    q('#sbL').innerHTML = '<span style="align-self:center;font-size:12px;color:#8a8a92">Show or hide:</span>' + L.map(l => '<button type="button" data-k="' + l.k + '" aria-pressed="' + !hid(l.k) + '" class="' + (hid(l.k) ? '' : 'on') + '" style="' + (hid(l.k) ? 'opacity:.6' : 'background:' + SBC[l.k] + ';border-color:' + SBC[l.k] + ';color:#0b0b0d') + '">' + l.name + '</button>').join('') + btn('log', '1', 'Log scale', lg);
+    q('#sbT').innerHTML = '<table class="lb-t" style="white-space:nowrap"><thead><tr><th>Cycle</th><th>From</th><th>To</th><th>Days</th><th>Change</th>' + (dm ? '<th>Lowest</th>' : '') + '</tr></thead><tbody>' + L.filter(l => !hid(l.k)).map(l => { const v = px(l.b) / px(l.a), mn = best(l.a, l.b); return '<tr><td style="color:' + SBC[l.k] + ';font-weight:700">' + l.name + '</td><td>' + dstr(S[l.a].t) + '<br><small style="color:#8a8a92">' + usd(px(l.a)) + '</small></td><td>' + dstr(S[l.b].t) + '<br><small style="color:#8a8a92">' + usd(px(l.b)) + '</small></td><td>' + (l.b - l.a) + '</td><td style="color:' + cl(v - 1) + ';font-weight:700">' + ret(v) + '</td>' + (dm ? '<td>' + ret(px(mn) / px(l.a)) + '<br><small style="color:#8a8a92">' + dstr(S[mn].t) + '</small></td>' : '') + '</tr>'; }).join('') + '</tbody></table>';
+    q('#sbN').textContent = 'Daily closes from Bitstamp, to ' + dstr(S[n].t) + ' (UTC). Tops and lows are the highest and lowest daily closes of each cycle, so they differ a little from intraday highs and lows. Only a few past cycles exist, so this is a comparison, not a forecast. Educational only, not financial advice.';
+    tip.textContent = 'Hover or tap the chart to read values.'; ch.draw(); };
+  el.addEventListener('click', e => { const b = e.target.closest('button'); if(!b) return; const g = b.dataset.g; if(g === 'mode') SBS.mode = b.dataset.v; else if(g === 'pre') preset(b.dataset.v); else if(g === 'log') SBS.log[SBS.mode] = !SBS.log[SBS.mode]; else if(b.dataset.k) SBS.hide[b.dataset.k] = !SBS.hide[b.dataset.k]; else return; const sel = g ? '[data-g="' + g + '"][data-v="' + b.dataset.v + '"]' : '[data-k="' + b.dataset.k + '"]'; draw(); const f = q(sel); if(f) f.focus({preventScroll: true}); });
+  el.addEventListener('change', e => { const t = e.target; if(t.id === 'sbF'){ const v = Date.parse(t.value); if(!(v >= t0 && v <= S[n].t)){ t.value = SBS.from; tip.textContent = 'Pick a start date between ' + dstr(t0) + ' and ' + dstr(S[n].t) + '.'; return; } SBS.from = t.value; SBS.pre = ''; } else if(t.id === 'sbN2'){ SBS.len = +t.value; SBS.pre = ''; } else return; draw(); });
+  draw();
+}
+
 async function renderCycle(box){
   box.innerHTML = '<p class="lb-n">Loading price history…</p>';
   let S; try{ S = await btcLong(); }catch(e){ box.innerHTML = '<p class="lb-n">The price history could not be loaded right now. Try again in a minute.</p>'; return; }
@@ -233,6 +277,7 @@ async function renderCycle(box){
     + '<div class="lb-st"><small>Past cycles bottomed</small><b>' + dmin + ' to ' + dmax + ' days</b><em>after the top (average ' + davg + ')</em></div>'
     + '<div class="lb-st"><small>Past drawdowns</small><b>' + past.map(p => pct(p.dd)).join(', ') + '</b><em>top to bottom, 2013, 2017, 2021</em></div>';
   box.appendChild(g);
+  try{ await sideBySide(box); }catch(e){}
     await peakRoi(box);
   const hv = [['2012 halving', '2012-11-28', '#8b8b94'], ['2016 halving', '2016-07-09', '#5aa9e6'], ['2020 halving', '2020-05-11', '#b07cf7'], ['2024 halving', '2024-04-20', GOLD]];
   const hd = hv.map(([n, d, c]) => { const i = at(d); const x = [], y = []; for(let k = i; k <= last && (ts[k] - ts[i]) / DAY <= 1500; k++){ x.push((ts[k] - ts[i]) / DAY); y.push(ps[k] / ps[i]); } return {n, c, i, x, y}; });
