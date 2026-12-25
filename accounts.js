@@ -656,12 +656,11 @@ function countBanner(){
     if(PROF && (PROF.plan === 'premium' || PROF.plan === 'pro') && !(PROF.plan_until && new Date(PROF.plan_until) < new Date()) && !PROF.is_admin){ off(); return; }
     const day = new Date().toLocaleDateString('en-CA', {timeZone: 'Australia/Sydney'}); let gone = ''; try{ gone = localStorage.getItem('ttm_count_off') || ''; }catch(x){} if(gone === day){ off(); return; }
     const rr = BILL.ramp, ends = xmasEnd(), pct = rampPct(), rEnd = rr && rr.ends ? new Date(rr.ends).toLocaleDateString(undefined, {day: 'numeric', month: 'long'}) : '';
-    if(!ends && !rampOn()){ off(); return; }
+    if(!rampOn()){ off(); return; }
     if(!b){ b = document.createElement('div'); b.id = 'ttmCount'; const live = $('ttmLive'); document.body.insertBefore(b, live ? live.nextSibling : document.body.firstChild); }
     let html;
-    if(ends){ html = `<div class="xc-t"><b>🎄 Christmas special ends in</b><span class="xc-n" id="xcN" data-to="${ends}"></span></div><div class="xc-w">⚠️ After Christmas, prices rise ${pct ? '<b>about ' + e(pct) + '% every day</b>' : '<b>every day</b>'}${rEnd ? ' until ' + e(rEnd) : ''}. Lock in today's price.</div><a href="#" data-pay="premium">See the deal</a>`; }
-    else { const px2 = ['premium', 'pro'].map(pl => { const z = rampPrice(pl, 'year'); return z ? pname(pl) + ' ' + money(z.now) + ' USDT' : ''; }).filter(Boolean).join(' · '), left = rr && rr.ends ? Math.max(0, syd(rr.ends) - syd(Date.now())) : 0;
-      html = `<div class="xc-t"><b>⚠️ Prices rise ${pct ? 'about ' + e(pct) + '% ' : ''}every day</b>${left ? `<span class="xc-n">${left} day${left === 1 ? '' : 's'} to full price</span>` : ''}</div><div class="xc-w">${px2 ? 'Today (per year): <b>' + e(px2) + '</b>. ' : ''}Join today, because tomorrow costs more.</div><a href="#" data-pay="premium">Join today</a>`; }
+    { const px2 = ['premium', 'pro'].map(pl => { const z = rampPrice(pl, 'year'); return z ? pname(pl) + ' ' + money(z.now) + ' USDT' : ''; }).filter(Boolean).join(' · '), left = rr && rr.ends ? Math.max(0, syd(rr.ends) - syd(Date.now())) : 0;
+      html = `<div class="xc-t"><b>⏳ Full pricing starts in</b><span class="xc-n">${left > 0 ? left + ' day' + (left === 1 ? '' : 's') : 'today'}</span></div><div class="xc-w">Prices rise ${pct ? '<b>about ' + e(pct) + '% every day</b>' : '<b>every day</b>'}${rEnd ? ' until ' + e(rEnd) : ''}. ${px2 ? 'Today (per year): <b>' + e(px2) + '</b>. ' : ''}Join today, because tomorrow costs more.</div><a href="#" data-pay="premium">Join today</a>`; }
     b.innerHTML = html + '<button type="button" class="xc-x" id="xcX" aria-label="Dismiss for today" title="Hide for today">&times;</button>'; xcTick();
   }catch(x){ off(); } }
 function xcTick(){ const n = $('xcN'); if(!n) return; const left = Math.max(0, +n.dataset.to - Date.now()), d = Math.floor(left / 864e5), h = Math.floor(left % 864e5 / 36e5), m = Math.floor(left % 36e5 / 6e4), sc = Math.floor(left % 6e4 / 1e3), z = v => String(v).padStart(2, '0'); n.textContent = (d ? d + 'd ' : '') + z(h) + ':' + z(m) + ':' + z(sc); if(left === 0) countBanner(); }
@@ -1245,7 +1244,7 @@ function lockCard(L){
 // to ttm_offer_log (supabase/offer_log.sql) so Admin can see who did what. The admin sees it as a preview and nothing of theirs is logged.
 const OFFER = 'xmas26';
 async function offerLog(act, plan){ if(!USER || (PROF && PROF.is_admin)) return; try{ await api('/rest/v1/ttm_offer_log', {method: 'POST', headers: {Prefer: 'return=minimal'}, body: JSON.stringify({offer: OFFER, act, plan: plan || null})}); }catch(x){} }
-async function offerPop(){ try{
+async function offerPop(){ return; /* Christmas pop-up retired 26 Dec 2026 */ try{
   if(!(USER && PROF && BILL && SET.charging) || document.getElementById('ttmOffer')) return;
   const adm = !!PROF.is_admin; if(!adm && PROF.plan === 'pro' && !(PROF.plan_until && new Date(PROF.plan_until) < new Date())) return;
   const ends = xmasEnd(), ramp = rampOn(); if(!ends && !ramp) return;
