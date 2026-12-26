@@ -12,11 +12,11 @@ const AK = 'ttm_auth_v1', OFFK = 'ttm_festive_off';
 const reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
 const onLens = /\/charts\//.test(location.pathname);               // keep the chart area clean: lights only, no snow
 const lsGet = k => { try{ return localStorage.getItem(k); }catch(e){ return null; } }, lsSet = (k, v) => { try{ localStorage.setItem(k, v); }catch(e){} };
-// Seasons (local time of whoever is looking): snow 18 Dec to 6 Jan, fireworks 31 Dec 6pm to 1 Jan 6am, welcome 1 to 31 Jan 2027
+// Seasons (local time of whoever is looking): snow and lights 18 to 25 Dec, fireworks 31 Dec 6pm to 1 Jan 6am, welcome 1 to 31 Jan 2027
 const mode = () => { if(FORCE === 'off') return 'off'; if(FORCE === 'snow' || FORCE === 'nye') return FORCE; const n = NOW(), y = new Date().getFullYear();
   const nyeS = new Date(y, 11, 31, 18).getTime(), nyeE = new Date(y + 1, 0, 1, 6).getTime(), nyeS0 = new Date(y - 1, 11, 31, 18).getTime(), nyeE0 = new Date(y, 0, 1, 6).getTime();
   if((n >= nyeS && n < nyeE) || (n >= nyeS0 && n < nyeE0)) return 'nye';
-  if(n >= new Date(y, 11, 18).getTime() || n < new Date(y, 0, 7).getTime()) return 'snow'; return 'off'; };
+  if(n >= new Date(y, 11, 18).getTime() && n < new Date(y, 11, 26).getTime()) return 'snow'; return 'off'; };   // Christmas look ends at the end of 25 Dec
 const welcomeOn = () => FORCE === 'ny27' || (NOW() >= new Date(2027, 0, 1).getTime() && NOW() < new Date(2027, 1, 1).getTime());
 
 let cv, cx, W = 0, H = 0, dpr = 1, raf = 0, flakes = [], rockets = [], sparks = [], lastRocket = 0, lights = [], curMode = 'off', t0 = performance.now();
