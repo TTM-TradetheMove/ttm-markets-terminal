@@ -242,9 +242,22 @@ async function pushOn(){
   let sub = await reg.pushManager.getSubscription() || await reg.pushManager.subscribe({userVisibleOnly: true, applicationServerKey: b64u(key)});
   const j = sub.toJSON();
   const r = await api('/rest/v1/ttm_push_subs?on_conflict=endpoint', {method: 'POST', headers: {Prefer: 'resolution=merge-duplicates,return=minimal'}, body: JSON.stringify({endpoint: j.endpoint, user_id: USER.id, p256dh: j.keys.p256dh, auth: j.keys.auth})});
+  try{ localStorage.setItem('ttm_push_was_on', '1'); localStorage.removeItem('ttm_push_off'); }catch(x){}
   return r.ok ? '' : 'Could not save this phone. Ask TTM to run the push setup.';
 }
-async function pushOff(){ try{ const reg = await navigator.serviceWorker.getRegistration(BASE + 'sw.js'); const sub = reg && await reg.pushManager.getSubscription(); if(sub){ await api('/rest/v1/ttm_push_subs?endpoint=eq.' + encodeURIComponent(sub.endpoint), {method: 'DELETE'}); await sub.unsubscribe(); } }catch(err){} }
+async function pushOff(){ try{ localStorage.setItem('ttm_push_off', '1'); localStorage.removeItem('ttm_push_was_on'); }catch(x){} try{ const reg = await navigator.serviceWorker.getRegistration(BASE + 'sw.js'); const sub = reg && await reg.pushManager.getSubscription(); if(sub){ await api('/rest/v1/ttm_push_subs?endpoint=eq.' + encodeURIComponent(sub.endpoint), {method: 'DELETE'}); await sub.unsubscribe(); } }catch(err){} }
+// Keeps phone alerts on for members who already had them on. Nothing about an update turns alerts off, but a phone can drop its push registration (or TTM can clear a dead one),
+// so each time a signed-in member opens the terminal this re-saves their phone, and quietly re-registers it if the phone lost it. It never asks again and never turns alerts back on for someone who pressed Turn off.
+async function pushHeal(){ try{
+  if(!USER || !pushOK() || Notification.permission !== 'granted') return;
+  let off = '', was = ''; try{ off = localStorage.getItem('ttm_push_off') || ''; was = localStorage.getItem('ttm_push_was_on') || ''; }catch(x){} if(off) return;
+  const key = (CFG && CFG.vapid_public) || ''; if(!key) return;
+  let reg = await navigator.serviceWorker.getRegistration(BASE + 'sw.js') || await navigator.serviceWorker.getRegistration(); let sub = reg && await reg.pushManager.getSubscription();
+  if(!sub){ if(!was) return; reg = reg || await navigator.serviceWorker.register(BASE + 'sw.js'); await navigator.serviceWorker.ready; sub = await reg.pushManager.subscribe({userVisibleOnly: true, applicationServerKey: b64u(key)}); }
+  const j = sub.toJSON(); if(!j.endpoint || !j.keys) return;
+  await api('/rest/v1/ttm_push_subs?on_conflict=endpoint', {method: 'POST', headers: {Prefer: 'resolution=merge-duplicates,return=minimal'}, body: JSON.stringify({endpoint: j.endpoint, user_id: USER.id, p256dh: j.keys.p256dh, auth: j.keys.auth})});
+  try{ localStorage.setItem('ttm_push_was_on', '1'); }catch(x){}
+}catch(err){} }
 // Pro members: live pop-ups for TTM's spot moves (buys, sells, limit orders, part take-profits)
 let FEEDT = null, FEEDBUSY = false; const FEEDSHOWN = new Set();
 async function feedPoll(first){
@@ -2164,7 +2177,7 @@ setTimeout(presBeat, 3500);
 let PREFS = {};
 const PREFDEF = [['cycle', 'Bitcoin cycle signals: low-zone and cycle-top risk (Team)', () => !!(PROF && (PROF.team || PROF.is_admin))], ['realized', 'BTC crosses its realized price (Premium and Pro)', () => true], ['brief', 'Daily market brief (7am Melbourne)', () => true], ['candle', 'New daily candle: BTC close and new open (weekly and monthly on those days)', () => true], ['live', 'Live sessions (new session, 15-minute reminder and live now)', () => true], ['mytrade', 'My trade alerts (TP, SL and stop moves on my own trades)', () => true], ['spot', 'TTM Spot moves (Pro)', () => isPro()], ['chat', 'Replies from TTM in my private chat (Pro)', () => isPro()], ['inbox', 'Private messages from members (admin)', () => !!(PROF && PROF.is_admin)], ['vest', 'Token unlock alerts, 7 days and 24 hours before (beta)', () => !!(PROF && (PROF.is_admin || PROF.beta))], ['luna', 'Eclipse alerts (7 days before and on the day)', () => !!(PROF && (PROF.is_admin || PROF.beta || PROF.team)) || isPro()]];
 const ROOMPREF = [['free', 'Free'], ['premium', 'Premium'], ['pro', 'Pro']];
-async function prefLoad(){ if(!on() || !USER) return; const r = await api('/rest/v1/ttm_prefs?select=prefs&user_id=eq.' + USER.id); if(r.ok && Array.isArray(r.json) && r.json[0] && r.json[0].prefs) PREFS = r.json[0].prefs; try{ ui(); }catch(err){} try{ rmUnread(); }catch(err){} }
+async function prefLoad(){ if(!on() || !USER) return; try{ pushHeal(); }catch(err){} const r = await api('/rest/v1/ttm_prefs?select=prefs&user_id=eq.' + USER.id); if(r.ok && Array.isArray(r.json) && r.json[0] && r.json[0].prefs) PREFS = r.json[0].prefs; try{ ui(); }catch(err){} try{ rmUnread(); }catch(err){} }
 const SESSPREF = [['s_asia_open', 'ASIA open'], ['s_asia_close', 'ASIA close'], ['s_ldn_open', 'London open'], ['s_ldn_close', 'London close'], ['s_ny_open', 'US open'], ['s_ny_close', 'US close']];
 function prefsHtml(){
   const cb = (key, label, def) => `<label class="pf-row"><span>${e(label)}</span><input type="checkbox" class="pf-sw" data-pref="${key}" ${(def === false ? PREFS[key] === true : PREFS[key] !== false) ? 'checked' : ''}></label>`;
