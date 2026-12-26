@@ -3,7 +3,7 @@
 const $ = id => document.getElementById(id);
 const TERM = (document.body && document.body.dataset.terminal) || 'home';
 const BASE = (document.currentScript && document.currentScript.src) ? new URL('.', document.currentScript.src).href : './';
-try{ const fs = document.createElement('script'); fs.src = BASE + 'festive.js?v=11'; fs.defer = true; document.head.appendChild(fs); }catch(e){}
+try{ const fs = document.createElement('script'); fs.src = BASE + 'festive.js?v=12'; fs.defer = true; document.head.appendChild(fs); }catch(e){}
 const AK = 'ttm_auth_v1', SYNCK = 'ttm_sync_meta_v1', DATAKEYS = ['ttm_rr_saved_v1', 'ttm_rr_bals_v1'];
 const PLANS = [['free', 'Free'], ['premium', 'Premium'], ['pro', 'Pro']];
 const GRID = PLANS.concat([['beta', 'Beta testers'], ['team', 'Team'], ['soon', 'Coming soon (you only)'], ['new', 'NEW badge (30 days)']]);   // the Admin grid also has a Beta column
