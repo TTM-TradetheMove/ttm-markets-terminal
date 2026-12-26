@@ -6225,8 +6225,9 @@ function tcLevels(x){
 function tcSvg(x, rows){
   const W = 620, H = 440, Lm = 6, Rm = 124, T = 14, B = 28, n = rows.length, lv = tcLevels(x);
   // Default view fits the candles, your orders, average entry and live price. The stop and targets are included when they are near; far ones are pinned at the side with an arrow so the candles stay readable. "Show all levels" fits everything.
-  const optl = l => l.k === 'Stop' || /^TP\d/.test(l.k);
-  let lo = Math.min(...rows.map(r => r.l)), hi = Math.max(...rows.map(r => r.h)); lv.forEach(l => { if(tc.all || !optl(l)){ lo = Math.min(lo, l.p); hi = Math.max(hi, l.p); } });
+  const lo0 = Math.min(...rows.map(r => r.l)), hi0 = Math.max(...rows.map(r => r.h));
+  const optl = l => l.k === 'Stop' || /^TP\d/.test(l.k) || l.p > hi0 * 1.8 || l.p < lo0 / 1.8;   // a stray order far away from the candles is pinned at the side too, so it cannot flatten the chart
+  let lo = lo0, hi = hi0; lv.forEach(l => { if(tc.all || !optl(l)){ lo = Math.min(lo, l.p); hi = Math.max(hi, l.p); } });
   if(!tc.all){ const span0 = (hi - lo) || hi * .01, b0 = lo, b1 = hi; lv.forEach(l => { if(optl(l) && (l.p > b1 ? l.p - b1 <= span0 : l.p < b0 ? b0 - l.p <= span0 : true)){ lo = Math.min(lo, l.p); hi = Math.max(hi, l.p); } }); }
   const pad = (hi - lo) * .06 || hi * .01; lo -= pad; hi += pad; lv.forEach(l => { l.far = l.p > hi ? 1 : l.p < lo ? -1 : 0; });
   const Y = v => T + (H - T - B) * (1 - (v - lo) / (hi - lo)), xw = (W - Lm - Rm) / n, X = i => Lm + xw * (i + .5), bw = Math.max(2, xw * .62), ms = TFMS[tc.tf] || 36e5; let g = '';
