@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-26T18:26:49.826591+00:00",
+  "generated_at": "2026-12-26T22:18:05.333931+00:00",
   "window_hours": 24,
   "sources": [
     "wss://fstream.binance.com/ws/!forceOrder@arr",
@@ -7,52 +7,52 @@
   ],
   "totals": {
     "BTCUSDT": {
-      "longUsd": 33945.03,
-      "shortUsd": 4012.22,
+      "longUsd": 34191.25,
+      "shortUsd": 3666.39,
       "count": 3
     },
     "ETHUSDT": {
-      "longUsd": 11777.42,
+      "longUsd": 11947.42,
       "shortUsd": 4789.43,
-      "count": 11
+      "count": 12
     }
   },
   "buckets": {
     "BTCUSDT": {
-      "mark": 49567.92,
+      "mark": 49248.58,
       "buckets": [
         {
-          "pricePct": -0.5,
-          "price": 49320.08,
-          "longUsd": 0.0,
-          "shortUsd": 345.83
+          "pricePct": 0.0,
+          "price": 49248.58,
+          "longUsd": 246.22,
+          "shortUsd": 0.0
         },
         {
-          "pricePct": 0.0,
-          "price": 49567.92,
+          "pricePct": 0.5,
+          "price": 49494.82,
           "longUsd": 0.0,
           "shortUsd": 3666.39
         },
         {
-          "pricePct": 0.5,
-          "price": 49815.76,
+          "pricePct": 1.0,
+          "price": 49741.07,
           "longUsd": 33945.03,
           "shortUsd": 0.0
         }
       ]
     },
     "ETHUSDT": {
-      "mark": 1582.76,
+      "mark": 1574.63,
       "buckets": [
         {
-          "pricePct": -0.5,
-          "price": 1574.85,
-          "longUsd": 0.0,
+          "pricePct": 0.0,
+          "price": 1574.63,
+          "longUsd": 170.0,
           "shortUsd": 4789.43
         },
         {
-          "pricePct": 0.0,
-          "price": 1582.76,
+          "pricePct": 0.5,
+          "price": 1582.5,
           "longUsd": 11777.42,
           "shortUsd": 0.0
         }
@@ -61,10 +61,6 @@
   },
   "priceHistory": {
     "BTCUSDT": [
-      {
-        "time": 1798230499706.027,
-        "price": 49361.17
-      },
       {
         "time": 1798244879272.87,
         "price": 49675.77
@@ -80,13 +76,13 @@
       {
         "time": 1798309609710.93,
         "price": 49567.92
+      },
+      {
+        "time": 1798323485296.968,
+        "price": 49248.58
       }
     ],
     "ETHUSDT": [
-      {
-        "time": 1798230499706.027,
-        "price": 1575.05
-      },
       {
         "time": 1798244879272.87,
         "price": 1579.93
@@ -102,6 +98,10 @@
       {
         "time": 1798309609710.93,
         "price": 1582.76
+      },
+      {
+        "time": 1798323485296.968,
+        "price": 1574.63
       }
     ]
   },
@@ -181,11 +181,11 @@
     {
       "exchange": "Binance",
       "symbol": "BTCUSDT",
-      "side": "short",
-      "price": 49405.0,
-      "qty": 0.007,
-      "usd": 345.835,
-      "time": 1798230413115
+      "side": "long",
+      "price": 49243.7,
+      "qty": 0.005,
+      "usd": 246.21849999999998,
+      "time": 1798323235163
     },
     {
       "exchange": "Binance",
@@ -227,6 +227,15 @@
       "exchange": "Binance",
       "symbol": "ETHUSDT",
       "side": "long",
+      "price": 1574.09,
+      "qty": 0.108,
+      "usd": 170.00171999999998,
+      "time": 1798323459604
+    },
+    {
+      "exchange": "Binance",
+      "symbol": "ETHUSDT",
+      "side": "long",
       "price": 1580.67,
       "qty": 0.023,
       "usd": 36.35541,
@@ -234,6 +243,24 @@
     }
   ],
   "events": [
+    {
+      "exchange": "Binance",
+      "symbol": "ETHUSDT",
+      "side": "long",
+      "price": 1574.09,
+      "qty": 0.108,
+      "usd": 170.00171999999998,
+      "time": 1798323459604
+    },
+    {
+      "exchange": "Binance",
+      "symbol": "BTCUSDT",
+      "side": "long",
+      "price": 49243.7,
+      "qty": 0.005,
+      "usd": 246.21849999999998,
+      "time": 1798323235163
+    },
     {
       "exchange": "Binance",
       "symbol": "ETHUSDT",
@@ -350,15 +377,6 @@
       "qty": 0.154,
       "usd": 243.57564000000002,
       "time": 1798244737168
-    },
-    {
-      "exchange": "Binance",
-      "symbol": "BTCUSDT",
-      "side": "short",
-      "price": 49405.0,
-      "qty": 0.007,
-      "usd": 345.835,
-      "time": 1798230413115
     }
   ]
 }
