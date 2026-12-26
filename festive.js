@@ -276,7 +276,17 @@ function welcome(){ if(welcomeShown || document.getElementById('ttmNY')) return;
   o.addEventListener('click', e => { if(e.target === o) done(); }); document.body.appendChild(o); o.querySelector('#ttmNYgo').onclick = done; o.querySelector('#ttmNYgo').focus(); document.addEventListener('keydown', esc, true);
   for(let i = 0; i < 4; i++) setTimeout(() => { try{ launch(W * (0.15 + 0.23 * i)); }catch(e){} }, i * 250); }
 
-function apply(){ if(document.getElementById('ttmNY')) return; let m = mode(); if(lsGet(OFFK) === '1' && !FORCE) m = 'off'; if(reduce && !FORCE) m = 'off'; setMode(m); sceneOn(onLens ? null : m === 'snow' ? 'xmas' : lsGet(BGK) === '1' ? null : 'ttm', m === 'nye'); nyeMsg(m === 'nye' && !onLens); if(m !== 'off' || lsGet(OFFK) === '1') toggleBtn(); else { const b = document.getElementById('ttmFestBtn'); if(b) b.remove(); } }
+// ----- slide switch (top right) to turn the background picture on or off, remembered on this device -----
+function bgSwitch(show){ let el = document.getElementById('ttmBgSw');
+  if(!show){ if(el) el.remove(); return; }
+  const on = lsGet(BGK) !== '1';
+  if(!document.getElementById('ttmBgSwCss')){ const st = document.createElement('style'); st.id = 'ttmBgSwCss'; st.textContent = '#ttmBgSw{position:fixed;top:7px;right:8px;z-index:9001;display:flex;align-items:center;gap:6px;padding:3px 7px 3px 8px;border-radius:999px;background:rgba(14,14,16,.82);border:1px solid rgba(232,176,56,.45);color:#e8e6e1;font:600 11px "Segoe UI",system-ui,sans-serif;cursor:pointer;user-select:none;-webkit-tap-highlight-color:transparent;text-shadow:none}#ttmBgSw i{position:relative;width:30px;height:16px;border-radius:999px;background:#3a3a40;transition:background .2s}#ttmBgSw i:after{content:"";position:absolute;left:2px;top:2px;width:12px;height:12px;border-radius:50%;background:#e8e6e1;transition:transform .2s}#ttmBgSw[aria-checked=true] i{background:#e8b038}#ttmBgSw[aria-checked=true] i:after{transform:translateX(14px);background:#0b0b0c}@media(max-width:700px){#ttmBgSw span{display:none}#ttmBgSw{padding:3px 6px}}'; document.head.appendChild(st); }
+  if(!el){ el = document.createElement('div'); el.id = 'ttmBgSw'; el.setAttribute('role', 'switch'); el.tabIndex = 0; el.title = 'Background picture on or off';
+    el.innerHTML = '<span>Background</span><i></i>';
+    const flip = () => { lsSet(BGK, lsGet(BGK) === '1' ? '0' : '1'); apply(); }; el.onclick = flip; el.onkeydown = ev => { if(ev.key === 'Enter' || ev.key === ' '){ ev.preventDefault(); flip(); } };
+    document.body.appendChild(el); }
+  el.setAttribute('aria-checked', on ? 'true' : 'false'); el.setAttribute('aria-label', 'Background picture ' + (on ? 'on' : 'off')); }
+function apply(){ if(document.getElementById('ttmNY')) return; let m = mode(); if(lsGet(OFFK) === '1' && !FORCE) m = 'off'; if(reduce && !FORCE) m = 'off'; setMode(m); sceneOn(onLens ? null : m === 'snow' ? 'xmas' : lsGet(BGK) === '1' ? null : 'ttm', m === 'nye'); nyeMsg(m === 'nye' && !onLens); bgSwitch(!onLens && m !== 'snow'); if(m !== 'off' || lsGet(OFFK) === '1') toggleBtn(); else { const b = document.getElementById('ttmFestBtn'); if(b) b.remove(); } }
 function start(){ apply(); if(FORCE === 'ny27') welcome(); else { welcome(); setInterval(() => { apply(); welcome(); }, 4000); } }
 if(document.body) start(); else document.addEventListener('DOMContentLoaded', start);
 })();
