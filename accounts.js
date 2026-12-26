@@ -272,7 +272,7 @@ async function feedPoll2(first){
 }
 function toast(ev){
   let box = $('ttmToasts'); if(!box){ box = document.createElement('div'); box.id = 'ttmToasts'; document.body.appendChild(box); }
-  const ic = {buy: '🟢', lo: '🕒', fill: '✅', tp: '🎯', sell: '🔴', part: '🟠'}[ev.kind] || '📣', d = document.createElement('div'); d.className = 'ttm-toast';
+  const ic = {buy: '🟢', add: '➕', lo: '🕒', fill: '✅', tp: '🎯', sell: '🔴', part: '🟠'}[ev.kind] || '📣', d = document.createElement('div'); d.className = 'ttm-toast';
   d.innerHTML = `<button aria-label="Dismiss">×</button><div class="tt-h">${ic} ${e(ev.title)}</div>${ev.body ? `<div class="tt-b">${e(ev.body)}</div>` : ''}<div class="tt-f">TTM spot move · ${new Date(ev.ts).toLocaleTimeString([], {hour: '2-digit', minute: '2-digit'})}</div>`;
   d.querySelector('button').onclick = () => d.remove(); box.appendChild(d); setTimeout(() => { if(d.parentNode) d.remove(); }, 90000);
   track('feat', 'feed_toast');
