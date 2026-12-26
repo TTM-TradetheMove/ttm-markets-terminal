@@ -5438,7 +5438,7 @@ const MAXLO = 12;
 function syncOrders(x){
   if(!x.orders || !x.orders.length || !x.snap) return; const sn = x.snap, lev = sn.mkt === 'spot' ? 1 : sn.lev, f = x.orders.filter(o => o.filled), base = f.length ? f : x.orders;
   let m = 0, u = 0, pu = 0; base.forEach(o => { const uo = o.m * lev / o.p; m += o.m; u += uo; pu += uo * o.p; });
-  if(u > 0){ sn.units = u; sn.E = pu / u; sn.margin = m; sn.notional = m * lev; const lossSide = sn.long ? sn.SL < sn.E : sn.SL > sn.E; if(lossSide) sn.riskUsd = u * (Math.abs(sn.E - sn.SL) + sn.fee * (sn.E + sn.SL)); }
+  if(u > 0){ sn.units = u; sn.E = pu / u; sn.margin = m; sn.notional = m * lev; const lossSide = sn.SL > 0 && !sn.noSL && (sn.long ? sn.SL < sn.E : sn.SL > sn.E); if(!(sn.SL > 0) || sn.noSL) sn.riskUsd = m; else if(lossSide) sn.riskUsd = u * (Math.abs(sn.E - sn.SL) + sn.fee * (sn.E + sn.SL)); }
   x.fill = f.length ? 'filled' : 'pending';
 }
 function ensureOrders(x){   // turn a single-entry trade into an order list (the current position becomes order 1)
@@ -5764,7 +5764,7 @@ function drawModal(){
 let ed = null;
 function openEdit(i){
   const x = loadSaved()[i]; if(!x || !x.snap) return; const sn = x.snap;
-  ed = {i, sl: sn.SL, tp: Array.from({length: NTP}, (_, k) => sn.tps[k] ? sn.tps[k].P : ''), sh: Array.from({length: NTP}, (_, k) => sn.tps[k] ? sn.tps[k].share : ''), ntp: Math.min(NTP, Math.max(3, sn.tps.length)), adds: [{m: '', p: ''}], ps: sn.psl ? sn.psl.P : '', psh: sn.psl ? sn.psl.share : '', ps2: sn.psl2 ? sn.psl2.P : '', psh2: sn.psl2 ? sn.psl2.share : ''};
+  ed = {i, sl: sn.noSL && !(sn.SL > 0) ? '' : sn.SL, tp: Array.from({length: NTP}, (_, k) => sn.tps[k] ? sn.tps[k].P : ''), sh: Array.from({length: NTP}, (_, k) => sn.tps[k] ? sn.tps[k].share : ''), ntp: Math.min(NTP, Math.max(3, sn.tps.length)), adds: [{m: '', p: ''}], ps: sn.psl ? sn.psl.P : '', psh: sn.psl ? sn.psl.share : '', ps2: sn.psl2 ? sn.psl2.P : '', psh2: sn.psl2 ? sn.psl2.share : ''};
   drawEdit(); $('rrModal').classList.add('open');
 }
 // Open the edit screen for a trade by its id: used by right-clicking a trade label on a TTM LENS chart (also from the LENS pop-out window via #edittrade=ID)
@@ -5784,7 +5784,8 @@ function editCalc(){
         const addN = q.m * lev, addU = addN / q.p; E = (units * E + addU * q.p) / (units + addU); units += addU; margin += q.m; notional += addN; avail -= q.m;
         if(avail < -0.005) errs.push(`${w}Adding ${usd(q.m)} is more than the ${usd(avail + q.m)} still available in this account.`); } }
   }
-  if(!(SL > 0)) errs.push('Enter a stop-loss price.');
+  const spotNoStop = sn.mkt === 'spot' && (sn.noSL || !(sn.SL > 0)) && !(SL > 0);
+  if(!(SL > 0)){ if(!spotNoStop) errs.push('Enter a stop-loss price.'); }
   else if(long ? SL >= E : SL <= E){ if(!hitAny) errs.push(`For a ${long ? 'long' : 'short'} the stop must be ${long ? 'below' : 'above'} the entry until a target has been hit.`); }
   const tps = []; let used = 0;
   for(let k = 0; k < NTP; k++){ const P = num(ed.tp[k]), sh = num(ed.sh[k]);
@@ -5805,7 +5806,7 @@ function editCalc(){
   if(psl2Hit && (!psl2 || !sn.psl2 || psl2.P !== sn.psl2.P || psl2.share !== sn.psl2.share)) errs.push('Part stop 2 has already been hit, so it is locked.');
   if(lossSide){ const pa = [psl, psl2].filter(Boolean), shT = pa.reduce((t, q) => t + q.share, 0), dist = pa.reduce((t, q) => t + q.share / 100 * Math.abs(E - q.P), 0) + (1 - Math.min(shT, 100) / 100) * Math.abs(E - SL), SLe = long ? E - dist : E + dist; risk = units * (dist + fee * (E + SLe)); }
   const out = {errs: errs.filter((v, i, a) => a.indexOf(v) === i), units, E, margin, notional, risk, tps, SL, used, addM, adds, hitAny};
-  const snap = Object.assign({}, sn, {E, SL: SL || sn.SL, units, notional, margin, riskUsd: risk, tps: tps.map(t => ({P: t.P, share: t.share})), psl, psl2});
+  const snap = Object.assign({}, sn, {E, SL: SL > 0 ? SL : (spotNoStop ? 0 : sn.SL), noSL: spotNoStop ? true : false, units, notional, margin, riskUsd: spotNoStop ? margin : risk, tps: tps.map(t => ({P: t.P, share: t.share})), psl, psl2});
   let profit = 0; snap.tps.forEach(t => { const u = units * t.share / 100; profit += u * Math.abs(t.P - E) - u * fee * (E + t.P); });
   out.snap = snap; out.profit = profit; out.rr = lossSide && used > 0 ? profit / (risk * Math.min(used, 100) / 100) : null; return out;
 }
@@ -5820,7 +5821,7 @@ function drawEdit(){
   const x = loadSaved()[ed.i], sn = x.snap, hit = x.hit || [], hitAny = hit.some(Boolean), pp = priceFor(x);
   const inp = (id, v, ph, dis) => `<input id="${id}" type="number" step="any" inputmode="decimal" value="${v === '' || v == null ? '' : v}" placeholder="${ph || ''}" ${dis ? 'disabled' : ''} style="width:100%;box-sizing:border-box;background:rgba(255,255,255,.04);border:1px solid var(--line);color:var(--text);border-radius:8px;padding:9px 10px;font:inherit;${dis ? 'opacity:.5' : ''}">`;
   $('rrModalBody').innerHTML = `<h3>Edit open trade</h3><p style="margin:0 0 12px;font-size:13.5px"><b>${esc(x.name)}</b> · ${esc(sn.asset)} ${sn.long ? 'long' : 'short'} · ${sn.mkt === 'spot' ? 'spot' : sn.lev + '×'} · entry ${pr(sn.E)}${pp ? ' · live ' + pr(pp.p) : ''}</p>
-    <div class="rr-f" style="margin-bottom:10px"><label>Stop loss</label>${inp('edSl', ed.sl)}</div>
+    <div class="rr-f" style="margin-bottom:10px"><label>Stop loss${sn.mkt === 'spot' ? ' (not needed on spot)' : ''}</label>${inp('edSl', ed.sl, sn.mkt === 'spot' ? 'None' : '')}</div>
     <div style="font-size:12px;color:var(--mute);margin-bottom:6px">Part stop loss (optional): price and % of position closed there${x.sent && x.sent.psl ? ' · already hit, locked' : ''}</div>
     <div class="rr-tp" style="margin-bottom:8px">${inp('edPs', ed.ps, 'Part stop price', x.sent && x.sent.psl)}${inp('edPsh', ed.psh, '% of position', x.sent && x.sent.psl)}</div>
     <div style="font-size:12px;color:var(--mute);margin-bottom:6px">Part stop loss 2 (optional)${x.sent && x.sent.psl2 ? ' · already hit, locked' : ''}</div>
@@ -6243,7 +6244,7 @@ function tcSvg(x, rows){
 }
 function tcOrdersHtml(x){
   const sn = x.snap, lev = sn.mkt === 'spot' ? 1 : sn.lev, ord = x.orders || [{id: 'single', p: sn.E, m: sn.margin, filled: x.fill !== 'pending', ft: x.opened || null}], pp = priceFor(x), cnt = ord.filter(o => o.filled).length;
-  const rows = ord.map((o, k) => `<tr><td><b>${ord.length > 1 || x.orders ? 'LO' + (k + 1) : 'Entry'}</b></td><td>${pr(o.p)}</td><td>${usd(o.m)}</td><td>${qty(o.m * lev / o.p)} ${esc(sn.asset)}</td><td style="color:${o.filled ? '#3fb47a' : 'var(--gold2)'}">${o.filled ? 'Filled' + (o.ft ? ' · ' + new Date(o.ft).toLocaleDateString() : '') : 'Waiting' + (pp ? ` · ${Math.abs(o.p / pp.p - 1) * 100 < 100 ? (Math.abs(o.p / pp.p - 1) * 100).toFixed(2) + '% away' : ''}` : '')}</td><td>${x.orders && !o.filled ? `<div style="display:flex;flex-direction:column;gap:4px"><button class="rr-btn ghost sm" data-tc="fill" data-o="${k}">Mark filled</button>${ord.length > 1 ? `<button class="rr-btn ghost sm" data-tc="rm" data-o="${k}">Remove</button>` : ''}</div>` : ''}</td></tr>`).join('');
+  const rows = ord.map((o, k) => `<tr><td><b>${ord.length > 1 || x.orders ? 'LO' + (k + 1) : 'Entry'}</b></td><td>${pr(o.p)}</td><td>${!o.filled ? `<div style="display:flex;gap:4px;align-items:center"><input class="tcMi" data-o="${k}" type="number" step="any" inputmode="decimal" value="${Math.round(o.m * 100) / 100}" style="width:84px;box-sizing:border-box;background:rgba(255,255,255,.04);border:1px solid var(--line);color:var(--text);border-radius:8px;padding:6px 8px;font:inherit"><button class="rr-btn ghost sm" data-tc="m" data-o="${k}">Set</button></div>` : usd(o.m)}</td><td>${qty(o.m * lev / o.p)} ${esc(sn.asset)}</td><td style="color:${o.filled ? '#3fb47a' : 'var(--gold2)'}">${o.filled ? 'Filled' + (o.ft ? ' · ' + new Date(o.ft).toLocaleDateString() : '') : 'Waiting' + (pp ? ` · ${Math.abs(o.p / pp.p - 1) * 100 < 100 ? (Math.abs(o.p / pp.p - 1) * 100).toFixed(2) + '% away' : ''}` : '')}</td><td>${x.orders && !o.filled ? `<div style="display:flex;flex-direction:column;gap:4px"><button class="rr-btn ghost sm" data-tc="fill" data-o="${k}">Mark filled</button>${ord.length > 1 ? `<button class="rr-btn ghost sm" data-tc="rm" data-o="${k}">Remove</button>` : ''}</div>` : ''}</td></tr>`).join('');
   return `<div class="rr-out" style="grid-template-columns:repeat(4,1fr);margin:0 0 10px"><div><small>Average entry</small><strong>${pr(sn.E)}</strong></div><div><small>Orders filled</small><strong>${cnt} of ${ord.length}</strong></div><div><small>Position</small><strong>${qty(sn.units)} ${esc(sn.asset)}</strong></div><div><small>Margin locked</small><strong>${usd(sn.margin)}</strong></div></div>
     <div class="rr-wrap"><table class="rr-tbl"><thead><tr><th>Order</th><th>Price</th><th>Margin</th><th>Size</th><th>Status</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>`;
 }
@@ -6298,7 +6299,8 @@ $('rrModalBody').addEventListener('click', e => {
   else if(t.id === 'tcMore'){ const room = MAXLO - (loadSaved()[tc.i].orders || []).length; if(document.querySelectorAll('#tcRows .tcRow').length >= room){ $('tcAddNote').textContent = 'That is the most orders this trade can hold.'; return; } $('tcRows').insertAdjacentHTML('beforeend', tcRowHtml(tcInp)); const ps = document.querySelectorAll('#tcRows .tcP'); ps[ps.length - 1].focus(); }
   else if(t.dataset && t.dataset.tcx){ const rs = document.querySelectorAll('#tcRows .tcRow'); if(rs.length > 1) t.closest('.tcRow').remove(); else { rs[0].querySelector('.tcP').value = ''; rs[0].querySelector('.tcM').value = ''; } }
   else if(t.id === 'tcAdd') tcAddOrder();
-  else if(t.dataset && t.dataset.tc){ const list = loadSaved(), x = list[tc.i], k = +t.dataset.o; if(!x.orders || !x.orders[k]) return;
+  else if(t.dataset && t.dataset.tc){ const list = loadSaved(), x = list[tc.i], k = +t.dataset.o; if(t.dataset.tc === 'm' && !x.orders) ensureOrders(x); if(!x.orders || !x.orders[k]) return;
+    if(t.dataset.tc === 'm'){ const v = num(document.querySelector('.tcMi[data-o="' + k + '"]').value); if(!(v > 0)){ const nt = $('tcAddNote'); nt.style.color = '#e0554d'; nt.textContent = 'Enter the margin for this order.'; return; } x.orders[k].m = v; syncOrders(x); saveAll(list); render(); renderSaved(); paintTC(); return; }
     if(t.dataset.tc === 'fill'){ x.orders[k].filled = true; x.orders[k].ft = Date.now(); spotEv(x, 'fill', 'fill:' + x.orders[k].id); } else if(t.dataset.tc === 'rm' && x.orders.length > 1){ x.orders.splice(k, 1); }
     syncOrders(x); saveAll(list); render(); renderSaved(); paintTC(); }
 });
