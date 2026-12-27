@@ -46,6 +46,7 @@ def status(msg, **kw):
 
 
 def getj(url, tries=4):
+    tries += 1 if "x-cg-demo-api-key" in UA else 0
     for i in range(tries):
         try:
             with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=40) as r:
@@ -53,6 +54,16 @@ def getj(url, tries=4):
         except Exception as ex:
             code = getattr(ex, "code", None)
             ERRS[str(code or type(ex).__name__)] = ERRS.get(str(code or type(ex).__name__), 0) + 1
+            if code in (401, 403, 429) and "x-cg-demo-api-key" in UA:
+                # the key is out of allowance (free key = a fixed number of calls a month) or refused: carry on without it
+                try:
+                    print("CoinGecko says:", ex.read().decode()[:300], flush=True)
+                except Exception:
+                    pass
+                UA.pop("x-cg-demo-api-key")
+                ERRS["key_dropped"] = 1
+                time.sleep(5)
+                continue
             print(f"fetch failed {url[:90]} ({type(ex).__name__} {code}), try {i + 1}", flush=True)
             time.sleep(20 * (i + 1) if code == 429 else 5 * (i + 1))
     return None
@@ -129,14 +140,17 @@ def main():
             coins[cid] = {"sym": o.get("sym"), "name": o.get("name"), "mc": m.get("market_cap") or o.get("mc") or 0, "ts": o.get("ts", 0),
                           "p": [r6(v) for v in shift(o["p"], pd, dates, m.get("current_price"))], "v": shift(o["v"], pd, dates, None)}
             coins[cid]["v"][-1] = int(m.get("total_volume") or 0) or coins[cid]["v"][-1]
-    todo = sorted([c for c in ids if c in meta], key=lambda c: coins[c]["ts"] if c in coins else -1)[:LIMIT]
+    # New tokens first (they need a full year), then only the REFRESH stalest: today's price and volume already come from the bulk call above.
+    # Refreshing 40 every run used about 7,000 calls a month on its own.
+    known = sorted([c for c in ids if c in meta and c in coins], key=lambda c: coins[c]["ts"])
+    todo = ([c for c in ids if c in meta and c not in coins] + known[:int(os.environ.get("REFRESH") or 10)])[:LIMIT]
     got = 0
     for cid in todo:
         if time.time() - started > 24 * 60:
             print("time budget reached; will continue next run")
             break
         d = getj(f"https://api.coingecko.com/api/v3/coins/{cid}/market_chart?vs_currency=usd&days={DAYS}&interval=daily", tries=2)
-        time.sleep(2.2 if KEY else 3.6)
+        time.sleep(2.2 if "x-cg-demo-api-key" in UA else 6)
         if not d or not d.get("prices"):
             print("no data for", cid)
             continue
