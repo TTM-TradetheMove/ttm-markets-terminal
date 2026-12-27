@@ -6035,7 +6035,7 @@ async function doCandles(){
   if(tok !== ctok) return;
   if(!res){ CAN = {key, rows: [], err: 'No candles', src: ''}; $('rrCanSt').textContent = `No candles for ${a} on ${SRCS[SRC]} or OKX (an unlisted or custom ticker, or the feed is unreachable). You can still type your levels in by hand.`; }
   else { CAN = {key, rows: res.rows, err: '', src: res.src}; const l = CAN.rows[CAN.rows.length - 1];
-    $('rrCanSt').textContent = `${a} last ${pr(l.c)} · ${CAN.rows.length} × ${tfName(tf)} candles · ${SRCS[res.src]}${res.src !== SRC ? ' (' + SRCS[SRC] + ' was unavailable)' : ''} · updated ${new Date().toLocaleTimeString()}.`; }
+    $('rrCanSt').textContent = `${a} last ${pr(l.c)} · ${CAN.rows.length} × ${tfName(tf)} candles · ${SRCS[res.src]} ${S.mkt !== 'spot' ? 'Perp' : 'Spot'}${res.src !== SRC ? ' (' + SRCS[SRC] + ' was unavailable)' : ''} · updated ${new Date().toLocaleTimeString()}.`; }
   drawCandles(calc());
 }
 function autoFit(){
@@ -6049,7 +6049,7 @@ function drawCandles(c){
   const svg = $('rrCandles'); if(!svg) return;
   const narrow = svg.getBoundingClientRect().width < 600, W = narrow ? 520 : 900, H = narrow ? 380 : 380, L = 8, R = narrow ? 112 : 128, T = 14, B = 26, fs = narrow ? 12.5 : 11, key = (S.asset || '') + '|' + S.tf + '|' + SRC + '|' + (S.mkt === 'spot' ? 's' : 'p');
   svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
-  $('rrCanHead').textContent = `${S.asset || ''}/USDT · ${tfName(S.tf)} · ${SRCS[CAN.src || SRC]}`;
+  $('rrCanHead').textContent = `${S.asset || ''}/USDT · ${tfName(S.tf)} · ${SRCS[CAN.src || SRC]} ${S.mkt !== 'spot' ? 'Perp' : 'Spot'}`;
   if(CAN.key !== key || !CAN.rows.length){ svg.innerHTML = `<text x="${W / 2}" y="${H / 2}" fill="#8b8f9a" font-size="14" text-anchor="middle">${CAN.key === key && CAN.err ? 'No candles for ' + esc(S.asset || '') : 'Loading candles…'}</text>`; return; }
   const rows = CAN.rows, n = rows.length; let lo = Math.min(...rows.map(r => r.l)), hi = Math.max(...rows.map(r => r.h));
   const lv = [];
@@ -6251,7 +6251,7 @@ function tcOrdersHtml(x){
 }
 function paintTC(){
   if(!tc || !$('tcChart')) return; const x = loadSaved()[tc.i]; if(!x || !x.snap) return;
-  $('tcChart').innerHTML = tc.busy ? '<p class="calendar-note">Loading candles…</p>' : tc.rows ? tcSvg(x, tc.rows.slice(-90)) + `<div style="margin:6px 0 0"><button class="rr-btn ghost sm" data-tcall="1">${tc.all ? 'Zoom in on the candles' : 'Show all levels (stop and targets)'}</button></div><p class="calendar-note" style="margin:6px 0 0">${esc(x.snap.asset)}/USDT · ${esc(tfName(tc.tf))} · ${esc(SRCS[tc.src] || tc.src)}. Gold = limit orders (dashed while waiting, triangle where one filled), white = average entry, red = stop, green = targets, blue = live price.</p>` : `<div class="rr-warn y">${esc(tc.err || 'No candles.')}</div>`;
+  $('tcChart').innerHTML = tc.busy ? '<p class="calendar-note">Loading candles…</p>' : tc.rows ? tcSvg(x, tc.rows.slice(-90)) + `<div style="margin:6px 0 0"><button class="rr-btn ghost sm" data-tcall="1">${tc.all ? 'Zoom in on the candles' : 'Show all levels (stop and targets)'}</button></div><p class="calendar-note" style="margin:6px 0 0">${esc(x.snap.asset)}/USDT · ${esc(tfName(tc.tf))} · <b>${esc(SRCS[tc.src] || tc.src)} ${x.snap.mkt !== 'spot' ? 'Perp' : 'Spot'} chart</b>. Gold = limit orders (dashed while waiting, triangle where one filled), white = average entry, red = stop, green = targets, blue = live price.</p>` : `<div class="rr-warn y">${esc(tc.err || 'No candles.')}</div>`;
   $('tcOrders').innerHTML = tcOrdersHtml(x);
   const full = (x.orders || []).length >= MAXLO; $('tcAdd').disabled = full; $('tcMore').disabled = full; $('tcAddNote').textContent = full ? 'This trade already has the maximum of 12 orders.' : '';
 }
