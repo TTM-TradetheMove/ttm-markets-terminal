@@ -473,8 +473,22 @@ async function pushNow(){
 }
 async function pullLens(){ if(!USER || !can('sync') || pushing) return; try{ const meta = ls(SYNCK, {}), cur = await api(`/rest/v1/ttm_user_data?user_id=eq.${USER.id}&select=data,updated_at`), row = cur.ok && cur.json && cur.json[0]; if(row && Date.parse(row.updated_at) > (meta.ts || 0) + 1500){ applyDoc(mergeDocs(localDoc(), row.data || {})); lw(SYNCK, {uid: USER.id, ts: Date.parse(row.updated_at)}); } }catch(err){} }
 window.ttmSync = {pull: pullLens, dirty(){ if(!USER || !can('sync')) return; clearTimeout(dirtyT); dirtyT = setTimeout(() => { dirtyT = null; pushNow(); }, 1500); }};
+// Drawings made before cloud sync existed (or on a device that never pushed them) have no sync stamp, so they never left that device and a newer empty copy could even replace them.
+// Once per page load: stamp any such non-empty drawing set that the cloud does not hold yet, so it uploads and shows on your other devices.
+let BFD = 0;
+async function drawBackfill(){
+  if(BFD || !USER) return; BFD = 1;
+  try{ const t = JSON.parse(localStorage.getItem(LT) || '{}'), miss = [];
+    for(let i = 0; i < localStorage.length; i++){ const k = localStorage.key(i); if(!/^ttm_charts_draw_/.test(k) || /_p\d$/.test(k) || t[k]) continue; let v; try{ v = JSON.parse(localStorage.getItem(k)); }catch(err){ continue; } if(Array.isArray(v) && v.length) miss.push(k); }
+    if(!miss.length) return;
+    const cur = await api(`/rest/v1/ttm_user_data?user_id=eq.${USER.id}&select=data`), lens = (cur.ok && cur.json && cur.json[0] && cur.json[0].data && cur.json[0].data.lens) || {}; let n = 0;
+    miss.forEach(k => { let has = false; try{ const cv = lens[k] && JSON.parse(lens[k].v); has = Array.isArray(cv) && cv.length > 0; }catch(err){} if(!has){ t[k] = Date.now(); n++; } });
+    if(n){ localStorage.setItem(LT, JSON.stringify(t)); window.ttmSync.dirty(); }
+  }catch(err){}
+}
 async function syncInit(){
   if(!can('sync')){ SYNC.state = 'locked'; ui(); return; }
+  try{ await drawBackfill(); }catch(err){}
   try{ const meta = ls(SYNCK, {});
     /* cheap check first: the whole data blob is only downloaded when the cloud copy is newer (it was downloaded every 90 seconds before, which was most of the data transfer) */
     if(meta.uid === USER.id){ const chk = await api(`/rest/v1/ttm_user_data?user_id=eq.${USER.id}&select=updated_at`), r0 = chk.ok && chk.json && chk.json[0]; if(r0 && !(Date.parse(r0.updated_at) > (meta.ts || 0) + 1500)){ SYNC = {state: 'ok', at: Date.now()}; ui(); return; } }
