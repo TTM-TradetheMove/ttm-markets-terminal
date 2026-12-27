@@ -953,8 +953,19 @@ function draw(D, feed){
   else h += '<p class="calendar-note">Pro members see TTM\'s buys, sells, limit orders and part take-profits live, with a pop-up. Everyone else sees them 14 days later.</p>';
   $('hdBody').innerHTML = h;
 }
-async function load(){ if(!window.ttmHoldings) return; const [d, f] = await Promise.all([ttmHoldings(), window.ttmFeedList ? window.ttmFeedList(120) : []]); draw(d, f); }
-window.addEventListener('hashchange', () => { if(location.hash === '#holdings') load(); }); if(location.hash === '#holdings') setTimeout(load, 700); setInterval(() => { if(location.hash === '#holdings') load(); }, 120000);
+// On a refresh this can run before accounts.js has loaded or your sign-in has been checked: wait for both, then retry if a request fails.
+let LRUN = 0, LT = null, SHOWN = false;
+async function load(){ const run = ++LRUN, t0 = Date.now(); clearTimeout(LT); const live = () => run === LRUN && location.hash === '#holdings', later = (f, ms) => { LT = setTimeout(() => { if(live()) f(); }, ms); };
+  const note = x => { if(SHOWN) return; ['hdUpdated', 'pnUpdated'].forEach(i => { if($(i)) $(i).textContent = x; }); };
+  let tries = 0, pre = null; const get = () => ttmHoldings().catch(() => undefined), go = async () => {
+    const rd = window.ttmHoldings ? (window.ttmReady ? ttmReady() : 2) : 0, w = Date.now() - t0;
+    if(rd && !pre) pre = get();   // fetch while the sign-in check runs; drawn only once it is done, so a locked page never flashes up
+    if(rd < 2 && !(rd === 1 && w > 8000)){ if(w > 30000){ note('Could not load the holdings. Check your connection, then refresh the page.'); return; } later(go, 100); return; }
+    const fp = window.ttmFeedList ? window.ttmFeedList(120).catch(() => []) : Promise.resolve([]), d = await pre; pre = null; if(run !== LRUN) return;
+    if(d === undefined){ if(++tries < 5){ later(go, 1000 * tries); return; } note('Could not load the holdings just now. Trying again shortly.'); return; }
+    if(!SHOWN){ SHOWN = true; draw(d, []); } const f = await fp; if(run === LRUN) draw(d, f); };
+  go(); }
+window.addEventListener('hashchange', () => { if(location.hash === '#holdings') load(); }); if(location.hash === '#holdings') setTimeout(load, 50); setInterval(() => { if(location.hash === '#holdings') load(); }, 120000);
 })();
 </script>
 
@@ -2630,7 +2641,7 @@ load();
 })();
 </script>
 <script src="../tradfi_extra.js?v=1797340000"></script>
-<script src="../accounts.js?v=1798263200"></script>
+<script src="../accounts.js?v=1798361869"></script>
 <script src="../menusearch.js?v=2" defer></script>
 <script>
 (function(){
