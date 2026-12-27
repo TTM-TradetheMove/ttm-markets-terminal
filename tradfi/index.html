@@ -962,7 +962,8 @@ async function load(){ const run = ++LRUN, t0 = Date.now(); clearTimeout(LT); co
     if(rd && !pre) pre = get();   // fetch while the sign-in check runs; drawn only once it is done, so a locked page never flashes up
     if(rd < 2 && !(rd === 1 && w > 8000)){ if(w > 30000){ note('Could not load the holdings. Check your connection, then refresh the page.'); return; } later(go, 100); return; }
     const fp = window.ttmFeedList ? window.ttmFeedList(120).catch(() => []) : Promise.resolve([]), d = await pre; pre = null; if(run !== LRUN) return;
-    if(d === undefined){ if(++tries < 5){ later(go, 1000 * tries); return; } note('Could not load the holdings just now. Trying again shortly.'); return; }
+    const okD = d && d[KEY] && d[KEY].items;   // no portfolio in the answer: check again a few times before saying nothing is published
+    if(!okD && ++tries < 5){ later(go, 700 * tries); return; } if(d === undefined){ note('Could not load the holdings just now. Trying again shortly.'); return; } if(!okD && SHOWN) return;
     if(!SHOWN){ SHOWN = true; draw(d, []); } const f = await fp; if(run === LRUN) draw(d, f); };
   go(); }
 window.addEventListener('hashchange', () => { if(location.hash === '#holdings') load(); }); if(location.hash === '#holdings') setTimeout(load, 50); setInterval(() => { if(location.hash === '#holdings') load(); }, 120000);
@@ -2641,7 +2642,7 @@ load();
 })();
 </script>
 <script src="../tradfi_extra.js?v=1797340000"></script>
-<script src="../accounts.js?v=1798361869"></script>
+<script src="../accounts.js?v=1798362266"></script>
 <script src="../menusearch.js?v=2" defer></script>
 <script>
 (function(){
