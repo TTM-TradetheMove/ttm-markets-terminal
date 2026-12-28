@@ -315,7 +315,7 @@ function bgSwitch(show){ let el = document.getElementById('ttmBgSw');
 // starts, swaps or stops the event scene as the calendar moves on, even while a page stays open. LENS chart pages never show one.
 function evTick(m){ const F = window.__ttmFestive, want = onLens ? null : EV ? FORCE : m !== 'off' || lsGet(OFFK) === '1' || FORCE ? null : dueEvent(); if(want === EVK) return;
   if(EVK && F.evStop) F.evStop(); EVK = want; F.ev = null; const old = document.getElementById('ttmFestBtn'); if(old) old.remove(); if(!want) return;
-  F.ev = {key: want, preview: EV, mode: bgMode, sel: evSel, get: lsGet, set: lsSet, want: v => { EVP = v; apply(); }}; const es = document.createElement('script'); es.src = FBASE + 'festive-events.js?v=6'; document.head.appendChild(es); }
+  F.ev = {key: want, preview: EV, mode: bgMode, sel: evSel, get: lsGet, set: lsSet, want: v => { EVP = v; apply(); }}; const es = document.createElement('script'); es.src = FBASE + 'festive-events.js?v=7'; document.head.appendChild(es); }
 function apply(){ if(document.getElementById('ttmNY')) return; let m = mode(); if(lsGet(OFFK) === '1' && !FORCE) m = 'off'; if(reduce && !FORCE) m = 'off'; setMode(m); evTick(m); sceneOn(onLens ? null : m === 'snow' ? 'xmas' : bgMode() === 'off' ? null : 'ttm', m === 'nye'); nyeMsg(m === 'nye' && !onLens); bgSwitch(!onLens && m !== 'snow'); if(m !== 'off' || (EVK && !EV) || lsGet(OFFK) === '1') toggleBtn(); else { const b = document.getElementById('ttmFestBtn'); if(b) b.remove(); } }
 function start(){
   apply(); if(FORCE === 'ny27') welcome(); else { welcome(); setInterval(() => { apply(); welcome(); }, 4000); } }
