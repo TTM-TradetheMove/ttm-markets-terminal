@@ -114,7 +114,7 @@ except Exception as e:
     print("ASX ETP list failed:", e)
 codes = {x[0] for x in etf_au}
 print("added by hand:", [x[0] for x in ETF_AU + ETF_AU2 if x[0] not in codes])
-etf_au += [[x[0], x[1], ""] for x in ETF_AU + ETF_AU2 if x[0] not in codes]
+etf_au += [[x[0], x[1], "Crypto Assets" if re.search("bitcoin|ethereum", x[1], re.I) else ""] for x in ETF_AU + ETF_AU2 if x[0] not in codes]
 base = {x[0] for x in ETF_AU}
 au = [x for x in au if x[3] != "ETFs"]
 have_au = {x[0] for x in au}
