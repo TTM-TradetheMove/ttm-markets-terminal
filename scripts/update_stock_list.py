@@ -48,10 +48,10 @@ def parse_etps(blob):
             head = (low.index("asx code"), low.index("type"), nm); print("ETP table on sheet", sheet, r[:6]); continue
         if not head or len(r) <= max(head[0], head[1], head[2] or 0): continue
         code, ty, name = r[head[0]].upper(), r[head[1]].upper(), r[head[2]] if head[2] is not None else ""
-        types[ty] = types.get(ty, 0) + 1
+        types.setdefault(sheet, {}).setdefault(ty, []).append(code)
         if ty in ETP_TYPES and re.fullmatch(r"(?=.*[A-Z])[A-Z0-9]{3,6}", code) and code not in seen:
             seen.add(code); out.append([code, (name or code)[:48]])
-    print("types seen:", types)
+    for sh, d in types.items(): print("types on", sh + ":", {k: (len(v), v[:20]) for k, v in d.items()})
     return out
 ETP_TYPES = {"ETF", "MF", "SP", "ETC", "ETMF", "ACTIVE", "ETP", "COMPLEX"}
 def etp_report():
