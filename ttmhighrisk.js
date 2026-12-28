@@ -61,12 +61,15 @@
       <aside class="hr-calc" id="hrCalc"></aside></div>`;
     calcShell(); tiles(); calc();
   }
-  const row = (c, n) => { const g = gradeOf(c); return `<article class="hr-row${SEL === c.s ? ' sel' : ''}"><div class="hd">${n ? `<span class="rk">${n}</span>` : ''}<div class="id"><b>${esc(c.s)}</b> <span>${esc(c.n)}</span><small>${esc(c.c)}</small></div><div class="sz"><b>${big(mcap(c))}</b><small>10x needs ${big(mcap(c) * 10)}</small></div></div>
+  const row = (c, n) => { const g = gradeOf(c); return `<article class="hr-row${SEL === c.s ? ' sel' : ''}"><div class="hd">${n ? `<span class="rk">${n}</span>` : ''}<div class="id"><button type="button" class="hr-tk" data-chart="${esc(c.s)}" title="Open the ${esc(c.s)} chart"><b>${esc(c.s)}</b><i>Chart</i></button> <span>${esc(c.n)}</span><small>${esc(c.c)}</small></div><div class="sz"><b>${big(mcap(c))}</b><small>10x needs ${big(mcap(c) * 10)}</small></div></div>
       <div class="ms">${c.f ? Object.keys(MT).map(k => meter(k, c)).join('') : c.m.map(m => { const w = lv3(m[1], 7, 5, ['Good', 'Okay', 'Poor']); return `<div class="hr-m ${w[1]}"><span class="ml">${esc(m[0])}</span><b>${w[0]}</b><span class="bar"><i style="width:${m[1] * 10}%"></i></span><small>${m[1]}/10</small></div>`; }).join('')}</div>
       <div class="ft"><p>${esc(c.v)}<small>In place now: <b>${esc(c.live)}</b> · ${pxf(px(c))}${LIVE[c.s] ? ' live' : ', ' + esc(c.pxd.replace(/ \d{4}$/, ''))}</small></p><div class="bt"><button type="button" class="hr-b" data-rep="${esc(c.s)}">Report</button><button type="button" class="hr-b gold" data-calc="${esc(c.s)}">Calculate</button></div></div></article>`; };
   function tiles(){
     $('hrNote').textContent = MT[V][3]; $('hrGrid').innerHTML = ranked().map((c, i) => row(c, i + 1)).join(''); $('hrMeme').innerHTML = (D.memes || []).map(c => row(c, 0)).join('');
   }
+  // ---- chart pop-up (chartpro.js). The cursor also reads the multiple from the price now and the market cap that level needs.
+  function chart(s){ const c = coin(s); if(!c || !window.ttmChartOpen) return;
+    ttmChartOpen({sym: c.s, tf: '1d', title: c.n, beta: false, ref: px(c), hover: (p, last) => [xf(p / last) + ' today\'s price', 'Market cap ' + big(p * c.circ)]}); }
   // ---- calculator
   function calcShell(){
     $('hrCalc').innerHTML = `<h3>Ladder calculator</h3><p class="hr-note">See what you'd take out on the way up, and what you'd lose at zero.</p>
@@ -110,7 +113,7 @@
       <h3>${c.f ? 'Why it scores what it scores' : 'How it looks as a memecoin'}</h3><div class="hr-bars">${(c.f ? D.factors.map((f, i) => [f.k, c.f[i], c.why[i], '×' + f.w]) : c.m.map(m => [m[0], m[1], m[2], ''])).map(x => `<div><div class="l"><b>${esc(x[0])}</b><span>${x[3]}</span><strong>${x[1]}/10</strong></div><div class="bar"><i style="width:${x[1] * 10}%"></i></div><p>${esc(x[2])}</p></div>`).join('')}</div>
       <div class="hr-two"><div><h3>What could send it up</h3><ul>${c.bull.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div><div><h3>What could sink it</h3><ul>${c.risk.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div></div>
       <h3>How it goes to zero</h3><div class="hr-zero">${esc(c.zero)}</div>
-      ${c.links.length ? '<h3>More from TTM</h3>' : ''}<div class="hr-rowb" style="margin-top:14px">${c.links.map(l => `<a class="hr-b" href="${esc(l[1])}" target="_blank" rel="noopener">${esc(l[0])}</a>`).join('')}<button type="button" class="hr-b gold" data-calc="${esc(c.s)}">Open in the calculator</button></div>
+      ${c.links.length ? '<h3>More from TTM</h3>' : ''}<div class="hr-rowb" style="margin-top:14px">${c.links.map(l => `<a class="hr-b" href="${esc(l[1])}" target="_blank" rel="noopener">${esc(l[0])}</a>`).join('')}<button type="button" class="hr-b" data-chart="${esc(c.s)}">Chart</button><button type="button" class="hr-b gold" data-calc="${esc(c.s)}">Open in the calculator</button></div>
       <p class="hr-disc"><b>Educational content only, not financial advice.</b> This is not a recommendation to buy, sell or hold. Scores are TTM's judgement from public information and may change. You can lose everything you put in. Always do your own research.</p><p class="hr-motto">Trade the Move, not the Mood</p></div>`;
     o.classList.add('on'); document.documentElement.style.overflow = 'hidden'; o.scrollTop = 0; o.querySelector('[data-close]').focus();
   }
@@ -129,14 +132,14 @@
     catch(e){ D = null; $('hrBody').innerHTML = '<p class="hr-note">This section could not load. Sign in with your Pro account and open it again.</p>'; }
     finally{ busy = false; }
   }
-  sec.addEventListener('click', ev => { const t = ev.target.closest('[data-v],[data-rep],[data-calc],[data-close],[data-rx],[data-tm],[data-sm],#hrAdd,#hrReset'); if(ev.target.id === 'hrRep') return closeRep(); if(!t) return;
+  sec.addEventListener('click', ev => { const t = ev.target.closest('[data-v],[data-chart],[data-rep],[data-calc],[data-close],[data-rx],[data-tm],[data-sm],#hrAdd,#hrReset'); if(ev.target.id === 'hrRep') return closeRep(); if(!t) return;
     if(t.dataset.v){ V = t.dataset.v; sec.querySelectorAll('.hr-view').forEach(b => { b.classList.toggle('on', b === t); b.setAttribute('aria-pressed', b === t); }); tiles(); }
-    else if(t.dataset.rep) report(t.dataset.rep); else if(t.dataset.calc) pick(t.dataset.calc); else if(t.dataset.close) closeRep();
+    else if(t.dataset.chart) chart(t.dataset.chart); else if(t.dataset.rep) report(t.dataset.rep); else if(t.dataset.calc) pick(t.dataset.calc); else if(t.dataset.close) closeRep();
     else if(t.dataset.tm) units(t.dataset.tm, SM); else if(t.dataset.sm) units(TM, t.dataset.sm);
     else if(t.dataset.rx != null){ RUNGS.splice(+t.dataset.rx, 1); rungs(); calc(); }
     else if(t.id === 'hrAdd'){ const n = norm(), l = n[n.length - 1], u = n.reduce((a, r) => a + r[1], 0); RUNGS.push(denorm([[l && l[0] > 0 ? l[0] * 2 : 2, Math.max(0, Math.min(5, 100 - u))]])[0]); rungs(); calc(); }
     else if(t.id === 'hrReset'){ $('hrAmt').value = 100; $('hrN').value = 10; $('hrZ').value = 7; MANUAL = false; setPx(); RUNGS = denorm(DEFR); rungs(); calc(); } });
   sec.addEventListener('input', ev => { const t = ev.target; if(t.dataset.ri != null) RUNGS[+t.dataset.ri][+t.dataset.rk] = +t.value; if(t.id === 'hrPx'){ MANUAL = true; setPx(); } if(t.id === 'hrCoin') return pick(t.value); if(t.closest('#hrCalc')) calc(); });
-  document.addEventListener('keydown', e => { if(e.key === 'Escape') closeRep(); });
+  document.addEventListener('keydown', e => { if(e.key === 'Escape' && !document.getElementById('tcp')) closeRep(); });
   window.addEventListener('hashchange', open); open();
 })();

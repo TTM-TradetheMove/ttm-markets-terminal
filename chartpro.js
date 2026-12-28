@@ -3,8 +3,8 @@
 const NS = 'http://www.w3.org/2000/svg', BASE = (document.currentScript && document.currentScript.src) ? new URL('.', document.currentScript.src).href : './';
 const TFS = [['15m', '15m', '15min'], ['1h', '1H', '1H'], ['4h', '4H', '4H'], ['1d', '1D', '1D'], ['1w', '1W', '1W']];
 const esc = s => String(s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'})[c]);
-const fx = v => v >= 1000 ? v.toLocaleString(undefined, {maximumFractionDigits: 1}) : v >= 1 ? v.toFixed(3) : v.toPrecision(3);
-const css = `#tcp{position:fixed;inset:0;z-index:5000;background:rgba(0,0,0,.72);display:flex;align-items:center;justify-content:center;padding:10px}
+const fx = v => v >= 1000 ? v.toLocaleString(undefined, {maximumFractionDigits: 1}) : v >= 1 ? v.toFixed(3) : v.toPrecision(4);
+const css = `#tcp,#tcp *{text-shadow:none!important}#tcp{position:fixed;inset:0;z-index:100002;background:rgba(0,0,0,.72);display:flex;align-items:center;justify-content:center;padding:10px}
 #tcp .bx{background:var(--panel,#16161a);border:1px solid var(--line,#2a2a2e);border-radius:14px;width:min(980px,100%);max-height:96vh;overflow:auto;padding:12px 14px;color:var(--text,#e8e8ea)}
 #tcp .hd{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px}#tcp .hd b{font-size:16px}
 #tcp .bt{display:inline-block;font-size:9px;font-weight:800;letter-spacing:.06em;background:var(--gold,#e8b038);color:#111;border-radius:4px;padding:2px 6px}
@@ -15,10 +15,14 @@ const css = `#tcp{position:fixed;inset:0;z-index:5000;background:rgba(0,0,0,.72)
 #tcp .nt{font-size:12px;color:var(--mute,#8b8f9a);margin:6px 0 0}#tcp label{font-size:13px;display:inline-flex;gap:4px;align-items:center}`;
 function pickTf(px, orders){ if(!orders.length || !px) return '1h'; const d = Math.max.apply(null, orders.map(o => Math.abs(o - px) / px * 100)); return d < 1.5 ? '15m' : d < 4 ? '1h' : d < 10 ? '4h' : d < 30 ? '1d' : '1w'; }
 async function gj(u){ const r = await fetch(u); if(!r.ok) throw 0; return r.json(); }
-async function candles(sym, tf){
+async function candles(sym, tf, ref){
+  const map = l => l.map(x => ({t: +x[0], o: +x[1], h: +x[2], l: +x[3], c: +x[4]})).sort((a, b) => a.t - b.t);
+  const good = d => d.length > 10 && (!(ref > 0) || (d[d.length - 1].c > ref / 50 && d[d.length - 1].c < ref * 50));   // a price wildly off is a different coin with the same ticker
   const bg = {'15m': '15min', '1h': '1H', '4h': '4H', '1d': '1D', '1w': '1W'}[tf];
-  try{ const j = await gj(`https://api.bitget.com/api/v2/spot/market/candles?symbol=${sym}USDT&granularity=${bg}&limit=200`); const d = (j.data || []).map(x => ({t: +x[0], o: +x[1], h: +x[2], l: +x[3], c: +x[4]})).sort((a, b) => a.t - b.t); if(d.length > 10) return d; }catch(e){}
-  try{ const d = (await gj(`https://api.binance.com/api/v3/klines?symbol=${sym}USDT&interval=${tf}&limit=200`)).map(x => ({t: +x[0], o: +x[1], h: +x[2], l: +x[3], c: +x[4]})); if(d.length > 10) return d; }catch(e){}
+  try{ const j = await gj(`https://api.bitget.com/api/v2/spot/market/candles?symbol=${sym}USDT&granularity=${bg}&limit=200`); const d = (j.data || []).map(x => ({t: +x[0], o: +x[1], h: +x[2], l: +x[3], c: +x[4]})).sort((a, b) => a.t - b.t); if(good(d)) return d; }catch(e){}
+  try{ const d = (await gj(`https://api.binance.com/api/v3/klines?symbol=${sym}USDT&interval=${tf}&limit=200`)).map(x => ({t: +x[0], o: +x[1], h: +x[2], l: +x[3], c: +x[4]})); if(good(d)) return d; }catch(e){}
+  const by = {'15m': '15', '1h': '60', '4h': '240', '1d': 'D', '1w': 'W'}[tf], ok = {'15m': '15m', '1h': '1H', '4h': '4H', '1d': '1Dutc', '1w': '1Wutc'}[tf];
+  for(const f of [async () => (await gj(`https://api.bybit.com/v5/market/kline?category=spot&symbol=${sym}USDT&interval=${by}&limit=200`)).result.list, async () => (await gj(`https://www.okx.com/api/v5/market/candles?instId=${sym}-USDT&bar=${ok}&limit=200`)).data, async () => (await gj(`https://api.bybit.com/v5/market/kline?category=linear&symbol=${sym}USDT&interval=${by}&limit=200`)).result.list]){ try{ const d = map((await f()) || []); if(good(d)) return d; }catch(e){} }
   return [];
 }
 let ST = null;
@@ -29,12 +33,13 @@ function save(){ try{ localStorage.setItem(SK(ST.sym), JSON.stringify(ST.draw));
 async function open(o){
   close(); const sym = String(o.sym || 'BTC').toUpperCase().replace(/USDT$/, ''), orders = (o.orders || []).filter(x => x > 0);
   let draw = []; try{ draw = JSON.parse(localStorage.getItem(SK(sym)) || '[]'); }catch(e){}
-  ST = {sym, orders, tf: o.tf || null, tool: null, pts: [], draw, data: [], title: o.title || 'Chart', mv: null, v0: 0, vn: 80, pv: null};
+  ST = {sym, orders, tf: o.tf || null, tool: null, pts: [], draw, data: [], title: o.title || 'Chart', beta: o.beta !== false, ref: +o.ref || 0, hover: typeof o.hover === 'function' ? o.hover : null, seq: 0, ch: null, mv: null, v0: 0, vn: 80, pv: null};
   if(!document.getElementById('tcpCss')){ const s = document.createElement('style'); s.id = 'tcpCss'; s.textContent = css; document.head.appendChild(s); }
-  const m = document.createElement('div'); m.id = 'tcp';
-  m.innerHTML = `<div class="bx"><div class="hd"><img src="${BASE}img/logo0.png" alt="TTM" style="height:26px"><b>${esc(sym)}/USDT</b><span class="bt">BETA</span><span class="sp"></span>${TFS.map(t => `<button data-tf="${t[0]}">${t[1]}</button>`).join('')}<button id="tcpX" title="Close">✕</button></div>
+  G.W = window.innerWidth < 640 ? 420 : 900; G.H = window.innerWidth < 640 ? 480 : 460;   // a narrower drawing on phones keeps the text readable
+  const m = document.createElement('div'); m.id = 'tcp'; m.setAttribute('role', 'dialog'); m.setAttribute('aria-modal', 'true'); m.setAttribute('aria-label', sym + ' chart');
+  m.innerHTML = `<div class="bx"><div class="hd"><img src="${BASE}img/logo0.png" alt="TTM" style="height:26px"><b>${esc(sym)}/USDT</b>${ST.beta ? '<span class="bt">BETA</span>' : ''}<span class="sp"></span>${TFS.map(t => `<button data-tf="${t[0]}">${t[1]}</button>`).join('')}<button id="tcpX" title="Close">✕</button></div>
   <div class="row" id="tcpTools">${[['tl', 'Trend line'], ['hl', 'Horizontal line'], ['fib', 'Fib retracement'], ['rc', 'Box'], ['pa', 'Path']].map(t => `<button data-tool="${t[0]}">${t[1]}</button>`).join('')}<button id="tcpDone" style="display:none">Finish path</button><button id="tcpFit" title="Reset the view">Fit</button><button id="tcpZi" title="Zoom in">＋</button><button id="tcpZo" title="Zoom out">－</button><button id="tcpUndo">Undo</button><button id="tcpClr">Clear drawings</button><span class="sp"></span><button id="tcpDl">Download image</button><button id="tcpPost">Post in chat…</button></div>
-  <svg id="tcpSvg" viewBox="0 0 900 460"></svg><p class="nt" id="tcpNt">Loading candles…</p></div>`;
+  <svg id="tcpSvg" viewBox="0 0 ${G.W} ${G.H}"></svg><p class="nt" id="tcpNt">Loading candles…</p></div>`;
   document.body.appendChild(m); document.addEventListener('keydown', onKey);
   m.addEventListener('click', e => { if(e.target === m) close(); });
   m.querySelector('#tcpX').onclick = close;
@@ -59,8 +64,10 @@ async function open(o){
       if(drag.axis){ const c = (drag.hi + drag.lo) / 2, h = (drag.hi - drag.lo) / 2 * Math.exp(dy / 160); ST.pv = {lo: c - h, hi: c + h}; }
       else { ST.v0 = drag.v0 - dx / ST.sc.w; const sh = dy / ph * (drag.hi - drag.lo); ST.pv = {lo: drag.lo + sh, hi: drag.hi + sh}; clampV(); }
       paint(); return; }
-    if(ST.tool && ST.pts.length >= 1){ ST.mv = pt(e); paint(); } });
-  const end = () => { drag = null; sv.style.cursor = ''; }; sv.addEventListener('pointerup', end); sv.addEventListener('pointercancel', end);
+    if(ST.tool && ST.pts.length >= 1){ ST.mv = pt(e); paint(); }
+    if(e.pointerType !== 'touch') cross(e); });
+  sv.addEventListener('pointerleave', e => { if(e.pointerType !== 'touch') cross(null); });
+  const end = e => { const tap = drag && e && e.type === 'pointerup' && Math.abs(e.clientX - drag.x) < 6 && Math.abs(e.clientY - drag.y) < 6; drag = null; sv.style.cursor = ''; if(tap || (e && e.pointerType !== 'touch')) cross(e); }; sv.addEventListener('pointerup', end); sv.addEventListener('pointercancel', end);
   sv.addEventListener('wheel', e => { e.preventDefault(); zoom(e.deltaY > 0 ? 1.15 : .87); paint(); }, {passive: false});
   document.addEventListener('keydown', k => { if(ST && ST.tool === 'pa' && k.key === 'Enter') finishPath(); });
   tools(); note();
@@ -72,13 +79,14 @@ function zoom(f){ const n = ST.data.length, c = ST.v0 + ST.vn / 2; ST.vn = Math.
 // opening view: last ~80 candles with a little room on the right; prices fitted to the candles on screen, plus the limit orders when they are close enough not to flatten the candles
 function fit(){ const n = ST.data.length; ST.vn = Math.min(n, 80); ST.v0 = n - ST.vn + 3; ST.pv = null; }
 function tools(){ document.querySelectorAll('#tcpTools [data-tool]').forEach(b => b.classList.toggle('on', b.dataset.tool === ST.tool)); const d = document.getElementById('tcpDone'); if(d) d.style.display = ST.tool === 'pa' ? '' : 'none'; }
-function note(){ const n = document.getElementById('tcpNt'); if(!n || !ST) return; if(ST.tool){ n.textContent = ST.tool === 'hl' ? 'Tap the chart once to place a horizontal line.' : ST.tool === 'pa' ? 'Path: tap each point along the path. Double-tap (or press Enter) to finish. Points so far: ' + ST.pts.length + '.' : 'Tap two points on the chart (' + (ST.pts.length ? 'second' : 'first') + ' point).'; return; } n.textContent = ST.data.length ? ST.sym + ' · ' + ST.tf.toUpperCase() + ' · dashed gold lines are your limit orders. Drag to move, drag the price scale on the right to stretch it, scroll or ＋/－ to zoom, double-tap or Fit to reset. Education only, not financial advice.' : n.textContent; }
+function note(){ const n = document.getElementById('tcpNt'); if(!n || !ST) return; if(ST.tool){ n.textContent = ST.tool === 'hl' ? 'Tap the chart once to place a horizontal line.' : ST.tool === 'pa' ? 'Path: tap each point along the path. Double-tap (or press Enter) to finish. Points so far: ' + ST.pts.length + '.' : 'Tap two points on the chart (' + (ST.pts.length ? 'second' : 'first') + ' point).'; return; } n.textContent = ST.data.length ? ST.sym + ' · ' + ST.tf.toUpperCase() + ' · ' + (ST.orders.length ? 'dashed gold lines are your limit orders. ' : '') + (matchMedia('(hover: none)').matches ? 'Tap the chart' : 'Move the cursor over the chart') + ' to read the price. Drag to move, drag the price scale on the right to stretch it, scroll or ＋/－ to zoom, double-tap or Fit to reset. Education only, not financial advice.' : n.textContent; }
 async function setTf(tf, auto){
   const n = document.getElementById('tcpNt'); if(n) n.textContent = 'Loading candles…';
-  let d = await candles(ST.sym, tf); if(!ST) return;
-  if(auto){ const t = pickTf(d.length ? d[d.length - 1].c : 0, ST.orders); if(t !== tf){ tf = t; d = await candles(ST.sym, tf); if(!ST) return; } }
+  const me = ST, q = ++ST.seq, stale = () => ST !== me || ST.seq !== q; ST.ch = null;
+  let d = await candles(ST.sym, tf, ST.ref); if(stale()) return;
+  if(auto){ const t = pickTf(d.length ? d[d.length - 1].c : 0, ST.orders); if(t !== tf){ tf = t; d = await candles(ST.sym, tf, ST.ref); if(stale()) return; } }
   ST.tf = tf; ST.data = d; document.querySelectorAll('#tcp [data-tf]').forEach(b => b.classList.toggle('on', b.dataset.tf === tf));
-  if(!d.length){ if(n) n.textContent = 'Could not load candles for ' + ST.sym + ' (Bitget and Binance gave nothing). Try another time frame.'; document.getElementById('tcpSvg').innerHTML = ''; return; }
+  if(!d.length){ if(n) n.textContent = 'Could not load candles for ' + ST.sym + ' (no exchange had them). Try another time frame.'; document.getElementById('tcpSvg').innerHTML = ''; return; }
   fit(); paint(); note();
 }
 const G = {L: 8, R: 78, T: 44, B: 26, W: 900, H: 460};
@@ -89,9 +97,24 @@ function scale(){ const d = ST.data, i0 = Math.max(0, Math.floor(ST.v0)), i1 = M
   ST.x = i => G.L + (i - ST.v0 + .5) * w; ST.y = p => G.T + (G.H - G.T - G.B) * (1 - (p - lo) / (hi - lo)); }
 function idxOf(t){ const d = ST.data, step = d.length > 1 ? d[1].t - d[0].t : 36e5; if(t <= d[0].t) return (t - d[0].t) / step; if(t >= d[d.length - 1].t) return d.length - 1 + (t - d[d.length - 1].t) / step; let lo = 0, hi = d.length - 1; while(hi - lo > 1){ const m = (lo + hi) >> 1; if(d[m].t <= t) lo = m; else hi = m; } return lo + (t - d[lo].t) / (d[hi].t - d[lo].t); }
 function pt(e){ const sv = document.getElementById('tcpSvg'), r = sv.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * G.W, y = (e.clientY - r.top) / r.height * G.H, d = ST.data, i = ST.v0 + (x - G.L) / ST.sc.w - .5, step = d.length > 1 ? d[1].t - d[0].t : 36e5, k = Math.max(0, Math.min(d.length - 1, Math.floor(i))), t = d[k].t + (i - k) * step, p = ST.sc.lo + (1 - (y - G.T) / (G.H - G.T - G.B)) * (ST.sc.hi - ST.sc.lo); return {t, p}; }
+// crosshair: price on the right, date at the bottom, and the candle's open, high, low and close along the top. e = null hides it.
+const when = t => { const d = new Date(t), o = {day: 'numeric', month: 'short'}; if(ST.tf === '1d' || ST.tf === '1w'){ o.year = '2-digit'; o.timeZone = 'UTC'; } else { o.hour = '2-digit'; o.minute = '2-digit'; o.hour12 = false; } return d.toLocaleString('en-AU', o); };
+function cross(e){ if(!ST || !ST.data.length || !ST.sc) return; if(!e){ ST.ch = null; return drawCross(); }
+  const r = document.getElementById('tcpSvg').getBoundingClientRect(), x = (e.clientX - r.left) / r.width * G.W, y = (e.clientY - r.top) / r.height * G.H;
+  ST.ch = x < G.L || x > G.W - G.R || y < G.T || y > G.H - G.B ? null : {x, y}; drawCross(); }
+function drawCross(){ const g = document.getElementById('tcpCh'); if(!g || !ST) return; const h = ST.ch; if(!h){ g.innerHTML = ''; return; }
+  const d = ST.data, i = Math.max(0, Math.min(d.length - 1, Math.round(ST.v0 + (h.x - G.L) / ST.sc.w - .5))), c = d[i], x = Math.max(G.L, Math.min(G.W - G.R, ST.x(i))), p = ST.sc.lo + (1 - (h.y - G.T) / (G.H - G.T - G.B)) * (ST.sc.hi - ST.sc.lo), last = d[d.length - 1].c, pc = (p / last - 1) * 100;
+  if(!(p > 0)){ g.innerHTML = ''; return; }
+  const L = ['$' + fx(p) + '  (' + (pc >= 0 ? '+' : '') + pc.toFixed(1) + '% from now)'].concat(ST.hover ? ST.hover(p, last) : []), w = Math.max.apply(null, L.map(s => s.length)) * 6.7 + 16, bh = L.length * 16 + 8, bx = h.x + 14 + w > G.W - G.R ? Math.max(G.L, h.x - 14 - w) : h.x + 14, by = Math.max(G.T, Math.min(G.H - G.B - bh, h.y - bh - 8)), tx = Math.max(G.L + 48, Math.min(G.W - G.R - 48, x)), up = c.c >= c.o;
+  g.innerHTML = `<line x1="${x}" x2="${x}" y1="${G.T}" y2="${G.H - G.B}" stroke="#a5a29a" stroke-dasharray="4 4"/><line x1="${G.L}" x2="${G.W - G.R}" y1="${h.y}" y2="${h.y}" stroke="#a5a29a" stroke-dasharray="4 4"/>
+    <rect x="${G.W - G.R}" y="${h.y - 10}" width="${G.R - 2}" height="20" rx="3" fill="#f2f2f4"/><text x="${G.W - G.R + 4}" y="${h.y + 4}" fill="#111" font-size="12" font-weight="800">${fx(p)}</text>
+    <rect x="${tx - 48}" y="${G.H - G.B + 3}" width="96" height="18" rx="3" fill="#f2f2f4"/><text x="${tx}" y="${G.H - G.B + 16}" fill="#111" font-size="11" font-weight="700" text-anchor="middle">${esc(when(c.t))}</text>
+    <text x="${G.L + 4}" y="${G.T + 8}" fill="${up ? '#3fb47a' : '#ff7b73'}" font-size="11" font-weight="700">O ${fx(c.o)}  H ${fx(c.h)}  L ${fx(c.l)}  C ${fx(c.c)}</text>
+    <rect x="${bx}" y="${by}" width="${w}" height="${bh}" rx="6" fill="#17171b" stroke="#e8b038" opacity=".95"/>${L.map((s, k) => `<text x="${bx + 8}" y="${by + 17 + k * 16}" fill="${k ? '#d8d5cd' : '#fff'}" font-size="12" font-weight="${k ? 400 : 800}">${esc(s)}</text>`).join('')}`; }
 function paint(){
   const sv = document.getElementById('tcpSvg'); if(!sv || !ST || !ST.data.length) return; scale(); const d = ST.data, X = ST.x, Y = ST.y; let g = '';
   for(let k = 0; k <= 4; k++){ const p = ST.sc.lo + (ST.sc.hi - ST.sc.lo) * k / 4, y = Y(p); g += `<line x1="${G.L}" x2="${G.W - G.R}" y1="${y}" y2="${y}" stroke="#23232a"/><text x="${G.W - G.R + 6}" y="${y + 4}" fill="#8b8f9a" font-size="11">${fx(p)}</text>`; }
+  g += `<image href="${BASE}img/logo0.png" x="${(G.L + G.W - G.R) / 2 - 120}" y="${(G.T + G.H - G.B) / 2 - 60}" width="240" height="120" opacity=".1" preserveAspectRatio="xMidYMid meet"/>`;
   const bw = Math.max(1, ST.sc.w * .62), vi0 = Math.max(0, Math.floor(ST.v0) - 1), vi1 = Math.min(d.length - 1, Math.ceil(ST.v0 + ST.vn) + 1);
   g += `<defs><clipPath id="tcpClip"><rect x="${G.L}" y="${G.T - 4}" width="${G.W - G.L - G.R}" height="${G.H - G.T - G.B + 8}"/></clipPath></defs><g clip-path="url(#tcpClip)">`;
   d.forEach((c, i) => { if(i < vi0 || i > vi1) return; const up = c.c >= c.o, col = up ? '#3fb47a' : '#e0554d', x = X(i); g += `<line x1="${x}" x2="${x}" y1="${Y(c.h)}" y2="${Y(c.l)}" stroke="${col}"/><rect x="${x - bw / 2}" y="${Math.min(Y(c.o), Y(c.c))}" width="${bw}" height="${Math.max(1, Math.abs(Y(c.o) - Y(c.c)))}" fill="${col}"/>`; });
@@ -106,17 +129,17 @@ function paint(){
     else if(s.k === 'fib'){ const lv = [0, .236, .382, .5, .618, .786, 1], x1 = Math.min(xa, xb), x2 = Math.max(xa, xb) + 40; o = lv.map(f => { const p = a.p + (b.p - a.p) * f, y = Y(p); return `<line x1="${x1}" x2="${Math.max(x2, G.W - G.R)}" y1="${y}" y2="${y}" stroke="#b18cff" opacity="${op * .8}"/><text x="${x1 + 3}" y="${y - 3}" fill="#b18cff" font-size="10">${f} · ${fx(p)}</text>`; }).join('') + `<line x1="${xa}" y1="${ya}" x2="${xb}" y2="${yb}" stroke="#b18cff" stroke-dasharray="3 3" opacity="${op}"/>`; }
     return o; };
   ST.draw.forEach(s => { g += shape(s, false); }); if(ST.tool && ST.pts.length >= 1 && ST.mv) g += ST.tool === 'pa' ? shape({k: 'pa', pts: ST.pts.concat([ST.mv])}, true) : (ST.pts.length === 1 ? shape({k: ST.tool, a: ST.pts[0], b: ST.mv}, true) : '');
-  g += `<image href="${BASE}img/logo0.png" x="12" y="6" height="30" width="70" preserveAspectRatio="xMinYMid meet"/><text x="90" y="26" fill="#e8e8ea" font-size="15" font-weight="800">${esc(ST.sym)}/USDT · ${ST.tf.toUpperCase()}</text><text x="${G.W - G.R}" y="26" fill="#e8b038" font-size="10" font-weight="800" text-anchor="end">TTM BETA</text>`;
-  sv.innerHTML = g;
+  g += `<image href="${BASE}img/logo0.png" x="12" y="6" height="30" width="70" preserveAspectRatio="xMinYMid meet"/><text x="90" y="26" fill="#e8e8ea" font-size="15" font-weight="800">${esc(ST.sym)}/USDT · ${ST.tf.toUpperCase()}</text><text x="${G.W - G.R}" y="26" fill="#e8b038" font-size="10" font-weight="800" text-anchor="end">${ST.beta ? 'TTM BETA' : 'ttm.markets'}</text>`;
+  sv.innerHTML = g + '<g id="tcpCh" pointer-events="none"></g>'; drawCross();
 }
 async function png(){
   const sv = document.getElementById('tcpSvg'); if(!sv) return null;
   let logo = ''; try{ const b = await (await fetch(BASE + 'img/logo0.png')).blob(); logo = await new Promise(r => { const f = new FileReader(); f.onload = () => r(f.result); f.readAsDataURL(b); }); }catch(e){}
-  let x = new XMLSerializer().serializeToString(sv).replace(/href="[^"]*img\/logo0\.png"/, 'href="' + logo + '"');
+  let x = new XMLSerializer().serializeToString(sv).replace(/<g id="tcpCh"[\s\S]*?<\/g>/, '').replace(/href="[^"]*img\/logo0\.png"/g, 'href="' + logo + '"');
   if(!/xmlns=/.test(x.slice(0, 200))) x = x.replace('<svg', '<svg xmlns="' + NS + '"');
   x = x.replace(/style="[^"]*"/, ''); const img = new Image(); img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(x);
   try{ await img.decode(); }catch(e){ return null; }
-  const c = document.createElement('canvas'); c.width = 1350; c.height = 690; const k = c.getContext('2d'); k.fillStyle = '#0f0f12'; k.fillRect(0, 0, c.width, c.height); k.drawImage(img, 0, 0, c.width, c.height);
+  const c = document.createElement('canvas'); c.width = Math.round(G.W * 1.5); c.height = Math.round(G.H * 1.5); const k = c.getContext('2d'); k.fillStyle = '#0f0f12'; k.fillRect(0, 0, c.width, c.height); k.drawImage(img, 0, 0, c.width, c.height);
   return new Promise(r => c.toBlob(r, 'image/png'));
 }
 async function postChat(){
