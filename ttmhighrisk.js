@@ -16,43 +16,46 @@
   const big = v => { const f = (x, u) => '$' + (x >= 100 ? nf(x, 0) : x >= 10 ? nf(x, 1) : nf(x, 2)).replace(/\.0+$/, '') + u; return v >= 1e12 ? f(v / 1e12, 'T') : v >= 1e9 ? f(v / 1e9, 'B') : v >= 1e6 ? f(v / 1e6, 'M') : '$' + nf(v, 0); };
   const pxf = v => !(v > 0) ? '-' : '$' + (v >= 1 ? nf(v, 2) : v.toFixed(Math.min(10, 3 - Math.floor(Math.log10(v)))));
   const xf = m => +m.toPrecision(3) + 'x';
-  const score = c => Math.round(c.f.reduce((t, v, i) => t + v * D.factors[i].w, 0));
+  const raw = c => c.f.reduce((t, v, i) => t + v * D.factors[i].w, 0), score = c => Math.round(raw(c));
   const roomI = () => D.factors.findIndex(x => x.k === 'Room to run');
   const risk = c => { const l = c.f.filter((v, i) => i !== roomI()); return Math.round(100 - l.reduce((a, b) => a + b, 0) / l.length * 10); };
-  const grade = r => r >= 70 ? ['Extreme risk', 'r'] : r >= 50 ? ['Very high risk', 'o'] : ['High risk', 'y'];
+  const grade = r => r >= 70 ? ['Extreme risk', 'r'] : r >= 50 ? ['Very high risk', 'o'] : ['High risk', 'y'], gradeOf = c => c.f ? grade(risk(c)) : ['Extreme risk', 'r'];
   const px = c => LIVE[c.s] || c.px, mcap = c => px(c) * c.circ, fdv = c => px(c) * (c.max || c.circ);
-  const VW = {
-    score: ['TTM score', c => score(c), '/100', 'Ranked by the overall score: adoption, real usage, room to run, delivery, supply and liquidity. Higher is better.'],
-    adopt: ['Adoption', c => c.f[0], '/10', 'Ranked by adoption only: who is really using or backing it today. Ties go to the higher TTM score.'],
-    risk: ['Lowest risk first', c => risk(c), '/100 risk', 'Ranked from lowest to highest risk. Every coin in this section is high risk, and any of them could go to zero.'],
-    room: ['Room to run', c => c.f[roomI()], '/10', 'Ranked by size, counting every token that will exist. Smaller coins have more room to multiply, and usually more ways to fail.']};
-  const ranked = () => D.coins.slice().sort((a, b) => (V === 'risk' ? risk(a) - risk(b) : VW[V][1](b) - VW[V][1](a)) || score(b) - score(a));
-  const coin = s => D.coins.find(c => c.s === s);
+  // the same four meters on every coin, always in this order. [label, value 0-100, word, colour, number shown]
+  const lv3 = (v, a, b, w) => v >= a ? [w[0], 'g'] : v >= b ? [w[1], 'y'] : [w[2], 'r'];
+  const MT = {
+    score: ['Overall', c => { const v = score(c), w = lv3(v, 65, 50, ['Strong', 'Fair', 'Weak']); return [v, w[0], w[1], v + '/100']; }, 'Best overall', 'Best overall first'],
+    adopt: ['Adoption', c => { const v = c.f[0], w = lv3(v, 8, 5, ['Strong', 'Some', 'Little']); return [v * 10, w[0], w[1], v + '/10']; }, 'Most adopted', 'Most used and backed first'],
+    room: ['Upside', c => { const v = c.f[roomI()], w = lv3(v, 8, 5, ['Big', 'Medium', 'Small']); return [v * 10, w[0], w[1], v + '/10']; }, 'Biggest upside', 'Smallest coins with the most room to grow first'],
+    risk: ['Risk', c => { const v = risk(c), g = grade(v); return [v, g[0].replace(' risk', ''), g[1], v + '/100']; }, 'Lowest risk', 'Safest of a risky bunch first. All of these could go to zero']};
+  const ranked = () => D.coins.slice().sort((a, b) => (V === 'risk' ? risk(a) - risk(b) : V === 'score' ? 0 : MT[V][1](b)[0] - MT[V][1](a)[0]) || raw(b) - raw(a));
+  const meter = (k, c) => { const m = MT[k][1](c); return `<div class="hr-m ${m[2]}${k === V ? ' on' : ''}"><span class="ml">${MT[k][0]}</span><b>${m[1]}</b><span class="bar"><i style="width:${Math.max(4, m[0])}%"></i></span><small>${m[3]}</small></div>`; };
+  const all = () => D.coins.concat(D.memes || []);
+  const coin = s => all().find(c => c.s === s);
   const adc = t => ({Live: 'g', Early: 'y', Planned: 'y', Backer: 'm', Watch: 'o', Shrinking: 'o', Left: 'r', Missing: 'r'}[t] || 'm');
 
   function shell(){
     $('hrBody').innerHTML = `<div class="hr-warn"><b>These could go to zero.</b> Only use money you can lose completely. Educational only, not financial advice.</div>
-    <div class="hr-views" id="hrViews">${Object.keys(VW).map(k => `<button type="button" class="hr-view${k === V ? ' on' : ''}" data-v="${k}">${VW[k][0]}</button>`).join('')}</div><p class="hr-note" id="hrNote"></p>
-    <div class="hr-lay"><div><div class="hr-grid" id="hrGrid"></div>
-      <details class="hr-how" open><summary>How we rank them</summary><p>Each coin gets 0 to 10 on six things. Each is multiplied by its weight and added up to a score out of 100.</p>
+    <div class="hr-sort"><span>Show me</span><div class="hr-views" id="hrViews">${Object.keys(MT).map(k => `<button type="button" class="hr-view${k === V ? ' on' : ''}" data-v="${k}" aria-pressed="${k === V}">${MT[k][2]}</button>`).join('')}</div></div>
+    <div class="hr-lay"><div><p class="hr-key"><b id="hrNote"></b><span><i class="g"></i>Good <i class="y"></i>Okay <i class="r"></i>Poor &nbsp;·&nbsp; Risk: longer bar is worse</span></p><div class="hr-list" id="hrGrid"></div>
+      <h3 class="hr-h3">Memecoins <em>Extreme risk</em></h3><p class="hr-note">Not ranked. There is no product to score, only attention.</p><div class="hr-list" id="hrMeme"></div>
+      <details class="hr-how"><summary>How we score them</summary><p><b>Overall</b> adds up six scores out of 10, with adoption counting most. <b>Upside</b> is how small the coin is, counting every token that will exist. <b>Risk</b> is how weak the other five scores are, so a longer bar is worse.</p>
         <div class="hr-scroll"><table class="hr-tb"><thead><tr><th>Factor</th><th>Weight</th>${D.coins.map(c => `<th>${esc(c.s)}</th>`).join('')}</tr></thead><tbody>${D.factors.map((f, i) => `<tr><td><b>${esc(f.k)}</b><small>${esc(f.d)}</small></td><td>×${f.w}</td>${D.coins.map(c => `<td>${c.f[i]}</td>`).join('')}</tr>`).join('')}
         <tr class="tot"><td><b>TTM score</b></td><td>/100</td>${D.coins.map(c => `<td>${score(c)}</td>`).join('')}</tr><tr class="tot"><td><b>Risk</b><small>The same scores turned around, leaving out room to run. 70+ is extreme, 50 to 69 very high, under 50 high.</small></td><td>/100</td>${D.coins.map(c => `<td>${risk(c)}</td>`).join('')}</tr></tbody></table></div>
         <p>Scores are TTM's judgement from public information as at ${esc(D.updated)}. A high score does not mean the price will go up.</p></details></div>
       <aside class="hr-calc" id="hrCalc"></aside></div>`;
     calcShell(); tiles(); calc();
   }
+  const row = (c, n) => { const g = gradeOf(c); return `<article class="hr-row${SEL === c.s ? ' sel' : ''}"><div class="hd">${n ? `<span class="rk">${n}</span>` : ''}<div class="id"><b>${esc(c.s)}</b> <span>${esc(c.n)}</span><small>${esc(c.c)}</small></div><div class="sz"><b>${big(mcap(c))}</b><small>10x needs ${big(mcap(c) * 10)}</small></div></div>
+      <div class="ms">${c.f ? Object.keys(MT).map(k => meter(k, c)).join('') : c.m.map(m => { const w = lv3(m[1], 7, 5, ['Good', 'Okay', 'Poor']); return `<div class="hr-m ${w[1]}"><span class="ml">${esc(m[0])}</span><b>${w[0]}</b><span class="bar"><i style="width:${m[1] * 10}%"></i></span><small>${m[1]}/10</small></div>`; }).join('')}</div>
+      <div class="ft"><p>${esc(c.v)}<small>In place now: <b>${esc(c.live)}</b> · ${pxf(px(c))}${LIVE[c.s] ? ' live' : ', ' + esc(c.pxd.replace(/ \d{4}$/, ''))}</small></p><div class="bt"><button type="button" class="hr-b" data-rep="${esc(c.s)}">Report</button><button type="button" class="hr-b gold" data-calc="${esc(c.s)}">Calculate</button></div></div></article>`; };
   function tiles(){
-    $('hrNote').textContent = VW[V][3];
-    $('hrGrid').innerHTML = ranked().map((c, i) => { const g = grade(risk(c)), live = c.ad.find(a => a[0] === 'Live') || c.ad[0];
-      return `<div class="hr-t ${g[1]}${SEL === c.s ? ' sel' : ''}"><button type="button" class="hr-in" data-rep="${esc(c.s)}" aria-label="Open the ${esc(c.n)} report"><span class="rk">#${i + 1}</span><span class="sym">${esc(c.s)}</span><span class="nm">${esc(c.n)}</span><span class="cat">${esc(c.c)}</span>
-        <span class="sc"><b>${VW[V][1](c)}</b><small>${VW[V][2]}</small><em>${g[0]}</em></span><span class="bar"><i style="width:${VW[V][1](c) * (/\/100/.test(VW[V][2]) ? 1 : 10)}%"></i></span>
-        <span class="kv"><span>Adoption</span><b>${c.f[0]}/10</b></span><span class="kv"><span>Top adoption</span><b>${esc(live[1])}</b></span><span class="kv"><span>Price${LIVE[c.s] ? ' (live)' : ', ' + esc(c.pxd.replace(/ \d{4}$/, ''))}</span><b>${pxf(px(c))}</b></span><span class="kv"><span>Market cap</span><b>${big(mcap(c))}</b></span><span class="kv"><span>10x needs</span><b>${big(mcap(c) * 10)}</b></span><span class="kv"><span>Status</span><b>${esc(c.status)}</b></span>
-        <span class="tx">${esc(c.v)}</span></button><div class="bt"><button type="button" class="hr-b" data-rep="${esc(c.s)}">Report</button><button type="button" class="hr-b gold" data-calc="${esc(c.s)}">Calculate</button></div></div>`; }).join('');
+    $('hrNote').textContent = MT[V][3]; $('hrGrid').innerHTML = ranked().map((c, i) => row(c, i + 1)).join(''); $('hrMeme').innerHTML = (D.memes || []).map(c => row(c, 0)).join('');
   }
   // ---- calculator
   function calcShell(){
     $('hrCalc').innerHTML = `<h3>Ladder calculator</h3><p class="hr-note">See what you'd take out on the way up, and what you'd lose at zero.</p>
-      <div class="hr-f"><label>Coin<select id="hrCoin">${D.coins.map(c => `<option value="${esc(c.s)}">${esc(c.s)} · ${esc(c.n)}</option>`).join('')}</select></label><label>You put in ($)<input id="hrAmt" data-money type="number" inputmode="decimal" min="0" step="any" value="100"></label><label class="w">Buy price ($)<input id="hrPx" type="number" inputmode="decimal" min="0" step="any"></label></div><p class="hr-note" id="hrPxN"></p>
+      <div class="hr-f"><label>Coin<select id="hrCoin">${all().map(c => `<option value="${esc(c.s)}">${esc(c.s)} · ${esc(c.n)}</option>`).join('')}</select></label><label>You put in ($)<input id="hrAmt" data-money type="number" inputmode="decimal" min="0" step="any" value="100"></label><label class="w">Buy price ($)<input id="hrPx" type="number" inputmode="decimal" min="0" step="any"></label></div><p class="hr-note" id="hrPxN"></p>
       <h4>Sell on the way up</h4><div class="hr-sws"><div><span>Target in</span><div class="hr-sw" id="hrTM" role="group" aria-label="Target in"><button type="button" data-tm="x">x</button><button type="button" data-tm="$">$ price</button></div></div><div><span>Sell in</span><div class="hr-sw" id="hrSM" role="group" aria-label="Sell in"><button type="button" data-sm="%">%</button><button type="button" data-sm="$">$ value</button></div></div></div><div id="hrRungs"></div><div class="hr-rowb"><button type="button" class="hr-b" id="hrAdd">+ Add a sell</button><button type="button" class="hr-b" id="hrReset">Reset</button></div>
       <div id="hrOut" aria-live="polite"></div>
       <h4>Test a basket</h4><div class="hr-f"><label>Coins, same $ each<input id="hrN" type="number" min="1" max="100" step="1" value="10"></label><label>Go to zero<input id="hrZ" type="number" min="0" max="100" step="1" value="7"></label></div><div id="hrBk"></div>
@@ -81,17 +84,17 @@
   // ---- one-page report
   let LASTF = null;
   function report(s){
-    const c = coin(s); if(!c) return; const g = grade(risk(c)); LASTF = document.activeElement;
+    const c = coin(s); if(!c) return; const g = gradeOf(c); LASTF = document.activeElement;
     let o = $('hrRep'); if(!o){ o = document.createElement('div'); o.id = 'hrRep'; sec.appendChild(o); }
     o.innerHTML = `<div class="hr-pg ${g[1]}" role="dialog" aria-modal="true" aria-label="${esc(c.n)} high risk report"><div class="hr-top"><img src="../img/logo0.png?v=2" alt="TTM Trade The Move"><button type="button" class="hr-b gold" data-close="1">← Back</button></div>
-      <div class="hr-hero"><div><span class="hr-kick">High Risk / High R2R${D.draft ? ' · Team draft' : ''}</span><h2>${esc(c.n)} <span>(${esc(c.s)})</span></h2><p>${esc(c.c)} · as at ${esc(D.updated)}</p><em class="hr-chip">${g[0]} · ${risk(c)}/100</em></div><div class="hr-ring"><b>${score(c)}</b><i>TTM score /100</i></div></div>
+      <div class="hr-hero"><div><span class="hr-kick">High Risk / High R2R${D.draft ? ' · Team draft' : ''}</span><h2>${esc(c.n)} <span>(${esc(c.s)})</span></h2><p>${esc(c.c)} · as at ${esc(D.updated)}</p><em class="hr-chip">${g[0]}${c.f ? ' · ' + risk(c) + '/100' : ''}</em></div>${c.f ? `<div class="hr-ring"><b>${score(c)}</b><i>Overall /100</i></div>` : ""}</div>
       <h3>TTM verdict</h3><div class="hr-ver">${esc(c.verdict)}</div>
-      <div class="hr-sum four"><div><span>Price${LIVE[c.s] ? ' (live)' : ', ' + esc(c.pxd)}</span><b>${pxf(px(c))}</b></div><div><span>Market cap</span><b>${big(mcap(c))}</b></div><div><span>Counting every token</span><b>${c.max ? big(fdv(c)) : 'No cap'}</b></div><div><span>10x needs</span><b>${big(mcap(c) * 10)}</b></div></div><p class="hr-note">${esc(c.supplyNote)}.</p>
+      <div class="hr-sum four"><div><span>Price${LIVE[c.s] ? ' (live)' : ', ' + esc(c.pxd)}</span><b>${pxf(px(c))}</b></div><div><span>Market cap</span><b>${big(mcap(c))}</b></div><div><span>Counting every token</span><b>${c.max ? big(fdv(c)) : 'No cap'}</b></div><div><span>10x needs</span><b>${big(mcap(c) * 10)}</b></div></div><p class="hr-note">${esc(c.supplyNote)}.${c.contract ? ` Contract on ${esc(c.chain)}: <code>${esc(c.contract)}</code>` : ""}</p>
       <h3>Adoption: what's actually in place</h3><div class="hr-ads">${c.ad.map(a => `<div><em class="${adc(a[0])}">${esc(a[0])}</em><p><b>${esc(a[1])}.</b> ${esc(a[2])}</p></div>`).join('')}</div>
-      <h3>Why it scores what it scores</h3><div class="hr-bars">${D.factors.map((f, i) => `<div><div class="l"><b>${esc(f.k)}</b><span>×${f.w}</span><strong>${c.f[i]}/10</strong></div><div class="bar"><i style="width:${c.f[i] * 10}%"></i></div><p>${esc(c.why[i])}</p></div>`).join('')}</div>
+      <h3>${c.f ? 'Why it scores what it scores' : 'How it looks as a memecoin'}</h3><div class="hr-bars">${(c.f ? D.factors.map((f, i) => [f.k, c.f[i], c.why[i], '×' + f.w]) : c.m.map(m => [m[0], m[1], m[2], ''])).map(x => `<div><div class="l"><b>${esc(x[0])}</b><span>${x[3]}</span><strong>${x[1]}/10</strong></div><div class="bar"><i style="width:${x[1] * 10}%"></i></div><p>${esc(x[2])}</p></div>`).join('')}</div>
       <div class="hr-two"><div><h3>What could send it up</h3><ul>${c.bull.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div><div><h3>What could sink it</h3><ul>${c.risk.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div></div>
       <h3>How it goes to zero</h3><div class="hr-zero">${esc(c.zero)}</div>
-      <h3>More from TTM</h3><div class="hr-rowb">${c.links.map(l => `<a class="hr-b" href="${esc(l[1])}" target="_blank" rel="noopener">${esc(l[0])}</a>`).join('')}<button type="button" class="hr-b gold" data-calc="${esc(c.s)}">Open in the calculator</button></div>
+      ${c.links.length ? '<h3>More from TTM</h3>' : ''}<div class="hr-rowb" style="margin-top:14px">${c.links.map(l => `<a class="hr-b" href="${esc(l[1])}" target="_blank" rel="noopener">${esc(l[0])}</a>`).join('')}<button type="button" class="hr-b gold" data-calc="${esc(c.s)}">Open in the calculator</button></div>
       <p class="hr-disc"><b>Educational content only, not financial advice.</b> This is not a recommendation to buy, sell or hold. Scores are TTM's judgement from public information and may change. You can lose everything you put in. Always do your own research.</p><p class="hr-motto">Trade the Move, not the Mood</p></div>`;
     o.classList.add('on'); document.documentElement.style.overflow = 'hidden'; o.scrollTop = 0; o.querySelector('[data-close]').focus();
   }
@@ -100,7 +103,7 @@
   // ---- live prices: Binance first, then Bybit. A price wildly off our snapshot is ignored (same ticker, different coin).
   async function prices(){
     const j = async u => { const r = await fetch(u, {cache: 'no-store'}); if(!r.ok) throw new Error('http'); return r.json(); };
-    await Promise.all(D.coins.map(async c => { for(const f of [async () => +(await j(`https://api.binance.com/api/v3/ticker/price?symbol=${c.s}USDT`)).price, async () => +(await j(`https://api.bybit.com/v5/market/tickers?category=spot&symbol=${c.s}USDT`)).result.list[0].lastPrice]){ try{ const v = await f(); if(v > c.px / 50 && v < c.px * 50){ LIVE[c.s] = v; return; } }catch(e){} } }));
+    await Promise.all(all().map(async c => { for(const f of [async () => +(await j(`https://api.binance.com/api/v3/ticker/price?symbol=${c.s}USDT`)).price, async () => +(await j(`https://api.bybit.com/v5/market/tickers?category=spot&symbol=${c.s}USDT`)).result.list[0].lastPrice]){ try{ const v = await f(); if(v > c.px / 50 && v < c.px * 50){ LIVE[c.s] = v; return; } }catch(e){} } }));
     const n = norm(); tiles(); setPx(); if(!MANUAL && TM === '$'){ RUNGS = denorm(n); rungs(); } calc();
   }
   async function open(){
@@ -111,7 +114,7 @@
     finally{ busy = false; }
   }
   sec.addEventListener('click', ev => { const t = ev.target.closest('[data-v],[data-rep],[data-calc],[data-close],[data-rx],[data-tm],[data-sm],#hrAdd,#hrReset'); if(ev.target.id === 'hrRep') return closeRep(); if(!t) return;
-    if(t.dataset.v){ V = t.dataset.v; sec.querySelectorAll('.hr-view').forEach(b => b.classList.toggle('on', b === t)); tiles(); }
+    if(t.dataset.v){ V = t.dataset.v; sec.querySelectorAll('.hr-view').forEach(b => { b.classList.toggle('on', b === t); b.setAttribute('aria-pressed', b === t); }); tiles(); }
     else if(t.dataset.rep) report(t.dataset.rep); else if(t.dataset.calc) pick(t.dataset.calc); else if(t.dataset.close) closeRep();
     else if(t.dataset.tm) units(t.dataset.tm, SM); else if(t.dataset.sm) units(TM, t.dataset.sm);
     else if(t.dataset.rx != null){ RUNGS.splice(+t.dataset.rx, 1); rungs(); calc(); }
