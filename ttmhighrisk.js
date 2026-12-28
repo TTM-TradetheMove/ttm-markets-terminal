@@ -125,7 +125,7 @@
     if(location.hash !== '#highrisk'){ closeRep(); return; }
     if(D || busy) return; busy = true;
     try{ const r = await fetch('../highrisk_data.json'); if(!r.ok) throw new Error(r.status); D = await r.json(); SEL = ranked()[0].s; shell(); pies(); prices(); }
-    catch(e){ D = null; $('hrBody').innerHTML = '<p class="hr-note">This section could not load. If you are on the team, sign in and open it again.</p>'; }
+    catch(e){ D = null; $('hrBody').innerHTML = '<p class="hr-note">This section could not load. Sign in with your Pro account and open it again.</p>'; }
     finally{ busy = false; }
   }
   sec.addEventListener('click', ev => { const t = ev.target.closest('[data-v],[data-rep],[data-calc],[data-close],[data-rx],[data-tm],[data-sm],#hrAdd,#hrReset'); if(ev.target.id === 'hrRep') return closeRep(); if(!t) return;
