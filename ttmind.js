@@ -144,10 +144,17 @@ push({id: 'sd', name: 'Supply / demand zones + BOS (TTM)', pane: 'overlay', prm:
 
 /* 8. SMA stack 13 / 21 / 50 / 100 / 200 / 300 with a value legend */
 const SMAS = [[300, '#f5f6f7'], [200, '#2296f5'], [100, '#ff3b30'], [50, '#ffbb00'], [21, '#2ecc71'], [13, '#a259ff']];
-push({id: 'smastack', name: 'SMA stack 13/21/50/100/200/300 (TTM)', pane: 'overlay', prm: {defs: {a: 300, b: 200, c: 100, d: 50, e: 21, f: 13}, nums: [NUMP('f', 'SMA 1 (fastest)', 2, 1000), NUMP('e', 'SMA 2', 2, 1000), NUMP('d', 'SMA 3', 2, 1000), NUMP('c', 'SMA 4', 2, 1000), NUMP('b', 'SMA 5', 2, 1000), NUMP('a', 'SMA 6 (slowest)', 2, 1000)]},
+push({id: 'smastack', name: 'SMA stack 13/21/50/100/200/300 (TTM)', pane: 'overlay', prm: {defs: {a: 300, b: 200, c: 100, d: 50, e: 21, f: 13, ax: 'on'}, nums: [NUMP('f', 'SMA 1 (fastest)', 2, 1000), NUMP('e', 'SMA 2', 2, 1000), NUMP('d', 'SMA 3', 2, 1000), NUMP('c', 'SMA 4', 2, 1000), NUMP('b', 'SMA 5', 2, 1000), NUMP('a', 'SMA 6 (slowest)', 2, 1000)], sels: [['ax', 'Show each average\'s price on the right axis', [['on', 'Yes'], ['off', 'No']]]]},
   colNames: {'245,246,247': 'SMA 6 (slowest)', '34,150,245': 'SMA 5', '255,59,48': 'SMA 4', '255,187,0': 'SMA 3', '46,204,113': 'SMA 2', '162,89,255': 'SMA 1 (fastest)'},
   calc: r => { const cl = closes(r), q = P('smastack'); return SMAS.map((s, k) => { const n = Math.round(pn(q, 'abcdef'[k], s[0])); return {n, col: s[1], v: smaA(cl, n)}; }); },
-  over: a => { (a.res || []).forEach(s => line(a, s.v, s.col, 1.3)); },
+  over: a => { (a.res || []).forEach(s => line(a, s.v, s.col, 1.3));
+    if(P('smastack').ax === 'off') return;   // each average's latest price as a coloured tag on the right axis, like the live price tag
+    const {c, g, Y, d} = a, li = d.length - 1, W = 66, H = 16; if(li < 0) return;
+    const ts = (a.res || []).map(s => ({v: s.v[li], col: s.col})).filter(t => t.v != null).map(t => ({v: t.v, col: t.col, y: Y(t.v)})).filter(t => t.y > g.mT + 6 && t.y < g.mB - 6).sort((p, q) => p.y - q.y);
+    for(let k = 1; k < ts.length; k++){ if(ts[k].y - ts[k - 1].y < H) ts[k].y = ts[k - 1].y + H; }   // tags that would sit on top of each other are spaced apart a little
+    c.save(); c.font = '700 11px system-ui,sans-serif'; c.textAlign = 'left'; c.textBaseline = 'middle';
+    ts.forEach(t => { const m = /^#?([0-9a-f]{6})$/i.exec(t.col), n = m ? parseInt(m[1], 16) : 0x888888, lum = (.299 * (n >> 16) + .587 * ((n >> 8) & 255) + .114 * (n & 255)); c.fillStyle = t.col; c.fillRect(g.pw, t.y - H / 2, W, H); c.fillStyle = lum > 150 ? '#111' : '#fff'; c.fillText(a.fx(t.v), g.pw + 4, t.y + .5, W - 6); });
+    c.restore(); },
   panel: a => ({pos: 'bl', rows: (a.res || []).map(s => { const v = s.v[a.d.length - 1]; return [['SMA ' + s.n, s.col], [v == null ? '—' : a.fx(v), s.col]]; })})});
 
 /* 8b. Golden Cross / Death Cross: the fast moving average (default 50) crossing the slow one (default 200). Daily chart only (19 Dec 2026): on other time frames it draws nothing and sends no alerts. */
