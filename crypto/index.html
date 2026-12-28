@@ -797,6 +797,7 @@ body.rm-full #ttmChatBtn{display:none!important}
       <a href="../pills/">TTM Pills</a>
       <a href="#btcmonthly">BTC Monthly</a>
       <a href="#btccurves">BTC Cycle Curves <small style="background:var(--gold);color:#111;border-radius:4px;padding:1px 4px;font-size:8px;font-weight:800">NEW</small></a>
+      <a href="#btcbirthday">Bitcoin Birthday <small style="background:var(--gold);color:#111;border-radius:4px;padding:1px 4px;font-size:8px;font-weight:800">NEW</small></a>
       <a href="#btcrealized">BTC Realized Price</a>
       <a href="#rsimap">RSI Heatmap</a>
       <a href="#maxpain">Max Pain</a>
@@ -1897,6 +1898,115 @@ var iv = setInterval(function(){ start(); if(started) clearInterval(iv); }, 800)
   </div>
 </section>
 
+<section id="btcbirthday">
+  <div class="wrap">
+    <div class="section-head">
+      <span class="tag">Bitcoin Birthday <small style="background:var(--gold);color:#111;border-radius:4px;padding:1px 4px;font-size:8px;font-weight:800">NEW</small></span>
+      <h2>Bitcoin's birthday (3 January) against the cycle</h2>
+      <p>Bitcoin's first block was mined on 3 January 2009. Here is how this cycle lines up against the last three from each top, and what price did in the week either side of every 3 January. Educational only, past results, not a forecast or financial advice.</p>
+      <p id="bbSt" class="calendar-note" style="margin-top:8px">Loading history…</p>
+    </div>
+    <div class="rr-card" style="padding:10px">
+      <h3 style="margin:2px 4px 8px;font-size:15px">Where are we in the cycle?</h3>
+      <div id="bbNow" class="calendar-note" style="margin:0 4px 8px"></div>
+      <div id="bbWrap1" style="position:relative"><canvas id="bbCv1" style="width:100%;display:block;touch-action:pan-y"></canvas><div id="bbTip1" style="position:absolute;display:none;pointer-events:none;background:#0f1218;border:1px solid #2a3040;border-radius:8px;padding:6px 9px;font-size:12px;line-height:1.5;color:#e6e8ee;z-index:3;white-space:nowrap"></div></div>
+      <div class="filter-row" id="bbCyc" style="margin:8px 0 0"></div>
+      <div id="bbSame" style="margin-top:10px"></div>
+    </div>
+    <div class="rr-card" style="padding:10px;margin-top:14px">
+      <h3 style="margin:2px 4px 8px;font-size:15px">Around 3 January: 7 days either side</h3>
+      <div class="filter-row" id="bbGrp" style="margin:0 0 8px"><button class="filter-chip active" data-g="same">Same phase as the next birthday</button><button class="filter-chip" data-g="bear">First birthday after a top</button><button class="filter-chip" data-g="all">All years</button></div>
+      <div id="bbWrap2" style="position:relative"><canvas id="bbCv2" style="width:100%;display:block;touch-action:pan-y"></canvas><div id="bbTip2" style="position:absolute;display:none;pointer-events:none;background:#0f1218;border:1px solid #2a3040;border-radius:8px;padding:6px 9px;font-size:12px;line-height:1.5;color:#e6e8ee;z-index:3;white-space:nowrap"></div></div>
+      <div id="bbLeg2" style="margin-top:8px"></div>
+      <div class="rr-wrap" style="margin-top:10px"><table class="rr-tbl" id="bbTbl"></table></div>
+    </div>
+    <p class="calendar-note" style="margin-top:10px">The cycle chart shows each cycle as a percentage of its own top (the highest daily close from October to February), by days since that top. "Same phase" means the second 3 January after a top, which is where the next birthday falls for this cycle. The table shows the change in the daily close compared with the 3 January close. A handful of years is a small sample, so treat it as context only. Daily closes from Bitstamp, updated each day.</p>
+  </div>
+</section>
+<script>
+(() => {
+const $ = id => document.getElementById(id); if(!$('btcbirthday')) return;
+const MS = 864e5, COL = {2013: '#4aa3ff', 2017: '#37c978', 2021: '#a259ff', 2025: '#ffffff'};
+const WIN = {2013: ['2013-10-01', '2014-02-28'], 2017: ['2017-10-01', '2018-02-28'], 2021: ['2021-09-01', '2022-02-28'], 2025: ['2025-08-01', '2026-02-28']};
+const OFF = []; for(let o = -7; o <= 7; o++) OFF.push(o);
+const XMAX = 560, PAD = {l: 44, r: 16, t: 12, b: 28}, MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+let F0 = 0, CL = [], N = 0, C = [], R = [], cur = null, dayNow = 0, ready = false, started = false, hov1 = -1, hov2 = null;
+const ST = {cy: {2013: 1, 2017: 1, 2021: 1, 2025: 1}, grp: 'same'};
+const dIdx = s => Math.round((Date.parse(s + 'T00:00:00Z') - F0) / MS), iDate = i => new Date(F0 + i * MS).toISOString().slice(0, 10);
+const dFmt = s => { const d = new Date(s + 'T00:00:00Z'); return d.getUTCDate() + ' ' + MON[d.getUTCMonth()] + ' ' + d.getUTCFullYear(); };
+const money = v => '$' + (v >= 1000 ? Math.round(v).toLocaleString('en-US') : v >= 10 ? v.toFixed(0) : v.toFixed(2));
+const pc = (v, d) => v == null ? '–' : (v > 0 ? '+' : '') + v.toFixed(d == null ? 1 : d) + '%';
+const cls = v => v == null ? '' : v > 0 ? 'color:#37c978' : v < 0 ? 'color:#ff6b6b' : '';
+function build(d){
+  F0 = Date.parse(d.first + 'T00:00:00Z'); CL = d.closes; N = CL.length;
+  C = Object.keys(WIN).map(k => { const [a, b] = WIN[k].map(dIdx); let pi = a; for(let i = a; i <= Math.min(b, N - 1); i++) if(CL[i] > CL[pi]) pi = i; if(pi >= N) return null;
+    const pk = CL[pi], pts = []; for(let x = 0; x <= XMAX; x++){ const j = pi + x; pts.push(j < N ? CL[j] / pk * 100 : null); }
+    const bd = [+k + 1, +k + 2].map((y, n) => ({y, x: dIdx(y + '-01-03') - pi, grp: n ? 'same' : 'bear'}));
+    return {k: +k, pi, pk, pts, bd, date: iDate(pi)}; }).filter(Boolean);
+  cur = C[C.length - 1]; dayNow = N - 1 - cur.pi;
+  const grpOf = y => { for(const c of C){ const b = c.bd.find(q => q.y === y); if(b) return {g: b.grp, k: c.k}; } return {g: 'other', k: 0}; };
+  R = []; for(let y = 2012; ; y++){ const bi = dIdx(y + '-01-03'); if(bi >= N) break; const base = CL[bi], v = {}; OFF.forEach(o => { const j = bi + o; v[o] = j >= 0 && j < N ? (CL[j] / base - 1) * 100 : null; }); const g = grpOf(y); R.push({y, base, v, g: g.g, k: g.k, full: OFF.every(o => v[o] != null)}); }
+  ready = true; }
+function sizeCv(cv, hmin, hmax, ratio){ const w = cv.parentNode.clientWidth || 600, h = Math.max(hmin, Math.min(hmax, Math.round(w * ratio))), dp = window.devicePixelRatio || 1; cv.width = w * dp; cv.height = h * dp; cv.style.height = h + 'px'; const c = cv.getContext('2d'); c.setTransform(dp, 0, 0, dp, 0, 0); c.clearRect(0, 0, w, h); return {c, w, h}; }
+function draw1(){
+  if(!ready) return; const cv = $('bbCv1'), {c, w, h} = sizeCv(cv, 300, 460, .5), pw = w - PAD.l - PAD.r, ph = h - PAD.t - PAD.b, L = C.filter(q => ST.cy[q.k]);
+  let mn = 100; L.forEach(s => s.pts.forEach(v => { if(v != null && v < mn) mn = v; })); const lo = Math.log(Math.max(8, Math.floor(mn * .85))), hi = Math.log(108);
+  const X = x => PAD.l + x / XMAX * pw, Y = v => PAD.t + (1 - (Math.log(v) - lo) / (hi - lo)) * ph;
+  c.font = '11px system-ui,sans-serif'; c.textBaseline = 'middle'; c.textAlign = 'right';
+  [10, 15, 20, 30, 40, 50, 70, 100].forEach(v => { if(Math.log(v) < lo || v > 108) return; const y = Y(v); c.strokeStyle = v === 100 ? 'rgba(255,255,255,.28)' : 'rgba(255,255,255,.07)'; c.beginPath(); c.moveTo(PAD.l, y); c.lineTo(w - PAD.r, y); c.stroke(); c.fillStyle = '#9aa0ad'; c.fillText(v + '%', PAD.l - 6, y); });
+  c.textAlign = 'center'; for(let x = 0; x <= XMAX; x += 100){ c.strokeStyle = 'rgba(255,255,255,.05)'; c.beginPath(); c.moveTo(X(x), PAD.t); c.lineTo(X(x), h - PAD.b); c.stroke(); c.fillStyle = '#9aa0ad'; c.fillText(x === 0 ? 'Top' : 'Day ' + x, X(x), h - PAD.b + 14); }
+  // next birthday + today
+  const nb = new Date(); let ny = nb.getUTCFullYear() + 1; if(Date.UTC(nb.getUTCFullYear(), 0, 3) > Date.now()) ny = nb.getUTCFullYear(); const nbx = dIdx(ny + '-01-03') - cur.pi;
+  c.setLineDash([4, 4]); c.strokeStyle = 'rgba(232,176,56,.6)'; c.beginPath(); c.moveTo(X(nbx), PAD.t); c.lineTo(X(nbx), h - PAD.b); c.stroke(); c.setLineDash([]); c.fillStyle = '#e8b038'; c.textAlign = nbx > XMAX * .8 ? 'right' : 'left'; c.fillText('3 Jan ' + ny, X(nbx) + (nbx > XMAX * .8 ? -4 : 4), PAD.t + 8);
+  c.save(); c.beginPath(); c.rect(PAD.l, PAD.t - 2, pw, ph + 4); c.clip();
+  L.forEach(s => { c.strokeStyle = COL[s.k]; c.lineWidth = s === cur ? 2.8 : 1.6; c.globalAlpha = s === cur ? 1 : .85; c.lineJoin = 'round'; c.beginPath(); let on = false; s.pts.forEach((v, x) => { if(v == null){ on = false; return; } on ? c.lineTo(X(x), Y(v)) : c.moveTo(X(x), Y(v)); on = true; }); c.stroke(); }); c.globalAlpha = 1; c.restore();
+  L.forEach(s => s.bd.forEach(b => { if(b.x < 0 || b.x > XMAX || s.pts[b.x] == null) return; c.fillStyle = COL[s.k]; c.strokeStyle = '#e8b038'; c.lineWidth = 1.5; c.beginPath(); c.arc(X(b.x), Y(s.pts[b.x]), 4, 0, 7); c.fill(); c.stroke(); }));
+  if(ST.cy[cur.k]){ const v = cur.pts[dayNow]; c.fillStyle = '#e8b038'; c.beginPath(); c.moveTo(X(dayNow), Y(v) - 7); c.lineTo(X(dayNow) + 6, Y(v)); c.lineTo(X(dayNow), Y(v) + 7); c.lineTo(X(dayNow) - 6, Y(v)); c.fill(); c.textAlign = dayNow > XMAX * .75 ? 'right' : 'left'; c.fillText('Now ' + v.toFixed(0) + '%', X(dayNow) + (dayNow > XMAX * .75 ? -10 : 10), Y(v) - 12); }
+  if(hov1 >= 0 && hov1 <= XMAX){ const x = X(hov1); c.strokeStyle = 'rgba(255,255,255,.55)'; c.setLineDash([4, 3]); c.beginPath(); c.moveTo(x, PAD.t); c.lineTo(x, h - PAD.b); c.stroke(); c.setLineDash([]);
+    const tip = $('bbTip1'); tip.innerHTML = '<b>Day ' + hov1 + ' after the top</b>' + L.map(s => { const v = s.pts[hov1]; return v == null ? '' : '<br><span style="color:' + COL[s.k] + '">&#9632;</span> ' + s.k + ' cycle <b>' + v.toFixed(0) + '%</b> of its top (' + money(s.pk * v / 100) + ')'; }).join(''); tip.style.display = 'block'; const tw = tip.offsetWidth; tip.style.left = Math.max(4, Math.min(w - tw - 4, x + 12 + tw > w ? x - tw - 12 : x + 12)) + 'px'; tip.style.top = (PAD.t + 24) + 'px'; } else $('bbTip1').style.display = 'none'; }
+function draw2(){
+  if(!ready) return; const cv = $('bbCv2'), {c, w, h} = sizeCv(cv, 260, 420, .42), pw = w - PAD.l - PAD.r, ph = h - PAD.t - PAD.b;
+  const sel = R.filter(r => r.full && (ST.grp === 'all' ? true : r.g === ST.grp)); const show = ST.grp === 'all' ? sel.filter(r => r.y >= 2015) : sel; const avg = OFF.map(o => sel.length ? sel.reduce((a, r) => a + r.v[o], 0) / sel.length : null);
+  let lo = -3, hi = 3; show.forEach(r => OFF.forEach(o => { lo = Math.min(lo, r.v[o]); hi = Math.max(hi, r.v[o]); })); const step = [1, 2, 5, 10, 20].find(s => (hi - lo) / s <= 8) || 20; lo = Math.floor(lo / step) * step; hi = Math.ceil(hi / step) * step;
+  const X = o => PAD.l + (o + 7) / 14 * pw, Y = v => PAD.t + (1 - (v - lo) / (hi - lo)) * ph;
+  c.font = '11px system-ui,sans-serif'; c.textBaseline = 'middle'; c.textAlign = 'right';
+  for(let v = lo; v <= hi; v += step){ const y = Y(v); c.strokeStyle = v === 0 ? 'rgba(255,255,255,.28)' : 'rgba(255,255,255,.07)'; c.beginPath(); c.moveTo(PAD.l, y); c.lineTo(w - PAD.r, y); c.stroke(); c.fillStyle = '#9aa0ad'; c.fillText((v > 0 ? '+' : '') + v + '%', PAD.l - 6, y); }
+  c.textAlign = 'center'; OFF.forEach(o => { if(o % 1 === 0 && (w > 520 || o % 2 === 0)){ c.fillStyle = o === 0 ? '#e8b038' : '#9aa0ad'; c.fillText(o === 0 ? '3 Jan' : (o > 0 ? '+' : '') + o + 'd', X(o), h - PAD.b + 14); } });
+  c.strokeStyle = 'rgba(232,176,56,.7)'; c.setLineDash([4, 4]); c.beginPath(); c.moveTo(X(0), PAD.t); c.lineTo(X(0), h - PAD.b); c.stroke(); c.setLineDash([]);
+  show.forEach(r => { const col = r.k ? COL[r.k] : '#8a8f9c'; c.strokeStyle = col; c.lineWidth = r.g === 'same' ? 2.2 : 1.4; c.globalAlpha = r.g === 'same' ? 1 : .6; c.setLineDash(r.g === 'bear' ? [5, 4] : []); c.beginPath(); OFF.forEach((o, i) => { i ? c.lineTo(X(o), Y(r.v[o])) : c.moveTo(X(o), Y(r.v[o])); }); c.stroke(); }); c.setLineDash([]); c.globalAlpha = 1;
+  if(avg[0] != null){ c.strokeStyle = '#e8b038'; c.lineWidth = 3.4; c.beginPath(); OFF.forEach((o, i) => { i ? c.lineTo(X(o), Y(avg[i])) : c.moveTo(X(o), Y(avg[i])); }); c.stroke(); }
+  if(hov2 != null){ const x = X(hov2); c.strokeStyle = 'rgba(255,255,255,.55)'; c.setLineDash([4, 3]); c.beginPath(); c.moveTo(x, PAD.t); c.lineTo(x, h - PAD.b); c.stroke(); c.setLineDash([]);
+    const tip = $('bbTip2'); tip.innerHTML = '<b>' + (hov2 === 0 ? '3 January close' : (hov2 > 0 ? '+' : '') + hov2 + ' days') + '</b>' + show.slice().sort((a, b) => a.y - b.y).map(r => '<br><span style="color:' + (r.k ? COL[r.k] : '#8a8f9c') + '">&#9632;</span> ' + r.y + ' <b style="' + cls(r.v[hov2]) + '">' + pc(r.v[hov2]) + '</b>').join('') + (avg[0] != null ? '<br><span style="color:#e8b038">&#9632;</span> Average <b>' + pc(avg[hov2 + 7]) + '</b>' : ''); tip.style.display = 'block'; const tw = tip.offsetWidth; tip.style.left = Math.max(4, Math.min(w - tw - 4, x + 12 + tw > w ? x - tw - 12 : x + 12)) + 'px'; tip.style.top = (PAD.t + 6) + 'px'; } else $('bbTip2').style.display = 'none';
+  $('bbLeg2').innerHTML = show.map(r => '<span style="display:inline-block;margin:2px 10px 2px 0;font-size:12px"><span style="color:' + (r.k ? COL[r.k] : '#8a8f9c') + '">' + (r.g === 'bear' ? '&#9548;&#9548;' : '&#9644;') + '</span> ' + r.y + '</span>').join('') + (avg[0] != null ? '<span style="display:inline-block;font-size:12px;color:#e8b038">&#9644; Average of ' + sel.length + ' years</span>' : ''); }
+function table(){
+  const cols = [-7, -3, -1, 1, 3, 7], td = v => '<td style="text-align:right;' + cls(v) + '">' + pc(v) + '</td>';
+  const tag = r => r.g === 'same' ? ' <span style="font-size:10px;color:#e8b038">same phase</span>' : r.g === 'bear' ? ' <span style="font-size:10px;color:#9aa0ad">1st after top</span>' : '';
+  const sum = (lab, rows) => { if(!rows.length) return ''; return '<tr style="font-weight:700;border-top:1px solid #2a3040"><td>' + lab + ' (' + rows.length + ')</td><td></td>' + cols.map(o => { const a = rows.filter(r => r.v[o] != null).map(r => r.v[o]); return '<td style="text-align:right">' + (a.length ? pc(a.reduce((x, y) => x + y, 0) / a.length) + '<br><span style="font-weight:400;font-size:10px;color:#9aa0ad">' + a.filter(x => x > 0).length + ' of ' + a.length + ' up</span>' : '–') + '</td>'; }).join('') + '</tr>'; };
+  $('bbTbl').innerHTML = '<thead><tr><th>Year</th><th style="text-align:right">3 Jan close</th>' + cols.map(o => '<th style="text-align:right">' + (o > 0 ? '+' : '') + o + 'd</th>').join('') + '</tr></thead><tbody>' + R.slice().reverse().map(r => '<tr' + (r.g === 'same' ? ' style="background:rgba(232,176,56,.09)"' : '') + '><td>' + r.y + tag(r) + '</td><td style="text-align:right">' + money(r.base) + '</td>' + cols.map(o => td(r.v[o])).join('') + '</tr>').join('') + sum('Same phase', R.filter(r => r.g === 'same')) + sum('First after a top', R.filter(r => r.g === 'bear')) + sum('All years', R.filter(r => r.y >= 2012)) + '</tbody>'
+    + '<caption style="caption-side:bottom;text-align:left;font-size:11px;color:#9aa0ad;padding-top:6px">Each figure is the change in the daily close compared with the 3 January close. "−3d" is the close three days before, "+7d" the close a week after.</caption>'; }
+function cycChips(){ $('bbCyc').innerHTML = C.map(c => '<button class="filter-chip' + (ST.cy[c.k] ? ' active' : '') + '" data-k="' + c.k + '"><span style="color:' + COL[c.k] + '">&#9632;</span> ' + c.k + ' cycle (top ' + dFmt(c.date) + ')</button>').join(''); }
+function nowText(){
+  const last = CL[N - 1], dd = (last / cur.pk - 1) * 100, nb = new Date(); let ny = nb.getUTCFullYear() + 1; if(Date.UTC(nb.getUTCFullYear(), 0, 3) > Date.now()) ny = nb.getUTCFullYear(); const days = Math.max(0, Math.ceil((Date.UTC(ny, 0, 3) - Date.now()) / MS));
+  $('bbNow').innerHTML = 'It is <b>day ' + dayNow + '</b> since this cycle\'s top on <b>' + dFmt(cur.date) + '</b> (' + money(cur.pk) + '). The last daily close was <b>' + money(last) + '</b>, <b style="' + cls(dd) + '">' + pc(dd, 0) + '</b> from the top. The next birthday, <b>3 January ' + ny + '</b>, is ' + (days ? 'in <b>' + days + ' day' + (days > 1 ? 's' : '') + '</b>' : '<b>today</b>') + ' (day ' + (dIdx(ny + '-01-03') - cur.pi) + ').';
+  const peers = C.filter(q => q !== cur).map(q => { const v = q.pts[dayNow]; return v == null ? '' : '<span style="margin-right:14px"><span style="color:' + COL[q.k] + '">&#9632;</span> ' + q.k + ' cycle at day ' + dayNow + ': <b>' + v.toFixed(0) + '%</b> of its top</span>'; }).join('');
+  $('bbSame').innerHTML = '<div class="calendar-note" style="margin:0 4px"><b>At the same point in each cycle</b> (day ' + dayNow + '): ' + peers + '<span><span style="color:#fff">&#9632;</span> now: <b>' + (last / cur.pk * 100).toFixed(0) + '%</b></span></div>'; }
+function all(){ draw1(); draw2(); }
+const mv1 = ev => { const cv = $('bbCv1'), r = cv.getBoundingClientRect(), t = ev.touches ? ev.touches[0] : ev, x = Math.round((t.clientX - r.left - PAD.l) / (r.width - PAD.l - PAD.r) * XMAX); hov1 = x >= 0 && x <= XMAX ? x : -1; draw1(); };
+const mv2 = ev => { const cv = $('bbCv2'), r = cv.getBoundingClientRect(), t = ev.touches ? ev.touches[0] : ev, o = Math.round((t.clientX - r.left - PAD.l) / (r.width - PAD.l - PAD.r) * 14) - 7; hov2 = o >= -7 && o <= 7 ? o : null; draw2(); };
+const get = async () => {
+  try{ const r = await fetch('../btc_daily.json?t=' + Math.floor(Date.now() / 3600000), {cache: 'no-store'}); if(r.ok){ const d = await r.json(); if(d && d.closes && d.closes.length > 1000) return d; } }catch(e){}
+  try{ const c = JSON.parse(localStorage.getItem('ttm_btc_daily_v1') || 'null'); if(c && c.closes && c.closes.length > 1000) return c; }catch(e){} throw new Error('no data'); };
+const go = async () => { if(location.hash !== '#btcbirthday') return; if(started){ setTimeout(all, 50); return; } started = true;
+  const c1 = $('bbCv1'), c2 = $('bbCv2'); c1.addEventListener('mousemove', mv1); c1.addEventListener('touchstart', mv1, {passive: true}); c1.addEventListener('touchmove', mv1, {passive: true}); c1.addEventListener('mouseleave', () => { hov1 = -1; draw1(); });
+  c2.addEventListener('mousemove', mv2); c2.addEventListener('touchstart', mv2, {passive: true}); c2.addEventListener('touchmove', mv2, {passive: true}); c2.addEventListener('mouseleave', () => { hov2 = null; draw2(); });
+  $('bbCyc').addEventListener('click', e => { const b = e.target.closest('.filter-chip'); if(!b) return; const k = b.dataset.k; if(ST.cy[k] && Object.values(ST.cy).filter(Boolean).length === 1) return; ST.cy[k] = ST.cy[k] ? 0 : 1; cycChips(); draw1(); });
+  $('bbGrp').addEventListener('click', e => { const b = e.target.closest('.filter-chip'); if(!b) return; ST.grp = b.dataset.g; document.querySelectorAll('#bbGrp .filter-chip').forEach(x => x.classList.toggle('active', x === b)); draw2(); });
+  window.addEventListener('resize', () => { if(location.hash === '#btcbirthday') all(); });
+  try{ const d = await get(); build(d); $('bbSt').textContent = 'Daily closes from ' + dFmt(d.first) + ' to ' + dFmt(iDate(N - 1)) + (d.source ? ' (' + d.source + ')' : '') + '.'; cycChips(); nowText(); table(); setTimeout(all, 30); }
+  catch(e){ started = false; $('bbSt').textContent = 'Could not load the Bitcoin history just now. Try again in a moment.'; } };
+window.addEventListener('hashchange', go); go();
+})();
+</script>
 <section id="riskreward">
   <div class="wrap">
     <div class="tool-nav" data-cur="riskreward"></div>
@@ -7010,7 +7120,7 @@ fill(); paint();
 <script src="../ttmsetups.js?v=1797240000"></script>
 <script src="../ttmcard.js?v=7"></script>
 <script src="../ttmpaper.js?v=1797330001"></script>
-<script src="../accounts.js?v=1798582266"></script>
+<script src="../accounts.js?v=1798592266"></script>
 <script src="../menusearch.js?v=2" defer></script>
 <script>
 (function(){
