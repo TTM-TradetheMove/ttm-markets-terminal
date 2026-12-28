@@ -39,7 +39,12 @@ L[L.length - 1].alertHits = (r, cols) => { const M = {'#00ff00': 'b200', '#ff000
 
 /* 2. Session boxes: Asia 01:30-08:00, UK 08:30-14:00, US 14:30-22:00 (UTC), with the % move */
 const SESS = [['ASIA', 90, 480, '#ffd600', '#000'], ['UK', 510, 840, '#ff3b30', '#fff'], ['US', 870, 1320, '#2f7bff', '#fff']];
-push({id: 'sess', name: 'Session boxes: Asia / UK / US (TTM)', pane: 'overlay', colNames: {'255,214,0': 'Asia session', '255,59,48': 'UK session', '47,123,255': 'US session'}, calc: r => {
+push({id: 'sess', name: 'Session boxes: Asia / UK / US (TTM)', pane: 'overlay', colNames: {'255,214,0': 'Asia session', '255,59,48': 'UK session', '47,123,255': 'US session'},
+  alerts: [{k: 'as', name: 'Asia session has started (01:30 UTC)'}, {k: 'ae', name: 'Asia session has finished (08:00 UTC)'}, {k: 'ks', name: 'UK session has started (08:30 UTC)'}, {k: 'ke', name: 'UK session has finished (14:00 UTC)'}, {k: 'ns', name: 'US session has started (14:30 UTC)'}, {k: 'ne', name: 'US session has finished (22:00 UTC)'}],
+  alertHits: r => { const o = [], K = ['a', 'k', 'n']; if(r.length < 2 || r[1].t - r[0].t > 36e5 * 1.01) return o;   // 1h charts and shorter, like the boxes
+    for(let i = Math.max(1, r.length - 6); i < r.length; i++){ const pm = utc(r[i - 1].t).min, cm = utc(r[i].t).min; SESS.forEach((s, k) => { const was = pm >= s[1] && pm < s[2], now = cm >= s[1] && cm < s[2]; if(!was && now) o.push({i, k: K[k] + 's'}); else if(was && !now) o.push({i, k: K[k] + 'e'}); }); }
+    return o; },
+  calc: r => {
   const out = []; if(r.length < 2 || r[1].t - r[0].t > 36e5 * 1.01) return out;
   SESS.forEach((s, k) => { let st = null, hi = 0, lo = 1e18; const done = (end) => { if(st != null) out.push({k, a: st, b: end, hi, lo}); st = null; hi = 0; lo = 1e18; };
     r.forEach((x, i) => { const m = utc(x.t).min, inn = m >= s[1] && m < s[2]; if(inn){ if(st == null) st = i; hi = Math.max(hi, x.h); lo = Math.min(lo, x.l); } else done(i - 1); }); done(r.length - 1); });
