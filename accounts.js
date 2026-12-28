@@ -485,6 +485,12 @@ async function pullLens(){ if(!USER || !can('sync') || pushing) return; try{ con
 window.ttmSync = {pull: pullLens, dirty(){ if(!USER || !can('sync')) return; clearTimeout(dirtyT); dirtyT = setTimeout(() => { dirtyT = null; pushNow(); }, 1500); }};
 // Drawings made before cloud sync existed (or on a device that never pushed them) have no sync stamp, so they never left that device and a newer empty copy could even replace them.
 // Once per page load: stamp any such non-empty drawing set that the cloud does not hold yet, so it uploads and shows on your other devices.
+// Sync check (LENS > Hide menu): what this device sees for one chart key, next to what the cloud holds, so a mismatch can be read off a screenshot
+window.ttmSyncCheck = async key => {
+  const o = {site: location.origin, installedApp: !!(window.matchMedia && matchMedia('(display-mode: standalone)').matches), signedIn: !!USER, account: USER ? (USER.email || String(USER.id).slice(0, 8)) : null, syncAllowed: !!(USER && can('sync')), syncState: SYNC.state + (SYNC.at ? ' (last ' + new Date(SYNC.at).toLocaleTimeString() + ')' : ''), key};
+  try{ const v = localStorage.getItem(key), tm = JSON.parse(localStorage.getItem(LT) || '{}'); o.thisDevice = {size: v ? v.length : 0, stamp: tm[key] ? new Date(tm[key]).toISOString() : 'none'}; }catch(err){ o.thisDevice = 'unreadable'; }
+  if(USER){ try{ const r = await api(`/rest/v1/ttm_user_data?user_id=eq.${USER.id}&select=data,updated_at`), row = r.ok && r.json && r.json[0]; if(row){ const c = row.data && row.data.lens && row.data.lens[key]; o.cloud = {size: c && c.v ? c.v.length : 0, stamp: c && c.t ? new Date(c.t).toISOString() : 'none', cloudUpdated: row.updated_at}; } else o.cloud = r.ok ? 'no cloud row yet' : 'could not read (' + r.status + ')'; }catch(err){ o.cloud = 'error: ' + err; } }
+  return o; };
 let BFD = 0;
 async function drawBackfill(){
   if(BFD || !USER) return; BFD = 1;
