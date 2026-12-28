@@ -149,12 +149,8 @@ push({id: 'smastack', name: 'SMA stack 13/21/50/100/200/300 (TTM)', pane: 'overl
   calc: r => { const cl = closes(r), q = P('smastack'); return SMAS.map((s, k) => { const n = Math.round(pn(q, 'abcdef'[k], s[0])); return {n, col: s[1], v: smaA(cl, n)}; }); },
   over: a => { (a.res || []).forEach(s => line(a, s.v, s.col, 1.3));
     if(P('smastack').ax === 'off') return;   // each average's latest price as a coloured tag on the right axis, like the live price tag
-    const {c, g, Y, d} = a, li = d.length - 1, W = 66, H = 16; if(li < 0) return;
-    const ts = (a.res || []).map(s => ({v: s.v[li], col: s.col})).filter(t => t.v != null).map(t => ({v: t.v, col: t.col, y: Y(t.v)})).filter(t => t.y > g.mT + 6 && t.y < g.mB - 6).sort((p, q) => p.y - q.y);
-    for(let k = 1; k < ts.length; k++){ if(ts[k].y - ts[k - 1].y < H) ts[k].y = ts[k - 1].y + H; }   // tags that would sit on top of each other are spaced apart a little
-    c.save(); c.font = '700 11px system-ui,sans-serif'; c.textAlign = 'left'; c.textBaseline = 'middle';
-    ts.forEach(t => { const m = /^#?([0-9a-f]{6})$/i.exec(t.col), n = m ? parseInt(m[1], 16) : 0x888888, lum = (.299 * (n >> 16) + .587 * ((n >> 8) & 255) + .114 * (n & 255)); c.fillStyle = t.col; c.fillRect(g.pw, t.y - H / 2, W, H); c.fillStyle = lum > 150 ? '#111' : '#fff'; c.fillText(a.fx(t.v), g.pw + 4, t.y + .5, W - 6); });
-    c.restore(); },
+    const li = a.d.length - 1; if(li < 0 || !a.axTag) return;
+    (a.res || []).forEach(s => { if(s.v[li] != null) a.axTag(s.v[li], s.col); }); },   // the chart draws these after its clip is released, on the price axis
   panel: a => ({pos: 'bl', rows: (a.res || []).map(s => { const v = s.v[a.d.length - 1]; return [['SMA ' + s.n, s.col], [v == null ? '—' : a.fx(v), s.col]]; })})});
 
 /* 8b. Golden Cross / Death Cross: the fast moving average (default 50) crossing the slow one (default 200). Daily chart only (19 Dec 2026): on other time frames it draws nothing and sends no alerts. */
