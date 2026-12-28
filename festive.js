@@ -1,6 +1,6 @@
 /* TTM festive season: snow and a string of lights from 18 Dec, fireworks on New Year's Eve, and a one-time
    "Happy New Year" welcome for signed-in members in January 2027. Loaded by accounts.js on every page.
-   Preview any time with ?festive=snow  ?festive=nye  ?festive=ny27  (or ?festive=off to switch it off). */
+   Preview any time with ?festive=snow  ?festive=nye  ?festive=ny27  ?festive=events  (or ?festive=off to switch it off). */
 (function(){
 if(window.__ttmFestive) return; window.__ttmFestive = {r: () => rockets.length, s: () => sparks.length, f: 0};
 const FBASE = ((document.currentScript && document.currentScript.src) || '').replace(/festive\.js.*$/, '') || '/';
@@ -13,18 +13,33 @@ const reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)
 const onLens = /\/charts\//.test(location.pathname);               // keep the chart area clean: lights only, no snow
 const lsGet = k => { try{ return localStorage.getItem(k); }catch(e){ return null; } }, lsSet = (k, v) => { try{ localStorage.setItem(k, v); }catch(e){} };
 // background picture: 'night' (default), 'day' or 'off', remembered on this device (ttm_bg_mode). The older on/off switch (ttm_bg_off) still counts as 'off'.
-// New Year's Eve 2026: the night scene with fireworks runs from 10pm Melbourne time on 31 Dec (11:00 UTC) until 6am New York time on 1 Jan 2027 (11:00 UTC) for everyone, wherever they are
-const NYE_S = Date.UTC(2026, 11, 31, 11), NYE_E = Date.UTC(2027, 0, 1, 11), inNye = () => { const n = Date.now(); return n >= NYE_S && n < NYE_E; };
-// Event previews: any other ?festive= word loads festive-events.js (preview links only, nothing switches on by date). EVBG = the picture that preview uses; it never changes the person's own choice.
-const EV = !!FORCE && !/^(off|snow|nye|ny27)$/.test(FORCE); let EVBG = /^(day|night|off)$/.test(qs.get('bg') || '') ? qs.get('bg') : null;
-const bgMode = () => { if(EV && EVBG) return EVBG; if((inNye() || FORCE === 'nye') && FORCE !== 'off' && lsGet(OFFK) !== '1') return 'night'; const v = lsGet(BGM); return v === 'day' || v === 'night' || v === 'off' ? v : lsGet(BGK) === '1' ? 'off' : 'night'; };
+// New Year's Eve: the night scene with fireworks runs from 10pm Melbourne time on 31 Dec until 6am New York time on 1 Jan for everyone, wherever they are, every year
+// ----- the event calendar: every event starts at midnight Melbourne time on its first day and ends at midnight New York time after its last day, the same moment for everyone -----
+const zt = (y, m, d, h, zone) => { const want = Date.UTC(y, m - 1, d, h); let g = want; for(let i = 0; i < 3; i++){ const o = {}; new Intl.DateTimeFormat('en-CA', {timeZone: zone, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23'}).formatToParts(new Date(g)).forEach(p => { o[p.type] = +p.value; }); g += want - Date.UTC(o.year, o.month - 1, o.day, o.hour, o.minute); } return g; };
+const MEL = 'Australia/Melbourne', NYC = 'America/New_York', win = (k, y, m1, d1, m2, d2) => [k, zt(y, m1, d1, 0, MEL), zt(y, m2 || m1, (d2 || d1) + 1, 0, NYC)];
+// same date every year: [key, month, day, last month, last day]
+const EV_YEARLY = [['btcbirthday', 1, 3], ['australia', 1, 26], ['valentine', 2, 14], ['stpatrick', 3, 17], ['earth', 4, 22], ['remembrance', 4, 25], ['pizza', 5, 22], ['july4', 7, 4], ['ethbirthday', 7, 30], ['halloween', 10, 31], ['remembrance', 11, 11]];
+// dates that move: add each new year here. Fed = the US day of each rate decision (federalreserve.gov, 12 Nov 2026 schedule).
+const EV_MOVING = {2027: [['lunar', 2, 6], ['eid', 3, 9, 3, 10], ['holi', 3, 22], ['easter', 3, 26, 3, 29], ['diwali', 10, 29], ['hanukkah', 12, 24, 12, 31], ['fed', 1, 27], ['fed', 3, 17], ['fed', 4, 28], ['fed', 6, 9], ['fed', 7, 28], ['fed', 9, 15], ['fed', 11, 17]]};
+let CAL = null, NYES = [], XMAS = [];
+const cal = () => { if(CAL) return CAL; CAL = []; const y0 = new Date().getFullYear(); for(let y = y0 - 1; y <= y0 + 1; y++){ EV_YEARLY.forEach(e => CAL.push(win(e[0], y, e[1], e[2]))); const th = 22 + (11 - new Date(Date.UTC(y, 10, 1)).getUTCDay()) % 7; CAL.push(win('thanksgiving', y, 11, th)); (EV_MOVING[y] || []).forEach(e => CAL.push(win(e[0], y, e[1], e[2], e[3], e[4]))); NYES.push([zt(y, 12, 31, 22, MEL), zt(y + 1, 1, 1, 6, NYC)]); XMAS.push(win('snow', y, 12, 18, 12, 25).slice(1)); }
+  return CAL = CAL.filter(e => e[0] !== 'fed').concat(CAL.filter(e => e[0] === 'fed')); };   // when two overlap the one listed first shows, and Fed day gives way
+const within = l => { const n = Date.now(); return l.some(e => n >= e[0] && n < e[1]); };
+const inNye = () => { cal(); return within(NYES); }, inXmas = () => { cal(); return within(XMAS); };
+const dueEvent = () => { const n = Date.now(), e = cal().find(x => n >= x[1] && n < x[2]); return e ? e[0] : null; };
+// Event backgrounds (festive-events.js, loaded only while an event is on): shown by the calendar above, or by hand with ?festive=<event> (?festive=events lists them all).
+// EVK = the event showing now. EVS = what this person picked for it: 'event' (its photo, the default), 'night', 'day' or 'off'. EVP = the picture mode that suits the photo.
+const EV = !!FORCE && !/^(off|snow|nye|ny27)$/.test(FORCE); let EVK = null, EVP = 'night', EVF = /^(day|night|off)$/.test(qs.get('bg') || '') ? qs.get('bg') : null;
+const evSel = () => { if(!EVK) return null; if(EV) return EVF || 'event'; const v = (lsGet('ttm_ev_bg') || '').split(':'); if(v[0] === EVK && /^(event|night|day|off)$/.test(v[1])) return v[1]; const b = lsGet(BGM); return b === 'off' || (!b && lsGet(BGK) === '1') ? 'off' : 'event'; };
+const evPick = v => { if(EV) EVF = v; else lsSet('ttm_ev_bg', EVK + ':' + v); };
+const bgMode = () => { const es = evSel(); if(es) return es === 'event' ? EVP : es; if((inNye() || FORCE === 'nye') && FORCE !== 'off' && lsGet(OFFK) !== '1') return 'night'; const v = lsGet(BGM); return v === 'day' || v === 'night' || v === 'off' ? v : lsGet(BGK) === '1' ? 'off' : 'night'; };
 const bgSet = v => { lsSet(BGM, v); lsSet(BGK, v === 'off' ? '1' : '0'); };
 { const bq = EV ? null : qs.get('bg'); if(bq === 'off' || bq === 'day' || bq === 'night') bgSet(bq); else if(bq === 'on') bgSet(bgMode() === 'off' ? 'night' : bgMode()); }
 const BGPH = {nw: 2560, nh: 1707, px: .8, py: 0, hor: .41, x0: .47, x1: .98, top: .035, bot: .36, rd: .12};   // the TTM background picture: where its right-hand window (sky) and sea are
-// Seasons: snow and lights 18 to 25 Dec (viewer's local time); New Year's Eve night scene + fireworks 10pm Melbourne 31 Dec to 6am New York 1 Jan (same moment for everyone); welcome 1 to 31 Jan 2027
-const mode = () => { if(FORCE === 'off' || EV) return 'off'; if(FORCE === 'snow' || FORCE === 'nye') return FORCE; const n = NOW(), y = new Date().getFullYear();
+// Seasons: snow and lights 18 to 25 Dec (midnight Melbourne to midnight New York); New Year's Eve night scene + fireworks 10pm Melbourne 31 Dec to 6am New York 1 Jan (same moment for everyone); welcome 1 to 31 Jan 2027
+const mode = () => { if(FORCE === 'off' || EV) return 'off'; if(FORCE === 'snow' || FORCE === 'nye') return FORCE; 
   if(inNye()) return 'nye';
-  if(n >= new Date(y, 11, 18).getTime() && n < new Date(y, 11, 26).getTime()) return 'snow'; return 'off'; };   // Christmas look ends at the end of 25 Dec
+  if(inXmas()) return 'snow'; return 'off'; };   // Christmas look ends at the end of 25 Dec
 const welcomeOn = () => FORCE === 'ny27' || (NOW() >= new Date(2027, 0, 1).getTime() && NOW() < new Date(2027, 1, 1).getTime());
 
 let cv, cx, W = 0, H = 0, dpr = 1, raf = 0, flakes = [], rockets = [], sparks = [], lastRocket = 0, lights = [], curMode = 'off', t0 = performance.now();
@@ -51,7 +66,7 @@ function frame(now){ raf = requestAnimationFrame(frame); window.__ttmFestive.f++
 function setMode(m){ curMode = m; if(m === 'off'){ if(cv) cv.style.display = 'none'; cancelAnimationFrame(raf); raf = 0; return; }
   if(!cv){ cv = document.createElement('canvas'); cv.id = 'ttmFestive'; cv.setAttribute('aria-hidden', 'true'); cv.style.cssText = 'position:fixed;left:0;top:0;pointer-events:none;z-index:9000'; document.body.appendChild(cv); cx = cv.getContext('2d'); size(); addEventListener('resize', size); }
   cv.style.display = 'block'; cv.style.zIndex = m === 'ny27' ? '10040' : '9000'; if(!raf) raf = requestAnimationFrame(frame); }
-function toggleBtn(){ if(document.getElementById('ttmFestBtn')) return; const b = document.createElement('button'); b.id = 'ttmFestBtn'; b.type = 'button'; const sync = () => { const off = lsGet(OFFK) === '1'; b.textContent = off ? '❄ Festive: off' : curMode === 'nye' ? '🎆' : '❄'; b.title = off ? 'Turn the festive look back on' : 'Turn the festive look off'; };
+function toggleBtn(){ if(document.getElementById('ttmFestBtn')) return; const b = document.createElement('button'); b.id = 'ttmFestBtn'; b.type = 'button'; const sync = () => { const off = lsGet(OFFK) === '1'; b.textContent = off ? '❄ Festive: off' : curMode === 'nye' ? '🎆' : EVK ? '★ Hide event' : '❄'; b.title = off ? 'Turn the festive look back on' : 'Turn the festive look off'; };
   b.style.cssText = 'position:fixed;left:8px;bottom:8px;z-index:9001;background:rgba(20,20,26,.7);color:#e8b038;border:1px solid rgba(232,176,56,.35);border-radius:999px;padding:3px 9px;font:600 12px system-ui,sans-serif;cursor:pointer;opacity:.55'; b.onmouseenter = () => { b.style.opacity = 1; }; b.onmouseleave = () => { b.style.opacity = .55; };
   b.onclick = () => { lsSet(OFFK, lsGet(OFFK) === '1' ? '0' : '1'); sync(); apply(); }; sync(); document.body.appendChild(b); }
 
@@ -285,16 +300,21 @@ function welcome(){ if(EV || welcomeShown || document.getElementById('ttmNY')) r
 // ----- slide switch (top right) to turn the background picture on or off, remembered on this device -----
 function bgSwitch(show){ let el = document.getElementById('ttmBgSw');
   if(!show){ if(el) el.remove(); return; }
-  const md = bgMode();
-  if(!document.getElementById('ttmBgSwCss')){ const st = document.createElement('style'); st.id = 'ttmBgSwCss'; st.textContent = 'body.rm-dock #ttmBgSw{display:none}#ttmBgSw{position:fixed;top:7px;right:8px;z-index:1500;display:flex;align-items:center;gap:4px;padding:3px 4px 3px 9px;border-radius:999px;background:rgba(14,14,16,.82);border:1px solid rgba(232,176,56,.45);color:#e8e6e1;font:600 11px "Segoe UI",system-ui,sans-serif;user-select:none;-webkit-tap-highlight-color:transparent;text-shadow:none}#ttmBgSw span{margin-right:2px}#ttmBgSw b{font-weight:700;padding:3px 8px;border-radius:999px;cursor:pointer;color:#c9ccd3;line-height:1.2}#ttmBgSw b:hover{background:rgba(255,255,255,.08)}#ttmBgSw b.on{background:#e8b038;color:#0b0b0c}@media(max-width:700px){#ttmBgSw span{display:none}#ttmBgSw{padding:3px}#ttmBgSw b{padding:3px 7px}}'; document.head.appendChild(st); }
+  const md = EVK ? evSel() : bgMode();
+  if(!document.getElementById('ttmBgSwCss')){ const st = document.createElement('style'); st.id = 'ttmBgSwCss'; st.textContent = '#ttmBgSw i{font-style:normal}#ttmBgSw b[hidden]{display:none}@media(max-width:700px){#ttmBgSw i{display:none}}body.rm-dock #ttmBgSw{display:none}#ttmBgSw{position:fixed;top:7px;right:8px;z-index:1500;display:flex;align-items:center;gap:4px;padding:3px 4px 3px 9px;border-radius:999px;background:rgba(14,14,16,.82);border:1px solid rgba(232,176,56,.45);color:#e8e6e1;font:600 11px "Segoe UI",system-ui,sans-serif;user-select:none;-webkit-tap-highlight-color:transparent;text-shadow:none}#ttmBgSw span{margin-right:2px}#ttmBgSw b{font-weight:700;padding:3px 8px;border-radius:999px;cursor:pointer;color:#c9ccd3;line-height:1.2}#ttmBgSw b:hover{background:rgba(255,255,255,.08)}#ttmBgSw b.on{background:#e8b038;color:#0b0b0c}@media(max-width:700px){#ttmBgSw span{display:none}#ttmBgSw{padding:3px}#ttmBgSw b{padding:3px 7px}}'; document.head.appendChild(st); }
   if(!el){ el = document.createElement('div'); el.id = 'ttmBgSw'; el.setAttribute('role', 'radiogroup'); el.setAttribute('aria-label', 'Background picture');
-    el.innerHTML = '<span>Background</span><b data-bgm="night" role="radio" tabindex="0" title="Night picture">☾ Night</b><b data-bgm="day" role="radio" tabindex="0" title="Day picture">☀ Day</b><b data-bgm="off" role="radio" tabindex="0" title="No picture">Off</b>';
-    const pick = ev => { const b = ev.target.closest && ev.target.closest('[data-bgm]'); if(!b) return; if(EV) EVBG = b.dataset.bgm; else bgSet(b.dataset.bgm); apply(); };
+    el.innerHTML = '<span>Background</span><b data-bgm="event" role="radio" tabindex="0" title="Today\'s event picture">★<i> Event</i></b><b data-bgm="night" role="radio" tabindex="0" title="Night picture">☾<i> Night</i></b><b data-bgm="day" role="radio" tabindex="0" title="Day picture">☀<i> Day</i></b><b data-bgm="off" role="radio" tabindex="0" title="No picture">Off</b>';
+    const pick = ev => { const b = ev.target.closest && ev.target.closest('[data-bgm]'); if(!b) return; if(EVK) evPick(b.dataset.bgm); else bgSet(b.dataset.bgm); apply(); };
     el.onclick = pick; el.onkeydown = ev => { if(ev.key === 'Enter' || ev.key === ' '){ ev.preventDefault(); pick(ev); } };
     document.body.appendChild(el); }
+  el.querySelector('[data-bgm=event]').hidden = !EVK;
   el.querySelectorAll('[data-bgm]').forEach(b => { const on = b.dataset.bgm === md; b.classList.toggle('on', on); b.setAttribute('aria-checked', on ? 'true' : 'false'); }); el.style.display = location.hash === '#community' ? 'none' : ''; }   // hidden while the full-page community chat is open
-function apply(){ if(document.getElementById('ttmNY')) return; let m = mode(); if(lsGet(OFFK) === '1' && !FORCE) m = 'off'; if(reduce && !FORCE) m = 'off'; setMode(m); sceneOn(onLens ? null : m === 'snow' ? 'xmas' : bgMode() === 'off' ? null : 'ttm', m === 'nye'); nyeMsg(m === 'nye' && !onLens); bgSwitch(!onLens && m !== 'snow'); if(m !== 'off' || lsGet(OFFK) === '1') toggleBtn(); else { const b = document.getElementById('ttmFestBtn'); if(b) b.remove(); } }
-function start(){ if(EV){ window.__ttmFestive.ev = {key: FORCE, lens: onLens, mode: bgMode, want: v => { if(!EVBG) EVBG = v; apply(); }}; const es = document.createElement('script'); es.src = FBASE + 'festive-events.js?v=1'; document.head.appendChild(es); }
+// starts, swaps or stops the event scene as the calendar moves on, even while a page stays open. LENS chart pages never show one.
+function evTick(m){ const F = window.__ttmFestive, want = onLens ? null : EV ? FORCE : m !== 'off' || lsGet(OFFK) === '1' || FORCE ? null : dueEvent(); if(want === EVK) return;
+  if(EVK && F.evStop) F.evStop(); EVK = want; F.ev = null; const old = document.getElementById('ttmFestBtn'); if(old) old.remove(); if(!want) return;
+  F.ev = {key: want, preview: EV, mode: bgMode, sel: evSel, get: lsGet, set: lsSet, want: v => { EVP = v; apply(); }}; const es = document.createElement('script'); es.src = FBASE + 'festive-events.js?v=3'; document.head.appendChild(es); }
+function apply(){ if(document.getElementById('ttmNY')) return; let m = mode(); if(lsGet(OFFK) === '1' && !FORCE) m = 'off'; if(reduce && !FORCE) m = 'off'; setMode(m); evTick(m); sceneOn(onLens ? null : m === 'snow' ? 'xmas' : bgMode() === 'off' ? null : 'ttm', m === 'nye'); nyeMsg(m === 'nye' && !onLens); bgSwitch(!onLens && m !== 'snow'); if(m !== 'off' || (EVK && !EV) || lsGet(OFFK) === '1') toggleBtn(); else { const b = document.getElementById('ttmFestBtn'); if(b) b.remove(); } }
+function start(){
   apply(); if(FORCE === 'ny27') welcome(); else { welcome(); setInterval(() => { apply(); welcome(); }, 4000); } }
 if(document.body) start(); else document.addEventListener('DOMContentLoaded', start);
 })();
