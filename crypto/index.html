@@ -2720,7 +2720,6 @@ if(location.hash === '#cryptorotation') setTimeout(start, 200); else setTimeout(
       <p>What TTM holds right now, as a share of the whole portfolio, with the cash left over and any limit orders waiting. Percentages only: no dollar values and no amounts held. They move with live prices. A record of TTM's own positions, not advice to copy them.</p>
       <p id="hdUpdated" class="calendar-note" style="margin-top:8px">Loading…</p>
     </div>
-    <div id="hdWorth"></div>
     <div id="hdBody"></div>
   </div>
 </section>
@@ -2868,21 +2867,10 @@ function block(H, label, sub, sect){
   if(sold.length) h += '<div class="rr-card"><h3>Sold</h3><div class="rr-wrap"><table class="rr-tbl"><thead><tr><th>Asset</th><th>Bought</th><th>Sold</th><th>Result</th><th></th><th></th></tr></thead><tbody>' + sold.map(o => '<tr><td><b>' + esc(o.a) + '</b></td><td>' + dt(o.bought) + '</td><td>' + dt(o.sold) + '</td><td>' + pc(o.pct) + '</td><td style="color:var(--mute)">' + (o.part ? 'part sold' : 'fully sold') + '</td><td><button class="rr-btn ghost sm" data-spcard="' + esc(JSON.stringify({a: o.a, p: o.pct, b: o.bought, s: o.sold, part: !!o.part})) + '" title="Make a result card you can post">\ud83d\udce4 Card</button></td></tr>').join('') + '</tbody></table></div></div>';
   return h + '</div>';
 }
-// Current holdings as a pie: only what is held right now (no cash, no waiting orders, no leverage), re-based to 100%. Uses the percentages already published for each page.
-const PIEC = ['#e8b038', '#8ab4ff', '#3fb47a', '#e0554d', '#b18cff', '#4fd1c5', '#ff9f68', '#ff7aa8', '#9bd16b'];
-function holdPie(H, title){
-  const by = {}; ((H && H.items) || []).forEach(o => { if(!(o.lev > 1) && o.pct > 0) by[o.a] = (by[o.a] || 0) + o.pct; });
-  const it = Object.keys(by).map(a => ({l: a, v: by[a]})).sort((a, b) => b.v - a.v), tot = it.reduce((t, x) => t + x.v, 0);
-  if(!(tot > 0)) return '<div class="hp-d"><h3>' + title + '</h3><p class="calendar-note">Nothing held right now.</p></div>';
-  const L = it.slice(0, 9).map((x, i) => ({l: x.l, p: x.v / tot * 100, c: PIEC[i]})), rest = it.slice(9); if(rest.length) L.push({l: rest.length === 1 ? rest[0].l : 'Others (' + rest.length + ')', p: rest.reduce((t, x) => t + x.v, 0) / tot * 100, c: '#8d93a3'});
-  let a = 0; const P = (q, x) => (110 + q * Math.sin(x)).toFixed(2) + ' ' + (110 - q * Math.cos(x)).toFixed(2), seg = L.map(x => { const a0 = a, a1 = Math.min(a + x.p / 100 * 2 * Math.PI, a0 + 2 * Math.PI - 1e-4); a = a1; const b = a1 - a0 > Math.PI ? 1 : 0; return '<path d="M' + P(102, a0) + 'A102 102 0 ' + b + ' 1 ' + P(102, a1) + 'L' + P(62, a1) + 'A62 62 0 ' + b + ' 0 ' + P(62, a0) + 'Z" fill="' + x.c + '" stroke="#17171b" stroke-width="2"><title>' + esc(x.l) + ' ' + x.p.toFixed(1) + '%</title></path>'; }).join('');
-  return '<div class="hp-d"><h3>' + title + '</h3><div class="hp-b"><svg viewBox="0 0 220 220" role="img" aria-label="' + esc(title + ': ' + L.map(x => x.l + ' ' + x.p.toFixed(1) + '%').join(', ')) + '">' + seg + '<text x="110" y="104" text-anchor="middle" fill="#a5a29a" font-size="13">' + esc(L[0].l) + '</text><text x="110" y="128" text-anchor="middle" fill="#f2f2f4" font-size="22" font-weight="800">' + L[0].p.toFixed(1) + '%</text></svg><ul>' + L.map(x => '<li><i style="background:' + x.c + '"></i><span>' + esc(x.l) + '</span><b>' + x.p.toFixed(1) + '%</b></li>').join('') + '</ul></div></div>';
-}
-const pieCard = l => '<style>.hp-g{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:22px}.hp-b{display:flex;gap:18px;align-items:center;flex-wrap:wrap}.hp-b svg{width:190px;height:190px;flex:none}.hp-b ul{list-style:none;margin:0;padding:0;flex:1;min-width:180px}.hp-b li{display:flex;gap:9px;align-items:center;padding:5px 0;border-bottom:1px solid var(--line);font-size:14px}.hp-b li i{width:12px;height:12px;border-radius:3px;flex:none}.hp-b li span{flex:1}</style><div class="rr-card" style="margin-bottom:18px"><h2 style="margin:0 0 4px;font-size:20px">Current holdings</h2><p class="calendar-note" style="margin:0 0 12px">What TTM holds right now, as a % of what is invested. Cash and waiting orders are not counted.</p><div class="hp-g">' + l.join('') + '</div></div>';
 function drawPension(D){
   const H = D && D.super; if(!$('pnBody')) return; if(!H || !H.items){ $('pnUpdated').textContent = 'TTM has not published its pension / super holdings yet.'; $('pnBody').innerHTML = ''; return; }
   const ago = Math.round((Date.now() - D.t) / 60000); $('pnUpdated').textContent = 'Updated ' + (ago < 90 ? ago + ' min' : Math.round(ago / 60) + ' h') + ' ago';
-  SVN = 0; SVDATA = {}; $('pnBody').innerHTML = pieCard([holdPie(H, 'Retirement')]) + block(H, '', 'Pension / super', true); SVDATA['sv' + SVN] = H;
+  SVN = 0; SVDATA = {}; $('pnBody').innerHTML = block(H, '', 'Pension / super', true); SVDATA['sv' + SVN] = H;
 }
 function draw(D, feed){
   drawPension(D);
@@ -2893,7 +2881,6 @@ function draw(D, feed){
   feed = (feed || []).filter(e => /^(buy|add|fill)$/.test(e.kind) && e.market !== 'tradfi').slice(0, 10);
   if(feed && feed.length) h += '<div class="rr-card"><h3>Recent buys</h3>' + feed.map(e => '<div style="padding:8px 0;border-top:1px solid var(--line)"><b>' + esc(e.title) + '</b> <small style="color:var(--mute)">' + new Date(e.ts).toLocaleString([], {day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'}) + '</small>' + (e.body ? '<div style="font-size:13px;color:var(--mute)">' + esc(e.body) + '</div>' : '') + '</div>').join('') + '<p class="calendar-note" style="margin:8px 0 0">Pro members see each buy as it happens, with a pop-up on their dashboard. Everyone else sees it 14 days later.</p></div>';
   else h += '<p class="calendar-note">Pro members see TTM\'s buys, sells, limit orders and part take-profits live, with a pop-up. Everyone else sees them 14 days later.</p>';
-  if(KEY === 'crypto') h = pieCard([holdPie(H, 'Spot')].concat(D.super && D.super.items && (!window.ttmCan || ttmCan('c:pension')) ? [holdPie(D.super, 'Retirement')] : [])) + h;   // retirement only for people who can open the Pension page
   $('hdBody').innerHTML = h;
 }
 // On a refresh this can run before accounts.js has loaded or your sign-in has been checked: wait for both, then retry if a request fails.
@@ -6569,33 +6556,6 @@ async function publishHoldings(){
   if(!audUsd() && loadSaved().some(x => stkMk(x) === 'au')) return;   // no exchange rate yet: keep the last published numbers rather than show wrong ones
   await ttmPublishHoldings({crypto: holdingsSnap('spot'), tokenised: holdingsSnap('tokenised'), super: holdingsSnap('super')});
 }
-// ---- total split across every account (spot, retirement, leverage...). Worked out on this device from the owner's own tracker and never published, so only the admin sees it.
-async function worth(){
-  if(!(window.ttmIsAdmin && ttmIsAdmin())) return null;
-  try{ const t = await getTickers(); if(t){ PRICES = t.map; PSTAMP = t.t; } }catch(e){} try{ await stkLoad(); }catch(e){}
-  const L = loadSaved(), CL = {spot: '#e8b038', super: '#8ab4ff', lev: '#e0554d', coinm: '#b18cff', tradfi: '#3fb47a', tokenised: '#4fd1c5'}, NM = {spot: 'Spot', super: 'Retirement', lev: 'Leverage', coinm: 'Coin-M', tradfi: 'TradFi', tokenised: 'Tokenised stocks'}, bals = lsGet(BKEY, {}), acc = [], hold = {}, skip = [], stale = new Set(); let idle = 0;
-  if(!audUsd() && L.some(x => stkMk(x) === 'au')) return {err: 'Waiting for the AUD exchange rate. Refresh in a minute.'};
-  ['spot', 'super', 'lev', 'coinm', 'tradfi', 'tokenised'].forEach(id => { const mine = L.filter(x => x && x.snap && accOf(x) === id), b = num(bals[id]);
-    if(!mine.length && (b == null || b === 5000)){ skip.push(NM[id]); return; }   // never set up: still on the tracker's default balance
-    let eq = acct(id).equity, held = 0;
-    mine.forEach(x => { const sn = x.snap, F = stkMk(x) === 'au' ? audUsd() || 1 : 1; if(x.status === 'closed' && x.res){ eq += x.res.pnl * (F - 1); return; } if(x.status !== 'open' || x.fill === 'pending') return;
-      const lp = id === 'tradfi' ? null : priceFor(x), p = lp ? lp.p : sn.manualPx > 0 ? sn.manualPx : sn.E; if(!lp && !(sn.manualPx > 0)) stale.add(sn.asset);
-      const sp = sn.mkt === 'spot', cost = (sp ? sn.units * sn.E : sn.margin) * F, val = Math.max(0, (sp ? sn.units * p : sn.margin + sn.units * (p - sn.E) * (sn.long === false ? -1 : 1)) * F); eq += val - cost; held += val;
-      const k = sn.asset + (sp ? '' : ' (leverage)'); hold[k] = (hold[k] || 0) + val; });
-    eq = Math.max(0, eq); idle += Math.max(0, eq - held); acc.push({l: NM[id], v: eq, c: CL[id]}); });
-  const tot = acc.reduce((t, a) => t + a.v, 0); if(!(tot > 0)) return {err: 'Add your balances in the tracker to see the split.'};
-  const PL = ['#e8b038', '#8ab4ff', '#3fb47a', '#b18cff', '#4fd1c5', '#ff9f68', '#ff7aa8', '#9bd16b'], hs = Object.keys(hold).filter(k => hold[k] > 0).map(k => ({l: k, v: hold[k]})).sort((a, b) => b.v - a.v), top = hs.slice(0, 8).map((h, i) => Object.assign(h, {c: PL[i]})), rest = hs.slice(8).reduce((t, h) => t + h.v, 0);
-  if(rest > 0) top.push({l: 'Everything else (' + (hs.length - 8) + ')', v: rest, c: '#8d93a3'}); if(idle > 0) top.push({l: 'Cash and waiting orders', v: idle, c: '#4a4d57'});
-  const ht = top.reduce((t, h) => t + h.v, 0), pc = (l, t) => l.filter(x => x.v > 0).map(x => ({l: x.l, c: x.c, p: x.v / t * 100})).sort((a, b) => b.p - a.p);
-  return {acc: pc(acc, tot), hold: pc(top, ht), skip, stale: [...stale]};
-}
-async function drawWorth(){
-  const el = $('hdWorth'); if(!el || location.hash !== '#holdings') return; const w = await worth(); if(!w){ el.innerHTML = ''; return; }
-  const donut = (t, l) => { let a = 0; const P = (r, x) => (110 + r * Math.sin(x)).toFixed(2) + ' ' + (110 - r * Math.cos(x)).toFixed(2), seg = l.map(x => { const a0 = a, a1 = Math.min(a + x.p / 100 * 2 * Math.PI, a0 + 2 * Math.PI - 1e-4); a = a1; const b = a1 - a0 > Math.PI ? 1 : 0; return `<path d="M${P(102, a0)}A102 102 0 ${b} 1 ${P(102, a1)}L${P(62, a1)}A62 62 0 ${b} 0 ${P(62, a0)}Z" fill="${x.c}" stroke="#17171b" stroke-width="2"><title>${esc(x.l)} ${x.p.toFixed(1)}%</title></path>`; }).join('');
-    return `<div class="wt-d"><h3>${t}</h3><div class="wt-b"><svg viewBox="0 0 220 220" role="img" aria-label="${esc(t + ': ' + l.map(x => x.l + ' ' + x.p.toFixed(1) + '%').join(', '))}">${seg}<text x="110" y="104" text-anchor="middle" fill="#a5a29a" font-size="12">${esc(l[0].l.length > 14 ? 'Largest' : l[0].l)}</text><text x="110" y="128" text-anchor="middle" fill="#f2f2f4" font-size="22" font-weight="800">${l[0].p.toFixed(1)}%</text></svg><ul>${l.map(x => `<li><i style="background:${x.c}"></i><span>${esc(x.l)}</span><b>${x.p.toFixed(1)}%</b></li>`).join('')}</ul></div></div>`; };
-  el.innerHTML = '<style>#hdWorth .rr-card{margin-bottom:18px}#hdWorth .wt-g{display:grid;grid-template-columns:1fr 1fr;gap:22px}#hdWorth .wt-b{display:flex;gap:18px;align-items:center;flex-wrap:wrap}#hdWorth svg{width:190px;height:190px;flex:none}#hdWorth ul{list-style:none;margin:0;padding:0;flex:1;min-width:180px}#hdWorth li{display:flex;gap:9px;align-items:center;padding:5px 0;border-bottom:1px solid var(--line);font-size:14px}#hdWorth li i{width:12px;height:12px;border-radius:3px;flex:none}#hdWorth li span{flex:1}#hdWorth .wt-t{color:#e8b038;font-size:12px;border:1px solid #e8b038;border-radius:10px;padding:2px 9px;margin-left:8px;vertical-align:middle}@media(max-width:900px){#hdWorth .wt-g{grid-template-columns:1fr}}</style><div class="rr-card"><h2 style="margin:0 0 4px;font-size:20px">TTM total split<span class="wt-t">Only you see this</span></h2>' + (w.err ? `<p class="calendar-note">${esc(w.err)}</p>` : `<p class="calendar-note" style="margin:0 0 12px">Every account in your tracker, as a % of everything you hold.</p><div class="wt-g">${donut('By account', w.acc)}${donut('By holding', w.hold)}</div>${w.skip.length ? `<p class="calendar-note">Left out because they have no trades and still show the default balance: ${esc(w.skip.join(', '))}.</p>` : ''}${w.stale.length ? `<p class="calendar-note">No live price for ${esc(w.stale.slice(0, 8).join(', '))}${w.stale.length > 8 ? ' and others' : ''}, so your buy price is used.</p>` : ''}`) + '</div>';
-}
-window.addEventListener('hashchange', () => { if(location.hash === '#holdings') drawWorth(); }); (function(){ let n = 0; const go = () => { if(window.ttmIsAdmin && ttmIsAdmin()) drawWorth(); else if(++n < 30) setTimeout(go, 1000); }; if(location.hash === '#holdings') setTimeout(go, 800); })(); setInterval(() => { if(!document.hidden) drawWorth(); }, 120000);
 setTimeout(publishHoldings, 9000); setInterval(publishHoldings, 60000);
 document.addEventListener('click', e => { if(e.target.closest && e.target.closest('[data-j="close"],#rrOpen,#rrConfirm,[data-tc]')) setTimeout(() => { HDT = 0; publishHoldings(); }, 1500); });
 function trackHits(){
@@ -7229,7 +7189,7 @@ fill(); paint();
 <script src="../ttmsetups.js?v=1797240000"></script>
 <script src="../ttmcard.js?v=7"></script>
 <script src="../ttmpaper.js?v=1797330001"></script>
-<script src="../ttmhighrisk.js?v=3"></script>
+<script src="../ttmhighrisk.js?v=4"></script>
 <script src="../accounts.js?v=1798602267"></script>
 <script src="../menusearch.js?v=2" defer></script>
 <script>

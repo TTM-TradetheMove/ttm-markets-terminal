@@ -34,8 +34,25 @@
   const coin = s => all().find(c => c.s === s);
   const adc = t => ({Live: 'g', Early: 'y', Planned: 'y', Backer: 'm', Watch: 'o', Shrinking: 'o', Left: 'r', Missing: 'r'}[t] || 'm');
 
+  // Current holdings as a pie: only what is held right now (no cash, no waiting orders, no leverage), re-based to 100%. Uses the percentages TTM already publishes.
+  const PIEC = ['#e8b038', '#8ab4ff', '#3fb47a', '#e0554d', '#b18cff', '#4fd1c5', '#ff9f68', '#ff7aa8', '#9bd16b'];
+  function holdPie(H, title){
+    const by = {}; ((H && H.items) || []).forEach(o => { if(!(o.lev > 1) && o.pct > 0) by[o.a] = (by[o.a] || 0) + o.pct; });
+    const it = Object.keys(by).map(a => ({l: a, v: by[a]})).sort((a, b) => b.v - a.v), tot = it.reduce((t, x) => t + x.v, 0);
+    if(!(tot > 0)) return '<div class="hp-d"><h3>' + title + '</h3><p class="hr-note">Nothing held right now.</p></div>';
+    const L = it.slice(0, 9).map((x, i) => ({l: x.l, p: x.v / tot * 100, c: PIEC[i]})), rest = it.slice(9); if(rest.length) L.push({l: rest.length === 1 ? rest[0].l : 'Others (' + rest.length + ')', p: rest.reduce((t, x) => t + x.v, 0) / tot * 100, c: '#8d93a3'});
+    let a = 0; const P = (q, x) => (110 + q * Math.sin(x)).toFixed(2) + ' ' + (110 - q * Math.cos(x)).toFixed(2), seg = L.map(x => { const a0 = a, a1 = Math.min(a + x.p / 100 * 2 * Math.PI, a0 + 2 * Math.PI - 1e-4); a = a1; const b = a1 - a0 > Math.PI ? 1 : 0; return '<path d="M' + P(102, a0) + 'A102 102 0 ' + b + ' 1 ' + P(102, a1) + 'L' + P(62, a1) + 'A62 62 0 ' + b + ' 0 ' + P(62, a0) + 'Z" fill="' + x.c + '" stroke="#17171b" stroke-width="2"><title>' + esc(x.l) + ' ' + x.p.toFixed(1) + '%</title></path>'; }).join('');
+    return '<div class="hp-d"><h3>' + title + '</h3><div class="hp-b"><svg viewBox="0 0 220 220" role="img" aria-label="' + esc(title + ': ' + L.map(x => x.l + ' ' + x.p.toFixed(1) + '%').join(', ')) + '">' + seg + '<text x="110" y="104" text-anchor="middle" fill="#a5a29a" font-size="13">' + esc(L[0].l) + '</text><text x="110" y="128" text-anchor="middle" fill="#f2f2f4" font-size="22" font-weight="800">' + L[0].p.toFixed(1) + '%</text></svg><ul>' + L.map(x => '<li><i style="background:' + x.c + '"></i><span>' + esc(x.l) + '</span><b>' + x.p.toFixed(1) + '%</b></li>').join('') + '</ul></div></div>';
+  }
+  const pieCard = l => '<style>.hp-card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px}#highrisk .hp-t{margin:0 0 2px;font-size:18px}#highrisk .hp-d h3{margin:0 0 8px;font-size:14px;color:var(--gold)}.hp-g{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:22px}.hp-b{display:flex;gap:18px;align-items:center;flex-wrap:wrap}.hp-b svg{width:190px;height:190px;flex:none}.hp-b ul{list-style:none;margin:0;padding:0;flex:1;min-width:180px}.hp-b li{display:flex;gap:9px;align-items:center;padding:5px 0;border-bottom:1px solid var(--line);font-size:14px}.hp-b li i{width:12px;height:12px;border-radius:3px;flex:none}.hp-b li span{flex:1}</style><div class="hp-card" style="margin-bottom:18px"><h3 class="hp-t">TTM current holdings</h3><p class="hr-note" style="margin:0 0 12px">What TTM holds right now, as a % of what is invested. Cash and waiting orders are not counted.</p><div class="hp-g">' + l.join('') + '</div></div>';
+  async function pies(tries){
+    let h; try{ h = window.ttmHoldings ? await ttmHoldings() : undefined; }catch(e){}
+    if(!h || !h.crypto){ if((tries || 0) < 5) setTimeout(() => pies((tries || 0) + 1), 1500); else $('hrPies').innerHTML = '<p class="hr-note">Could not load the holdings. Refresh to try again.</p>'; return; }
+    $('hrPies').innerHTML = pieCard([holdPie(h.crypto, 'Spot'), holdPie(h.super, 'Retirement')]);
+  }
   function shell(){
     $('hrBody').innerHTML = `<div class="hr-warn"><b>These could go to zero.</b> Only use money you can lose completely. Educational only, not financial advice.</div>
+    <div id="hrPies"></div>
     <div class="hr-sort"><span>Show me</span><div class="hr-views" id="hrViews">${Object.keys(MT).map(k => `<button type="button" class="hr-view${k === V ? ' on' : ''}" data-v="${k}" aria-pressed="${k === V}">${MT[k][2]}</button>`).join('')}</div></div>
     <div class="hr-lay"><div><p class="hr-key"><b id="hrNote"></b><span><i class="g"></i>Good <i class="y"></i>Okay <i class="r"></i>Poor &nbsp;·&nbsp; Risk: longer bar is worse</span></p><div class="hr-list" id="hrGrid"></div>
       <h3 class="hr-h3">Memecoins <em>Extreme risk</em></h3><p class="hr-note">Not ranked. There is no product to score, only attention.</p><div class="hr-list" id="hrMeme"></div>
@@ -109,7 +126,7 @@
   async function open(){
     if(location.hash !== '#highrisk'){ closeRep(); return; }
     if(D || busy) return; busy = true;
-    try{ const r = await fetch('../highrisk_data.json'); if(!r.ok) throw new Error(r.status); D = await r.json(); SEL = ranked()[0].s; shell(); prices(); }
+    try{ const r = await fetch('../highrisk_data.json'); if(!r.ok) throw new Error(r.status); D = await r.json(); SEL = ranked()[0].s; shell(); pies(); prices(); }
     catch(e){ D = null; $('hrBody').innerHTML = '<p class="hr-note">This section could not load. If you are on the team, sign in and open it again.</p>'; }
     finally{ busy = false; }
   }
