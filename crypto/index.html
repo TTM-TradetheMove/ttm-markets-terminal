@@ -1078,7 +1078,7 @@ body.rm-full #ttmChatBtn{display:none!important}
     <p class="calendar-note">Historical prints are TTM's curated record, not a live feed — Upcoming releases refresh automatically from a live calendar source (see status line above). Releases more than a couple of weeks ahead come from <a href="https://www.financecalendar.com" target="_blank" rel="noopener" style="color:inherit;text-decoration:underline">financecalendar.com</a>. Always confirm live figures and release times against the official BLS, BEA, ONS, ECB, Fed and BOJ calendars (or ForexFactory itself) before trading around them. Crypto Bias is TTM's own read of how a print is typically digested by risk assets, not a prediction — where enough history exists, released rows show how BTC actually reacted to similar prints, and the History button opens the full breakdown.</p>
 
     <div class="chart-card">
-      <span class="fl-label">BTC vs. High-Impact Macro Events — Last 90 Days</span>
+      <span class="fl-label">BTC vs. High-Impact Macro Events — Last 90 Days</span> <button type="button" class="filter-chip" data-fullsym="BTC" style="float:right">Full chart</button>
       <div class="chart-wrap">
         <svg id="btcChart" viewBox="0 0 900 280" preserveAspectRatio="none" role="img" aria-label="BTC price over the last 90 days with markers for high-impact macro events"></svg>
         <div id="btcTooltip" class="chart-tooltip" style="display:none"></div>
@@ -1816,6 +1816,7 @@ var iv = setInterval(function(){ start(); if(started) clearInterval(iv); }, 800)
       <div class="rc-head">
         <select id="rcCoin" aria-label="Coin"></select>
         <span class="rc-stat" id="rcStat"></span>
+        <button type="button" class="filter-chip" data-fullsym="#rcCoin" style="margin-left:auto">Full chart</button>
       </div>
       <div class="rsi-key" style="margin:0 0 8px"><span><i style="background:rgba(214,69,61,.9)"></i>Overbought &ge; 70</span><span><i style="background:rgba(217,130,43,.9)"></i>Strong 60–70</span><span><i style="background:rgba(255,255,255,.25)"></i>Neutral 40–60</span><span><i style="background:rgba(47,154,140,.9)"></i>Weak 30–40</span><span><i style="background:rgba(47,158,95,.9)"></i>Oversold &le; 30</span></div>
       <svg id="rcSvg" viewBox="0 0 900 470" preserveAspectRatio="none" role="img" aria-label="Price and RSI chart"></svg>
@@ -2110,7 +2111,7 @@ window.addEventListener('hashchange', go); go();
     <div class="rr-card"><h3>Trade visualisation <span id="rrCanHead" style="float:right;color:var(--mute);text-transform:none;letter-spacing:0;font-size:12px"></span></h3>
       <div class="rr-tfbar" id="rrTfChips"></div>
       <svg id="rrCandles" viewBox="0 0 900 360" style="width:100%;height:auto;display:block"></svg>
-      <p class="calendar-note" id="rrCanSt" style="margin:8px 0 0">Live candles for the asset and time frame above, with your entry, stop, targets and liquidation drawn on top. Press Auto-fit to pick the time frame that shows your whole trade.</p></div>
+      <p class="calendar-note" id="rrCanSt" style="margin:8px 0 0">Live candles for the asset and time frame above, with your entry, stop, targets and liquidation drawn on top. Hover or tap to read a price. A fits every level on the chart, L is a log scale, and Auto-fit picks a time frame for your trade.</p></div>
     <div class="rr-card"><h3>Take-profit breakdown</h3><div class="rr-wrap"><table class="rr-tbl" id="rrTpTbl"></table></div></div>
     <div class="rr-card trk-only"><h3>Portfolios &amp; win rates <a href="#tradejournal" style="float:right;color:var(--gold2);text-transform:none;letter-spacing:0;font-size:12px">Full tracker →</a></h3><div class="rr-wrap"><table class="rr-tbl" id="rrPort"></table></div><p class="calendar-note" style="margin:8px 0 0">Each account keeps its own balance, locked margin and results, so spot, leverage and super / retirement trades never mix. Pick the account type on each trade.</p></div>
     <div class="rr-card">
@@ -2897,6 +2898,8 @@ async function load(){ const run = ++LRUN, t0 = Date.now(); clearTimeout(LT); co
     if(!SHOWN){ SHOWN = true; draw(d, []); } const f = await fp; if(run === LRUN) draw(d, f); };
   go(); }
 document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('.hdtk'); if(b && window.ttmCan && !ttmCan('c:ttmcharts')){ if(window.ttmUpsell) ttmUpsell('c:ttmcharts'); return; } if(b && window.ttmChartOpen) ttmChartOpen({sym: b.dataset.hc, orders: b.dataset.hp.split(',').map(Number), title: 'Limit orders'}); });
+// "Full chart" buttons on other sections: data-fullsym is a coin, or #id of the coin picker
+document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-fullsym]'); if(!b || !window.ttmChartOpen) return; const v = b.dataset.fullsym, el = v.charAt(0) === '#' ? document.querySelector(v) : null; const y = el ? el.value : v; if(!y) return; const on = document.querySelector('#rcTf .active'), t = el && on ? {'12h': '1d'}[on.dataset.t] || on.dataset.t : '1d'; ttmChartOpen({sym: y, tf: t, beta: false}); });
 document.addEventListener('click', e => { if(e.target && e.target.id === 'ttcOpen' && window.ttmChartsOpen) ttmChartsOpen(); });
 const isH = () => location.hash === '#holdings' || location.hash === '#pension';
 window.addEventListener('hashchange', () => { if(isH()) load(); }); if(isH()) setTimeout(load, 50); setInterval(() => { if(isH()) load(); }, 120000);
@@ -5448,7 +5451,7 @@ function pushInputs(){
   document.querySelectorAll('#rrSz button').forEach(b => b.classList.toggle('on', b.dataset.z === z));
   $('fPct').style.display = z === 'pct' ? '' : 'none'; $('fUsd').style.display = z === 'usd' ? '' : 'none'; $('fInv').style.display = z === 'inv' ? '' : 'none';
   $('rrSzNote').textContent = {pct: 'The position is sized so a stop-out loses this % of the account you picked.', usd: 'The position is sized so a stop-out loses exactly this dollar amount.', inv: 'You decide how much to put in (margin). Position = investment × leverage, and the risk is worked out for you.'}[z];
-  $('rrTfChips').innerHTML = [['m5', '5m'], ['m15', '15m'], ['h1', '1h'], ['h2', '2h'], ['h4', '4h'], ['h8', '8h'], ['h12', '12h'], ['d1', '1D'], ['w1', '1W'], ['mo1', '1M']].map(a => `<button type="button" data-t="${a[0]}" class="${S.tf === a[0] ? 'on' : ''}">${a[1]}</button>`).join('') + '<button type="button" data-auto="1" style="margin-left:auto;border-color:var(--gold);color:var(--gold2)">Auto-fit time frame</button>';
+  $('rrTfChips').innerHTML = [['m5', '5m'], ['m15', '15m'], ['h1', '1h'], ['h2', '2h'], ['h4', '4h'], ['h8', '8h'], ['h12', '12h'], ['d1', '1D'], ['w1', '1W'], ['mo1', '1M']].map(a => `<button type="button" data-t="${a[0]}" class="${S.tf === a[0] ? 'on' : ''}">${a[1]}</button>`).join('') + '<button type="button" data-full="1" style="margin-left:auto;border-color:var(--gold);color:var(--gold2)">Full chart</button><button type="button" data-vw="all" class="' + (CVW.all ? 'on' : '') + '" aria-pressed="' + !!CVW.all + '" title="Fit everything: entry, stop, every target and liquidation"><b>A</b> Fit all</button><button type="button" data-vw="lg" class="' + (CVW.lg ? 'on' : '') + '" aria-pressed="' + !!CVW.lg + '" title="Log scale: equal spacing for equal % moves"><b>L</b> Log</button><button type="button" data-auto="1" style="border-color:var(--gold);color:var(--gold2)">Auto-fit time frame</button>';
 }
 const num = v => { const n = parseFloat(v); return isFinite(n) ? n : null; };
 const usd = v => v == null || !isFinite(v) ? '—' : window.ttmHid && window.ttmHid() ? '\u2022\u2022\u2022\u2022\u2022' : (v < 0 ? '-' : '') + '$' + Math.abs(v).toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2});
@@ -6254,6 +6257,20 @@ function autoFit(){
   S.tf = best.id; persist(); pushInputs(); render(); loadCandles();
   setTimeout(() => { $('rrCanSt').textContent = `Auto-fit picked ${tfName(best.id)}: your stop is ${c.distPct.toFixed(1)}% away, roughly 3 candles tall on that time frame, so entry, stop and targets sit comfortably on the chart.`; }, 900);
 }
+// Trade chart view: A = squeeze every level (all targets and liquidation) on to the chart, L = log scale. Remembered on this device.
+const CVW = Object.assign({all: false, lg: false}, lsGet('ttm_rr_chartview', {})); let CM = null, CX = null;
+function chartView(k){ CVW[k] = !CVW[k]; lsSet('ttm_rr_chartview', CVW); pushInputs(); drawCandles(calc()); }
+// the same trade on the big pop-up chart (chartpro.js): time frames, zoom, drawing tools, A, L and cursor price
+function fullChart(){ if(!window.ttmChartOpen || !S.asset) return; const c = calc(), ok = c && c.ok, lv = [];
+  if(ok){ lv.push({k: 'Entry', p: c.E, c: '#e8b038'}, {k: 'Stop', p: c.SL, c: '#e0554d'}); c.tps.forEach(x => lv.push({k: 'TP' + x.i, p: x.P, c: '#3fb47a'})); if(c.liq != null) lv.push({k: 'Liq', p: c.liq, c: '#b04bd6'}); }
+  const last = CM && CM.last, tf = {m5: '15m', m15: '15m', h1: '1h', h2: '1h', h4: '4h', h8: '4h', h12: '1d', d1: '1d', w1: '1w', mo1: '1w'}[S.tf];
+  ttmChartOpen({sym: S.asset, tf, levels: lv, beta: false, ref: CAN.rows.length && CAN.key.split('|')[0] === S.asset ? last : 0, title: 'Trade', hover: ok ? p => { const v = (p / c.E - 1) * 100 * (c.long === false ? -1 : 1); return [(v >= 0 ? '+' : '') + v.toFixed(1) + '% on the trade' + (S.mkt !== 'spot' && +S.lev > 1 ? ' before leverage' : '')]; } : null}); }
+function candleCross(e){ const g = document.getElementById('rrCross'), m = CM; if(e) CX = e; const q = CX; if(!g || !m || !q){ if(g) g.innerHTML = ''; return; }
+  const x = q.fx * m.W, y = q.fy * m.H; if(x < m.L || x > m.W - m.R || y < m.T || y > m.H - m.B){ g.innerHTML = ''; return; }
+  const i = Math.max(0, Math.min(m.n - 1, Math.floor((x - m.L) / (m.W - m.L - m.R) * m.n))), rw = m.rows[i], p = m.inv(y), cx = m.X(i), d = (p / m.last - 1) * 100, ln = [pr(p) + '  (' + (d >= 0 ? '+' : '') + d.toFixed(1) + '% from now)']; if(m.E > 0){ const v = (p / m.E - 1) * 100 * (m.long ? 1 : -1); ln.push((v >= 0 ? '+' : '') + v.toFixed(1) + '% on the trade' + (m.lev > 1 ? ' before leverage' : '')); } ln.push(m.fmt(rw.t));
+  const w = Math.max(...ln.map(t => t.length)) * m.fs * .6 + 16, h = ln.length * (m.fs + 5) + 8, bx = x + 12 + w > m.W - m.R ? Math.max(m.L, x - 12 - w) : x + 12, by = Math.max(m.T, Math.min(m.H - m.B - h, y - h - 8));
+  g.innerHTML = `<line x1="${cx}" x2="${cx}" y1="${m.T}" y2="${m.H - m.B}" stroke="#a5a29a" stroke-dasharray="4 4"/><line x1="${m.L}" x2="${m.W - m.R}" y1="${y}" y2="${y}" stroke="#a5a29a" stroke-dasharray="4 4"/><rect x="${bx}" y="${by}" width="${w}" height="${h}" rx="6" fill="#17171b" stroke="#e8b038"/>` + ln.map((t, k) => `<text x="${bx + 8}" y="${by + m.fs + 6 + k * (m.fs + 5)}" font-size="${m.fs}" fill="${k ? '#d8d5cd' : '#fff'}" font-weight="${k ? 400 : 700}">${esc(t)}</text>`).join(''); }
+(function(){ const v = $('rrCandles'); if(!v) return; const at = e => { const b = v.getBoundingClientRect(); return {fx: (e.clientX - b.left) / b.width, fy: (e.clientY - b.top) / b.height}; }; v.addEventListener('pointermove', e => { if(e.pointerType !== 'touch') candleCross(at(e)); }); v.addEventListener('click', e => candleCross(at(e))); v.addEventListener('pointerleave', e => { if(e.pointerType !== 'touch'){ CX = null; candleCross(); } }); })();
 function drawCandles(c){
   const svg = $('rrCandles'); if(!svg) return;
   const narrow = svg.getBoundingClientRect().width < 600, W = narrow ? 520 : 900, H = narrow ? 380 : 380, L = 8, R = narrow ? 112 : 128, T = 14, B = 26, fs = narrow ? 12.5 : 11, key = (S.asset || '') + '|' + S.tf + '|' + SRC + '|' + (S.mkt === 'spot' ? 's' : 'p');
@@ -6264,13 +6281,13 @@ function drawCandles(c){
   const lv = [];
   if(c && c.ok){
     lv.push({k: 'Entry', p: c.E, col: '#e8b038', core: 1}, {k: 'Stop', p: c.SL, col: '#e0554d', core: 1}); c.tps.forEach((x, i) => lv.push({k: 'TP' + x.i, p: x.P, col: '#3fb47a', core: i === 0})); if(c.liq != null) lv.push({k: 'Liq', p: c.liq, col: '#b04bd6'});
-    lv.filter(l => l.core).forEach(l => { lo = Math.min(lo, l.p); hi = Math.max(hi, l.p); });
-    const sp = hi - lo; lv.filter(l => !l.core).forEach(l => { if(l.p >= lo - sp * .5 && l.p <= hi + sp * .5){ lo = Math.min(lo, l.p); hi = Math.max(hi, l.p); } });
+    lv.filter(l => l.core && l.p > 0).forEach(l => { lo = Math.min(lo, l.p); hi = Math.max(hi, l.p); });
+    const sp = hi - lo; lv.filter(l => !l.core).forEach(l => { if(CVW.all ? l.p > 0 : (l.p >= lo - sp * .5 && l.p <= hi + sp * .5)){ lo = Math.min(lo, l.p); hi = Math.max(hi, l.p); } });
   }
-  const last = rows[n - 1].c, pad = (hi - lo) * .06 || hi * .01; lo -= pad; hi += pad;
-  const X = i => L + (W - L - R) * ((i + .5) / n), Y = p => T + (H - T - B) * (1 - (p - lo) / (hi - lo)), bw = Math.max(1.5, (W - L - R) / n * .62);
+  const last = rows[n - 1].c, TP = p => CVW.lg ? Math.log(Math.max(p, 1e-15)) : p, IP = v => CVW.lg ? Math.exp(v) : v, pad = (TP(hi) - TP(lo)) * .06 || Math.abs(TP(hi)) * .01; lo = CVW.lg ? IP(TP(lo) - pad) : Math.max(lo - pad, 0); hi = IP(TP(hi) + pad);
+  const X = i => L + (W - L - R) * ((i + .5) / n), Y = p => T + (H - T - B) * (1 - (TP(p) - TP(lo)) / (TP(hi) - TP(lo))), bw = Math.max(1.5, (W - L - R) / n * .62);
   let g = '';
-  for(let k = 0; k <= 4; k++){ const v = lo + (hi - lo) * k / 4; g += `<line x1="${L}" x2="${W - R}" y1="${Y(v)}" y2="${Y(v)}" stroke="rgba(255,255,255,.07)"/><text x="${L + 3}" y="${Y(v) - 3}" font-size="${fs - 1}" fill="#6c707b">${pr(v)}</text>`; }
+  for(let k = 0; k <= 4; k++){ const v = IP(TP(lo) + (TP(hi) - TP(lo)) * k / 4); g += `<line x1="${L}" x2="${W - R}" y1="${Y(v)}" y2="${Y(v)}" stroke="rgba(255,255,255,.07)"/><text x="${L + 3}" y="${Y(v) - 3}" font-size="${fs - 1}" fill="#6c707b">${pr(v)}</text>`; }
   rows.forEach((r, i) => { const up = r.c >= r.o, col = up ? '#3fb47a' : '#e0554d', x = X(i), yo = Y(r.o), yc = Y(r.c);
     g += `<line x1="${x}" x2="${x}" y1="${Y(r.h)}" y2="${Y(r.l)}" stroke="${col}" stroke-width="1"/><rect x="${x - bw / 2}" y="${Math.min(yo, yc)}" width="${bw}" height="${Math.max(1, Math.abs(yc - yo))}" fill="${col}"/>`; });
   const fmt = t => { const d = new Date(t), m = d.toLocaleString('en-GB', {month: 'short'}); return ['d1', 'w1', 'mo1'].includes(S.tf) ? `${d.getDate()} ${m} ${String(d.getFullYear()).slice(2)}` : `${d.getDate()} ${m} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
@@ -6280,7 +6297,8 @@ function drawCandles(c){
   all.forEach(l => { const off = l.p > hi ? -1 : l.p < lo ? 1 : 0, yy = off ? (off < 0 ? T + 2 : H - B - 2) : Y(l.p); let ty = yy; if(ty - ly < gap) ty = ly + gap; ly = ty;
     if(!off) g += `<line x1="${L}" x2="${W - R}" y1="${yy}" y2="${yy}" stroke="${l.col}" stroke-width="${l.k === 'Entry' || l.solid ? 1.4 : 1.2}" ${l.k === 'Entry' || l.solid ? '' : 'stroke-dasharray="5 4"'} opacity="${l.solid ? .8 : 1}"/>`;
     g += `<rect x="${W - R + 6}" y="${ty - fs / 2 - 3}" width="${R - 8}" height="${fs + 6}" rx="4" fill="${l.col}"/><text x="${W - R + 11}" y="${ty + fs / 2 - 1}" font-size="${fs}" font-weight="700" fill="#111">${off < 0 ? '▲ ' : off > 0 ? '▼ ' : ''}${l.k} ${pr(l.p)}</text>`; });
-  svg.innerHTML = g;
+  svg.innerHTML = g + '<g id="rrCross" pointer-events="none"></g>';
+  CM = {W, H, L, R, T, B, n, rows, X, last, fs, fmt, E: c && c.ok ? c.E : 0, long: !c || c.long !== false, lev: S.mkt === 'spot' ? 1 : +S.lev, inv: y => IP(TP(lo) + (1 - (y - T) / (H - T - B)) * (TP(hi) - TP(lo)))}; candleCross();
 }
 
 // ---- live prices, open-trade tracking, optional phone alerts
@@ -6863,7 +6881,7 @@ function wire(){
   $('rrBal').addEventListener('input', e => { BALS[S.acc] = e.target.value; lsSet(BKEY, BALS); render(); renderSaved(); });
   $('rrAcc').addEventListener('change', e => { S.acc = e.target.value; if(S.acc === 'lev' || S.acc === 'coinm' || S.acc === 'tokenised'){ S.mkt = 'fut'; S.lev = 3; } else { S.mkt = 'spot'; S.dir = 'long'; } persist(); pushInputs(); render(); });
   $('rrTf').addEventListener('change', e => { S.tf = e.target.value; persist(); pushInputs(); render(); loadCandles(); });
-  $('rrTfChips').addEventListener('click', e => { const au = e.target.closest('button[data-auto]'); if(au){ autoFit(); return; } const b = e.target.closest('button[data-t]'); if(!b) return; S.tf = b.dataset.t; persist(); pushInputs(); render(); loadCandles(); });
+  $('rrTfChips').addEventListener('click', e => { if(e.target.closest('button[data-full]')){ fullChart(); return; } const vw = e.target.closest('button[data-vw]'); if(vw){ chartView(vw.dataset.vw); return; } const au = e.target.closest('button[data-auto]'); if(au){ autoFit(); return; } const b = e.target.closest('button[data-t]'); if(!b) return; S.tf = b.dataset.t; persist(); pushInputs(); render(); loadCandles(); });
   $('rrSz').addEventListener('click', e => { const b = e.target.closest('button[data-z]'); if(!b) return; S.mode = b.dataset.z; persist(); pushInputs(); render(); });
   const xl = () => { if(window.ttmCan && !ttmCan('excel')){ ttmUpsell('excel'); return; } downloadXlsx(); }; $('rrXlsx').addEventListener('click', xl); $('jXlsx').addEventListener('click', xl);
   $('pfScope').addEventListener('click', e => { const b = e.target.closest('button[data-s]'); if(!b) return; pfScope = b.dataset.s; renderPortfolio(); });
@@ -7181,7 +7199,7 @@ window.addEventListener('ttm-hide', paint); window.addEventListener('hashchange'
 fill(); paint();
 })();
 </script>
-<script src="../chartpro.js?v=1798452100"></script>
+<script src="../chartpro.js?v=1798453900"></script>
 <script src="../tfpublish.js?v=1"></script><script src="../tfwatch.js?v=3"></script><script src="../ttmcharts.js?v=1798422668"></script>
 <script src="../education.js?v=1797340002"></script>
 <script src="../ttmind.js?v=20088"></script>

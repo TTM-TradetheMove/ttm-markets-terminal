@@ -68,6 +68,7 @@ button:focus-visible,a:focus-visible{outline:2px solid var(--gold2);outline-offs
 <header><a class="back" href="../index.html">&larr; Terminal</a><div class="brand"><div class="logo">TTM</div><div><b>TTM LTIC</b><small>Long Term Investment Calls &middot; months and years</small></div></div><button type="button" class="acct-btn" id="acctBtn">Sign in</button></header>
 <main id="app"><div class="sk" style="height:120px"></div><div class="sk" style="height:300px"></div></main>
 <script src="../accounts.js"></script>
+<script src="../chartpro.js?v=1798453900"></script>
 <script src="../ttmwm.js"></script>
 <script src="../tfpublish.js?v=1"></script>
 <script>
@@ -229,7 +230,13 @@ function card(h){ CUR = curOf(h);
     + '<div class="meta"><span>Called ' + dt(h.called_at) + (+h.called_px > 0 ? ' at ' + usd(h.called_px) : '') + '</span>' + (h.horizon ? '<span>Horizon ' + esc(h.horizon) + '</span>' : '') + (h.review_on ? '<span>Review ' + dt(h.review_on) + '</span>' : '') + (buysOf(h).filter(o => o.st !== 'cancelled').length ? '<span>' + buysOf(h).filter(o => o.st === 'filled').length + ' of ' + buysOf(h).filter(o => o.st !== 'cancelled').length + ' entries filled' + (hasFills(h) && entryPx(h) ? ' · avg ' + usd(entryPx(h)) : '') + '</span>' : '') + '</div>'
     + '<div class="bt"><button class="b2" data-open="' + h.id + '">Details</button><button class="' + (on ? 'b3' : 'b1') + '" data-fol="' + h.id + '">' + (on ? 'Following' : 'Follow') + '</button>' + (ADMIN && !isClosed(h) ? '<button class="b2" data-close="' + h.id + '" title="Close this call at the live price">Close</button>' : '') + '</div></div>';
 }
-function chartHtml(h){ return '<div class="wrapc"><canvas class="hcv" id="hcCv" role="img" aria-label="Weekly price with the zone, invalidation and targets"></canvas></div>'; }
+function chartHtml(h){ return '<div class="wrapc"><canvas class="hcv" id="hcCv" role="img" aria-label="Weekly price with the zone, invalidation and targets"></canvas></div>' + (isCrypto(h) ? '<div style="text-align:right;margin-top:8px"><button class="b2" data-full="' + h.id + '">Full chart</button></div>' : ''); }
+document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-full]'), h = b && R.find(z => String(z.id) === b.dataset.full); if(!h || !window.ttmChartOpen) return; const ep = entryPx(h);
+  ttmChartOpen({sym: String(h.feed_sym || h.sym).toUpperCase().replace(/USDT$/, ''), tf: '1w', beta: false, ref: +mk(h) || 0, levels: [{k: 'Zone high', p: h.zone_hi, c: '#3fb47a'}, {k: 'Zone low', p: h.zone_lo, c: '#3fb47a'}, {k: 'Invalid', p: h.invalid, c: '#e0554d'}].concat([h.t1, h.t2, h.t3, h.t4, h.t5].map((t, i) => ({k: 'Target ' + (i + 1), p: t, c: '#f2c14e'}))), hover: ep ? p => { const v = (p / ep - 1) * 100; return [(v >= 0 ? '+' : '') + v.toFixed(1) + '% from entry']; } : null}); });
+// cursor price on the Holds chart: hover with a mouse, tap on a phone
+let HX = null;
+document.addEventListener('pointermove', e => { const cv = $('hcCv'); if(!cv || e.pointerType === 'touch') return; const on = e.target === cv; if(!on && !HX) return; const b = cv.getBoundingClientRect(); HX = on ? {x: e.clientX - b.left, y: e.clientY - b.top} : null; const h = R.find(z => z.id === sel); if(h) drawChart(h); });
+document.addEventListener('click', e => { const cv = $('hcCv'); if(!cv || e.target !== cv) return; const b = cv.getBoundingClientRect(); HX = {x: e.clientX - b.left, y: e.clientY - b.top}; const h = R.find(z => z.id === sel); if(h) drawChart(h); });
 function drawChart(h){ CUR = curOf(h);
   const cv = $('hcCv'); if(!cv) return; const dpr = window.devicePixelRatio || 1, W = cv.clientWidth, H = cv.clientHeight; if(!W) return; cv.width = W * dpr; cv.height = H * dpr; const c = cv.getContext('2d'); c.setTransform(dpr, 0, 0, dpr, 0, 0);
   const hist = Array.isArray(h.hist) ? h.hist : []; if(hist.length < 2){ c.fillStyle = '#9a968c'; c.font = '13px system-ui'; c.textAlign = 'center'; c.fillText('Price history appears after the first hourly check.', W / 2, H / 2); return; }
@@ -243,6 +250,12 @@ function drawChart(h){ CUR = curOf(h);
   c.strokeStyle = '#e8b038'; c.lineWidth = 1.8; c.lineJoin = 'round'; c.beginPath(); hist.forEach((x, i) => { i ? c.lineTo(X(i), Y(x[1])) : c.moveTo(X(i), Y(x[1])); }); c.stroke();
   const lx = X(hist.length - 1), ly = Y(hist[hist.length - 1][1]); c.fillStyle = '#f2c14e'; c.beginPath(); c.arc(lx, ly, 4, 0, 7); c.fill(); c.textAlign = 'right'; c.font = '700 10px system-ui'; c.fillText('Now ' + px(conv(hist[hist.length - 1][1])), lx - 7, Math.max(ly - 7, T + 10));
   c.fillStyle = '#7d7d87'; c.textAlign = 'center'; [0, Math.floor(hist.length / 2), hist.length - 1].forEach(i => c.fillText(new Date(hist[i][0]).toLocaleDateString(undefined, {month: 'short', year: 'numeric'}), Math.min(Math.max(X(i), 24), L + pw - 14), H - 4));
+  if(HX && HX.x >= L && HX.x <= L + pw && HX.y >= T && HX.y <= T + ph){
+    const i = Math.max(0, Math.min(hist.length - 1, Math.round((HX.x - L) / pw * (hist.length - 1)))), v = Math.exp(Math.log(lo) + (1 - (HX.y - T) / ph) * (Math.log(hi) - Math.log(lo))), now = hist[hist.length - 1][1], d = (v / now - 1) * 100, x = X(i);
+    const ln = [usd(v) + '  (' + (d >= 0 ? '+' : '') + d.toFixed(1) + '% from now)', new Date(hist[i][0]).toLocaleDateString(undefined, {day: 'numeric', month: 'short', year: 'numeric'}) + ': ' + usd(hist[i][1])];
+    c.strokeStyle = '#a5a29a'; c.lineWidth = 1; c.setLineDash([4, 4]); c.beginPath(); c.moveTo(x, T); c.lineTo(x, T + ph); c.moveTo(L, HX.y); c.lineTo(L + pw, HX.y); c.stroke(); c.setLineDash([]);
+    c.font = '700 12px system-ui'; const w = Math.max.apply(null, ln.map(t => c.measureText(t).width)) + 16, bx = HX.x + 12 + w > L + pw ? Math.max(L, HX.x - 12 - w) : HX.x + 12, by = Math.max(T, HX.y - 50); c.fillStyle = '#17171b'; c.strokeStyle = '#e8b038'; c.fillRect(bx, by, w, 40); c.strokeRect(bx, by, w, 40); c.textAlign = 'left'; c.fillStyle = '#fff'; c.fillText(ln[0], bx + 8, by + 16); c.font = '12px system-ui'; c.fillStyle = '#d8d5cd'; c.fillText(ln[1], bx + 8, by + 32);
+  }
 }
 function detail(h){ CUR = curOf(h);
   if(!h) return '<div class="panel"><h3>Pick a call</h3><p class="note">Click a call to see the levels, the write-up and the update log.</p></div>';
