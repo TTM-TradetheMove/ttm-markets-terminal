@@ -38,7 +38,7 @@ async function open(o){
   G.W = window.innerWidth < 640 ? 420 : 900; G.H = window.innerWidth < 640 ? 480 : 460;   // a narrower drawing on phones keeps the text readable
   const m = document.createElement('div'); m.id = 'tcp'; m.setAttribute('role', 'dialog'); m.setAttribute('aria-modal', 'true'); m.setAttribute('aria-label', sym + ' chart');
   m.innerHTML = `<div class="bx"><div class="hd"><img src="${BASE}img/logo0.png" alt="TTM" style="height:26px"><b>${esc(sym)}/USDT</b>${ST.beta ? '<span class="bt">BETA</span>' : ''}<span class="sp"></span>${TFS.map(t => `<button data-tf="${t[0]}">${t[1]}</button>`).join('')}<button id="tcpX" title="Close">✕</button></div>
-  <div class="row" id="tcpTools">${[['tl', 'Trend line'], ['hl', 'Horizontal line'], ['fib', 'Fib retracement'], ['rc', 'Box'], ['pa', 'Path']].map(t => `<button data-tool="${t[0]}">${t[1]}</button>`).join('')}<button id="tcpDone" style="display:none">Finish path</button><button id="tcpFit" title="Reset the view">Fit</button><button id="tcpZi" title="Zoom in">＋</button><button id="tcpZo" title="Zoom out">－</button><button id="tcpUndo">Undo</button><button id="tcpClr">Clear drawings</button><span class="sp"></span><button id="tcpDl">Download image</button><button id="tcpPost">Post in chat…</button></div>
+  <div class="row" id="tcpTools">${[['tl', 'Trend line'], ['hl', 'Horizontal line'], ['fib', 'Fib retracement'], ['rc', 'Box'], ['pa', 'Path']].map(t => `<button data-tool="${t[0]}">${t[1]}</button>`).join('')}<button id="tcpDone" style="display:none">Finish path</button><button id="tcpFit" title="Auto fit: show every candle and keep the price scale fitted" aria-pressed="true"><b>A</b> Auto fit</button><button id="tcpZi" title="Zoom in">＋</button><button id="tcpZo" title="Zoom out">－</button><button id="tcpUndo">Undo</button><button id="tcpClr">Clear drawings</button><span class="sp"></span><button id="tcpDl">Download image</button><button id="tcpPost">Post in chat…</button></div>
   <svg id="tcpSvg" viewBox="0 0 ${G.W} ${G.H}"></svg><p class="nt" id="tcpNt">Loading candles…</p></div>`;
   document.body.appendChild(m); document.addEventListener('keydown', onKey);
   m.addEventListener('click', e => { if(e.target === m) close(); });
@@ -51,7 +51,7 @@ async function open(o){
   m.querySelector('#tcpPost').onclick = postChat;
   const sv = m.querySelector('#tcpSvg');
   m.querySelector('#tcpDone').onclick = finishPath;
-  m.querySelector('#tcpFit').onclick = () => { fit(); paint(); };
+  m.querySelector('#tcpFit').onclick = () => { if(!ST.data.length) return; if(ST.auto && ST.whole){ ST.auto = false; ST.pv = {lo: ST.sc.lo, hi: ST.sc.hi}; } else fitAll(); autoBtn(); paint(); };
   m.querySelector('#tcpZi').onclick = () => { zoom(.75); paint(); }; m.querySelector('#tcpZo').onclick = () => { zoom(1.33); paint(); };
   let drag = null;
   let lastDown = {t: 0, x: 0, y: 0};
@@ -61,8 +61,8 @@ async function open(o){
     if(ST.tool){ const p = pt(e); if(ST.tool === 'pa'){ ST.pts.push(p); paint(); note(); return; } ST.pts.push(p); if(ST.tool === 'hl' || ST.pts.length === 2){ ST.draw.push({k: ST.tool, a: ST.pts[0], b: ST.pts[1] || ST.pts[0]}); ST.pts = []; ST.mv = null; save(); } paint(); note(); return; }
     drag = {x: e.clientX, y: e.clientY, axis: x > G.W - G.R, v0: ST.v0, lo: ST.sc.lo, hi: ST.sc.hi}; sv.setPointerCapture(e.pointerId); sv.style.cursor = 'grabbing'; });
   sv.addEventListener('pointermove', e => { if(drag){ const r = sv.getBoundingClientRect(), dx = (e.clientX - drag.x) / r.width * G.W, dy = (e.clientY - drag.y) / r.height * G.H, ph = G.H - G.T - G.B;
-      if(drag.axis){ const c = (drag.hi + drag.lo) / 2, h = (drag.hi - drag.lo) / 2 * Math.exp(dy / 160); ST.pv = {lo: c - h, hi: c + h}; }
-      else { ST.v0 = drag.v0 - dx / ST.sc.w; const sh = dy / ph * (drag.hi - drag.lo); ST.pv = {lo: drag.lo + sh, hi: drag.hi + sh}; clampV(); }
+      if(drag.axis){ const c = (drag.hi + drag.lo) / 2, h = (drag.hi - drag.lo) / 2 * Math.exp(dy / 160); ST.pv = {lo: c - h, hi: c + h}; if(ST.auto){ ST.auto = false; autoBtn(); } }
+      else { ST.v0 = drag.v0 - dx / ST.sc.w; if(Math.abs(dx) > 4) ST.whole = false; if(!ST.auto){ const sh = dy / ph * (drag.hi - drag.lo); ST.pv = {lo: drag.lo + sh, hi: drag.hi + sh}; } clampV(); }
       paint(); return; }
     if(ST.tool && ST.pts.length >= 1){ ST.mv = pt(e); paint(); }
     if(e.pointerType !== 'touch') cross(e); });
@@ -75,11 +75,14 @@ async function open(o){
 }
 function finishPath(){ if(ST.pts.length > 1){ ST.draw.push({k: 'pa', pts: ST.pts.slice()}); save(); } ST.pts = []; ST.mv = null; paint(); note(); }
 function clampV(){ const n = ST.data.length; ST.v0 = Math.max(-ST.vn * .6, Math.min(n - ST.vn * .4, ST.v0)); }
-function zoom(f){ const n = ST.data.length, c = ST.v0 + ST.vn / 2; ST.vn = Math.max(12, Math.min(Math.max(n, 40), ST.vn * f)); ST.v0 = c - ST.vn / 2; clampV(); }
+function zoom(f){ const n = ST.data.length, c = ST.v0 + ST.vn / 2; ST.vn = Math.max(12, Math.min(Math.max(n + 3, 40), ST.vn * f)); ST.v0 = c - ST.vn / 2; ST.whole = false; clampV(); }
 // opening view: last ~80 candles with a little room on the right; prices fitted to the candles on screen, plus the limit orders when they are close enough not to flatten the candles
-function fit(){ const n = ST.data.length; ST.vn = Math.min(n, 80); ST.v0 = n - ST.vn + 3; ST.pv = null; }
+// ST.auto: the price scale follows the candles on screen (the A button). ST.whole: every candle is on screen.
+function fit(){ const n = ST.data.length; if(n <= 100) return fitAll(); ST.vn = 80; ST.v0 = n - ST.vn + 3; ST.pv = null; ST.auto = true; ST.whole = false; autoBtn(); }
+function fitAll(){ const n = ST.data.length; ST.vn = n + 3; ST.v0 = -.5; ST.pv = null; ST.auto = true; ST.whole = true; autoBtn(); }
+function autoBtn(){ const b = document.getElementById('tcpFit'); if(b){ b.classList.toggle('on', !!ST.auto); b.setAttribute('aria-pressed', !!ST.auto); } }
 function tools(){ document.querySelectorAll('#tcpTools [data-tool]').forEach(b => b.classList.toggle('on', b.dataset.tool === ST.tool)); const d = document.getElementById('tcpDone'); if(d) d.style.display = ST.tool === 'pa' ? '' : 'none'; }
-function note(){ const n = document.getElementById('tcpNt'); if(!n || !ST) return; if(ST.tool){ n.textContent = ST.tool === 'hl' ? 'Tap the chart once to place a horizontal line.' : ST.tool === 'pa' ? 'Path: tap each point along the path. Double-tap (or press Enter) to finish. Points so far: ' + ST.pts.length + '.' : 'Tap two points on the chart (' + (ST.pts.length ? 'second' : 'first') + ' point).'; return; } n.textContent = ST.data.length ? ST.sym + ' · ' + ST.tf.toUpperCase() + ' · ' + (ST.orders.length ? 'dashed gold lines are your limit orders. ' : '') + (matchMedia('(hover: none)').matches ? 'Tap the chart' : 'Move the cursor over the chart') + ' to read the price. Drag to move, drag the price scale on the right to stretch it, scroll or ＋/－ to zoom, double-tap or Fit to reset. Education only, not financial advice.' : n.textContent; }
+function note(){ const n = document.getElementById('tcpNt'); if(!n || !ST) return; if(ST.tool){ n.textContent = ST.tool === 'hl' ? 'Tap the chart once to place a horizontal line.' : ST.tool === 'pa' ? 'Path: tap each point along the path. Double-tap (or press Enter) to finish. Points so far: ' + ST.pts.length + '.' : 'Tap two points on the chart (' + (ST.pts.length ? 'second' : 'first') + ' point).'; return; } n.textContent = ST.data.length ? ST.sym + ' · ' + ST.tf.toUpperCase() + ' · ' + (ST.orders.length ? 'dashed gold lines are your limit orders. ' : '') + (matchMedia('(hover: none)').matches ? 'Tap the chart' : 'Move the cursor over the chart') + ' to read the price. Drag to move, drag the price scale on the right to stretch it, scroll or ＋/－ to zoom. A fits the whole chart and keeps the price scale fitted; turn it off to move up and down freely. Double-tap to reset. Education only, not financial advice.' : n.textContent; }
 async function setTf(tf, auto){
   const n = document.getElementById('tcpNt'); if(n) n.textContent = 'Loading candles…';
   const me = ST, q = ++ST.seq, stale = () => ST !== me || ST.seq !== q; ST.ch = null;
@@ -92,7 +95,7 @@ async function setTf(tf, auto){
 const G = {L: 8, R: 78, T: 44, B: 26, W: 900, H: 460};
 function scale(){ const d = ST.data, i0 = Math.max(0, Math.floor(ST.v0)), i1 = Math.min(d.length - 1, Math.ceil(ST.v0 + ST.vn)), vis = d.slice(i0, i1 + 1);
   let lo = Math.min.apply(null, vis.map(x => x.l)), hi = Math.max.apply(null, vis.map(x => x.h)); const rng = (hi - lo) || hi * .02;
-  if(!ST.pv){ ST.orders.forEach(o => { if(o >= lo - rng * 1.2 && o <= hi + rng * 1.2){ lo = Math.min(lo, o); hi = Math.max(hi, o); } }); const pad = (hi - lo) * .08; lo -= pad; hi += pad; } else { lo = ST.pv.lo; hi = ST.pv.hi; }
+  if(!ST.pv){ ST.orders.forEach(o => { if(o >= lo - rng * 1.2 && o <= hi + rng * 1.2){ lo = Math.min(lo, o); hi = Math.max(hi, o); } }); const pad = (hi - lo) * .08; lo = Math.max(lo - pad, 0); hi += pad; } else { lo = ST.pv.lo; hi = ST.pv.hi; }
   const w = (G.W - G.L - G.R) / ST.vn; ST.sc = {lo, hi, w};
   ST.x = i => G.L + (i - ST.v0 + .5) * w; ST.y = p => G.T + (G.H - G.T - G.B) * (1 - (p - lo) / (hi - lo)); }
 function idxOf(t){ const d = ST.data, step = d.length > 1 ? d[1].t - d[0].t : 36e5; if(t <= d[0].t) return (t - d[0].t) / step; if(t >= d[d.length - 1].t) return d.length - 1 + (t - d[d.length - 1].t) / step; let lo = 0, hi = d.length - 1; while(hi - lo > 1){ const m = (lo + hi) >> 1; if(d[m].t <= t) lo = m; else hi = m; } return lo + (t - d[lo].t) / (d[hi].t - d[lo].t); }
@@ -113,7 +116,7 @@ function drawCross(){ const g = document.getElementById('tcpCh'); if(!g || !ST) 
     <rect x="${bx}" y="${by}" width="${w}" height="${bh}" rx="6" fill="#17171b" stroke="#e8b038" opacity=".95"/>${L.map((s, k) => `<text x="${bx + 8}" y="${by + 17 + k * 16}" fill="${k ? '#d8d5cd' : '#fff'}" font-size="12" font-weight="${k ? 400 : 800}">${esc(s)}</text>`).join('')}`; }
 function paint(){
   const sv = document.getElementById('tcpSvg'); if(!sv || !ST || !ST.data.length) return; scale(); const d = ST.data, X = ST.x, Y = ST.y; let g = '';
-  for(let k = 0; k <= 4; k++){ const p = ST.sc.lo + (ST.sc.hi - ST.sc.lo) * k / 4, y = Y(p); g += `<line x1="${G.L}" x2="${G.W - G.R}" y1="${y}" y2="${y}" stroke="#23232a"/><text x="${G.W - G.R + 6}" y="${y + 4}" fill="#8b8f9a" font-size="11">${fx(p)}</text>`; }
+  for(let k = 0; k <= 4; k++){ const p = ST.sc.lo + (ST.sc.hi - ST.sc.lo) * k / 4, y = Y(p); g += `<line x1="${G.L}" x2="${G.W - G.R}" y1="${y}" y2="${y}" stroke="#23232a"/><text x="${G.W - G.R + 6}" y="${y + 4}" fill="#8b8f9a" font-size="11">${p < 0 ? '' : p ? fx(p) : '0'}</text>`; }
   g += `<image href="${BASE}img/logo0.png" x="${(G.L + G.W - G.R) / 2 - 120}" y="${(G.T + G.H - G.B) / 2 - 60}" width="240" height="120" opacity=".1" preserveAspectRatio="xMidYMid meet"/>`;
   const bw = Math.max(1, ST.sc.w * .62), vi0 = Math.max(0, Math.floor(ST.v0) - 1), vi1 = Math.min(d.length - 1, Math.ceil(ST.v0 + ST.vn) + 1);
   g += `<defs><clipPath id="tcpClip"><rect x="${G.L}" y="${G.T - 4}" width="${G.W - G.L - G.R}" height="${G.H - G.T - G.B + 8}"/></clipPath></defs><g clip-path="url(#tcpClip)">`;
