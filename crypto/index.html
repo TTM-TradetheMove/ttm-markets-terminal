@@ -2868,10 +2868,21 @@ function block(H, label, sub, sect){
   if(sold.length) h += '<div class="rr-card"><h3>Sold</h3><div class="rr-wrap"><table class="rr-tbl"><thead><tr><th>Asset</th><th>Bought</th><th>Sold</th><th>Result</th><th></th><th></th></tr></thead><tbody>' + sold.map(o => '<tr><td><b>' + esc(o.a) + '</b></td><td>' + dt(o.bought) + '</td><td>' + dt(o.sold) + '</td><td>' + pc(o.pct) + '</td><td style="color:var(--mute)">' + (o.part ? 'part sold' : 'fully sold') + '</td><td><button class="rr-btn ghost sm" data-spcard="' + esc(JSON.stringify({a: o.a, p: o.pct, b: o.bought, s: o.sold, part: !!o.part})) + '" title="Make a result card you can post">\ud83d\udce4 Card</button></td></tr>').join('') + '</tbody></table></div></div>';
   return h + '</div>';
 }
+// Current holdings as a pie: only what is held right now (no cash, no waiting orders, no leverage), re-based to 100%. Uses the percentages already published for each page.
+const PIEC = ['#e8b038', '#8ab4ff', '#3fb47a', '#e0554d', '#b18cff', '#4fd1c5', '#ff9f68', '#ff7aa8', '#9bd16b'];
+function holdPie(H, title){
+  const by = {}; ((H && H.items) || []).forEach(o => { if(!(o.lev > 1) && o.pct > 0) by[o.a] = (by[o.a] || 0) + o.pct; });
+  const it = Object.keys(by).map(a => ({l: a, v: by[a]})).sort((a, b) => b.v - a.v), tot = it.reduce((t, x) => t + x.v, 0);
+  if(!(tot > 0)) return '<div class="hp-d"><h3>' + title + '</h3><p class="calendar-note">Nothing held right now.</p></div>';
+  const L = it.slice(0, 9).map((x, i) => ({l: x.l, p: x.v / tot * 100, c: PIEC[i]})), rest = it.slice(9); if(rest.length) L.push({l: rest.length === 1 ? rest[0].l : 'Others (' + rest.length + ')', p: rest.reduce((t, x) => t + x.v, 0) / tot * 100, c: '#8d93a3'});
+  let a = 0; const P = (q, x) => (110 + q * Math.sin(x)).toFixed(2) + ' ' + (110 - q * Math.cos(x)).toFixed(2), seg = L.map(x => { const a0 = a, a1 = Math.min(a + x.p / 100 * 2 * Math.PI, a0 + 2 * Math.PI - 1e-4); a = a1; const b = a1 - a0 > Math.PI ? 1 : 0; return '<path d="M' + P(102, a0) + 'A102 102 0 ' + b + ' 1 ' + P(102, a1) + 'L' + P(62, a1) + 'A62 62 0 ' + b + ' 0 ' + P(62, a0) + 'Z" fill="' + x.c + '" stroke="#17171b" stroke-width="2"><title>' + esc(x.l) + ' ' + x.p.toFixed(1) + '%</title></path>'; }).join('');
+  return '<div class="hp-d"><h3>' + title + '</h3><div class="hp-b"><svg viewBox="0 0 220 220" role="img" aria-label="' + esc(title + ': ' + L.map(x => x.l + ' ' + x.p.toFixed(1) + '%').join(', ')) + '">' + seg + '<text x="110" y="104" text-anchor="middle" fill="#a5a29a" font-size="13">' + esc(L[0].l) + '</text><text x="110" y="128" text-anchor="middle" fill="#f2f2f4" font-size="22" font-weight="800">' + L[0].p.toFixed(1) + '%</text></svg><ul>' + L.map(x => '<li><i style="background:' + x.c + '"></i><span>' + esc(x.l) + '</span><b>' + x.p.toFixed(1) + '%</b></li>').join('') + '</ul></div></div>';
+}
+const pieCard = l => '<style>.hp-g{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:22px}.hp-b{display:flex;gap:18px;align-items:center;flex-wrap:wrap}.hp-b svg{width:190px;height:190px;flex:none}.hp-b ul{list-style:none;margin:0;padding:0;flex:1;min-width:180px}.hp-b li{display:flex;gap:9px;align-items:center;padding:5px 0;border-bottom:1px solid var(--line);font-size:14px}.hp-b li i{width:12px;height:12px;border-radius:3px;flex:none}.hp-b li span{flex:1}</style><div class="rr-card" style="margin-bottom:18px"><h2 style="margin:0 0 4px;font-size:20px">Current holdings</h2><p class="calendar-note" style="margin:0 0 12px">What TTM holds right now, as a % of what is invested. Cash and waiting orders are not counted.</p><div class="hp-g">' + l.join('') + '</div></div>';
 function drawPension(D){
   const H = D && D.super; if(!$('pnBody')) return; if(!H || !H.items){ $('pnUpdated').textContent = 'TTM has not published its pension / super holdings yet.'; $('pnBody').innerHTML = ''; return; }
   const ago = Math.round((Date.now() - D.t) / 60000); $('pnUpdated').textContent = 'Updated ' + (ago < 90 ? ago + ' min' : Math.round(ago / 60) + ' h') + ' ago';
-  SVN = 0; SVDATA = {}; $('pnBody').innerHTML = block(H, '', 'Pension / super', true); SVDATA['sv' + SVN] = H;
+  SVN = 0; SVDATA = {}; $('pnBody').innerHTML = pieCard([holdPie(H, 'Retirement')]) + block(H, '', 'Pension / super', true); SVDATA['sv' + SVN] = H;
 }
 function draw(D, feed){
   drawPension(D);
@@ -2882,6 +2893,7 @@ function draw(D, feed){
   feed = (feed || []).filter(e => /^(buy|add|fill)$/.test(e.kind) && e.market !== 'tradfi').slice(0, 10);
   if(feed && feed.length) h += '<div class="rr-card"><h3>Recent buys</h3>' + feed.map(e => '<div style="padding:8px 0;border-top:1px solid var(--line)"><b>' + esc(e.title) + '</b> <small style="color:var(--mute)">' + new Date(e.ts).toLocaleString([], {day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'}) + '</small>' + (e.body ? '<div style="font-size:13px;color:var(--mute)">' + esc(e.body) + '</div>' : '') + '</div>').join('') + '<p class="calendar-note" style="margin:8px 0 0">Pro members see each buy as it happens, with a pop-up on their dashboard. Everyone else sees it 14 days later.</p></div>';
   else h += '<p class="calendar-note">Pro members see TTM\'s buys, sells, limit orders and part take-profits live, with a pop-up. Everyone else sees them 14 days later.</p>';
+  if(KEY === 'crypto') h = pieCard([holdPie(H, 'Spot')].concat(D.super && D.super.items && (!window.ttmCan || ttmCan('c:pension')) ? [holdPie(D.super, 'Retirement')] : [])) + h;   // retirement only for people who can open the Pension page
   $('hdBody').innerHTML = h;
 }
 // On a refresh this can run before accounts.js has loaded or your sign-in has been checked: wait for both, then retry if a request fails.
