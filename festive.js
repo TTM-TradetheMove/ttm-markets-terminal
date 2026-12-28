@@ -299,7 +299,7 @@ function welcome(){ if(EV || welcomeShown || document.getElementById('ttmNY')) r
 
 // ----- slide switch (top right) to turn the background picture on or off, remembered on this device -----
 // keeps the switch below the full-pricing banner, so it never covers its Join button
-function placeSw(){ const el = document.getElementById('ttmBgSw'); if(!el) return; const c = document.getElementById('ttmCount'), b = c ? c.getBoundingClientRect().bottom : 0; el.style.top = (b > 0 ? Math.round(b) + 7 : 7) + 'px'; }
+function placeSw(){ const el = document.getElementById('ttmBgSw'); if(!el) return; const c = document.getElementById('ttmCount'), b = c ? c.getBoundingClientRect().bottom : 0; el.style.top = (b > 0 ? Math.round(b) + 7 : 7) + 'px'; const sb = document.getElementById('ttmSessBar'); if(sb) sb.style.paddingRight = innerWidth <= 700 && el.offsetWidth ? el.offsetWidth + 14 + 'px' : ''; }   // on phones the session bar makes room for it
 addEventListener('scroll', placeSw, {passive: true}); addEventListener('resize', placeSw); setInterval(placeSw, 700);
 function bgSwitch(show){ let el = document.getElementById('ttmBgSw');
   if(!show){ if(el) el.remove(); return; }
