@@ -1365,7 +1365,7 @@ function paint0(){
   c.restore();
   try{ const ts = (S._axt || []).map(q => ({v: q.v, col: q.col, y: Y(q.v)})).filter(q => q.y > g.mT + 6 && q.y < g.mB - 6).sort((p, q) => p.y - q.y), H = 16; for(let k = 1; k < ts.length; k++){ if(ts[k].y - ts[k - 1].y < H) ts[k].y = ts[k - 1].y + H; }
     c.save(); c.font = '700 11px system-ui,sans-serif'; c.textAlign = 'left'; c.textBaseline = 'middle';
-    ts.forEach(q => { const m = /^#?([0-9a-f]{6})$/i.exec(q.col), n = m ? parseInt(m[1], 16) : 0x888888, lum = .299 * (n >> 16) + .587 * ((n >> 8) & 255) + .114 * (n & 255); c.fillStyle = q.col; c.fillRect(g.pw, q.y - H / 2, P.R - 2, H); c.fillStyle = lum > 150 ? '#111' : '#fff'; c.fillText(fx(q.v), g.pw + 4, q.y + .5, P.R - 6); });
+    ts.forEach(q => { c.fillStyle = q.col; c.fillRect(g.pw, q.y - H / 2, P.R - 2, H); c.fillStyle = inkOn(q.col); c.fillText(fx(q.v), g.pw + 4, q.y + .5, P.R - 6); });
     c.restore(); }catch(e){}   // price tags for indicators that ask for them (SMA stack)
   if(!HID.draw) S.draw.forEach(s => { try{ if(s.k !== 'hl' || !s.a) return; const y = Y(s.a.p); if(!(y >= g.mT && y <= g.mB)) return; const isAl = !!(s.al && s.al.on !== undefined) && (!s.col || s.col === '#e8b038'); c.save(); c.font = '11px system-ui,sans-serif'; tag(g.pw, y, fx(s.a.p), isAl ? '#e8e4d8' : (s.col || '#4fd1c5'), '#111'); c.restore(); }catch(x){ try{ c.restore(); }catch(y){} } });
   if(!HID.draw) S.draw.forEach(s => { try{ if(s.k !== 'vl') return; const a = s.a || (s.pts && s.pts[0]); if(!a) return; const xa = X(idxOfT(a.t)); if(!(xa >= 0 && xa <= g.pw)) return; const col = s.col || '#4fd1c5'; c.save(); c.font = '11px system-ui,sans-serif'; c.strokeStyle = col; c.lineWidth = s === S.sel ? 3 : 1.6; c.beginPath(); c.moveTo(xa, g.mB); c.lineTo(xa, g.H - P.B); c.stroke(); const tx = fmtT(a.t), tw = c.measureText(tx).width + 12; c.fillStyle = col; c.fillRect(Math.max(0, Math.min(xa - tw / 2, g.pw - tw)), g.H - P.B + 2, tw, 16); c.fillStyle = '#111'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(tx, Math.max(tw / 2, Math.min(xa, g.pw - tw / 2)), g.H - P.B + 10); c.restore(); }catch(x){ try{ c.restore(); }catch(y){} } });
@@ -2676,6 +2676,13 @@ function sndKind(name){ return /bull|oversold|long/i.test(name) ? 'bull' : /bear
 const firedLoad = () => { try{ return JSON.parse(localStorage.getItem(SK('fired')) || '{}'); }catch(e){ return {}; } }, firedHas = id => !!firedLoad()[id], firedAdd = id => { try{ const F = firedLoad(), cut = Date.now() - 2 * 864e5; Object.keys(F).forEach(k => { if(F[k] < cut) delete F[k]; }); F[id] = Date.now(); localStorage.setItem(SK('fired'), JSON.stringify(F)); }catch(e){} };
 // the alert id also carries exchange, ticker and time frame, so tapping the phone or desktop alert opens that chart
 const pk = id => id + '~' + S.ex + '~' + S.sym + '~' + S.tf;
+/* black or white text, whichever reads better on a colour (hex, #rgb, rgb() / rgba()); picks by real contrast, so green, orange and yellow get dark text */
+function inkOn(col){ let r = 136, g = 136, b = 136, m; col = String(col || '').trim();
+  if((m = /^#([0-9a-f]{6})/i.exec(col))){ const n = parseInt(m[1], 16); r = n >> 16; g = (n >> 8) & 255; b = n & 255; }
+  else if((m = /^#([0-9a-f]{3})$/i.exec(col))){ const t = m[1]; r = parseInt(t[0] + t[0], 16); g = parseInt(t[1] + t[1], 16); b = parseInt(t[2] + t[2], 16); }
+  else if((m = /^rgba?\(\s*(\d+)[ ,]+(\d+)[ ,]+(\d+)/i.exec(col))){ r = +m[1]; g = +m[2]; b = +m[3]; }
+  const f = v => { v /= 255; return v <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); }, L = .2126 * f(r) + .7152 * f(g) + .0722 * f(b);
+  return 1.05 / (L + .05) >= 3.5 ? '#fff' : '#000'; }   // white unless it is too faint on this colour
 function checkAlerts(silent){
   if(!S || S.rp.on || S.data.length < 30 || curOn()) return; const d = S.data, c = d.length - 2, A = S.alerts; if(c < 1) return;
   allInd().filter(i => i.alerts && i.alertHits).forEach(ind => { if(!ind.alerts) return; const on = ind.alerts.filter(a => A.on[ind.id + '.' + a.k]); if(!on.length) return; let hits = []; try{ hits = ind.alertHits(d, R(ind, d)) || []; }catch(e){ return; }
