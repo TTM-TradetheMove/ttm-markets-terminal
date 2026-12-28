@@ -36,10 +36,13 @@ function orbCalc(r){ const q = P('lab_orb'), mins = +q.mins || 30, n = r.length,
       if(done) for(let i = a1 + 1; i < n && r[i].t < se; i++){ const p = r[i - 1], x = r[i];
         if(x.c > hi && p.c <= hi){ ev.push({i, k: 'bu'}); brk = brk || 1; } else if(x.c < lo && p.c >= lo){ ev.push({i, k: 'bd'}); brk = brk || -1; }
         [[hi + rg, 't1u'], [hi + 2 * rg, 't2u']].forEach(z => { if(p.h < z[0] && x.h >= z[0]) ev.push({i, k: z[1]}); }); [[lo - rg, 't1d'], [lo - 2 * rg, 't2d']].forEach(z => { if(p.l > z[0] && x.l <= z[0]) ev.push({i, k: z[1]}); }); }
-      out.push({s, o, re, se, a0, a1, b1, hi, lo, rg, done, ev, ended: r[n - 1].t >= se, shi, slo}); }); }
+      const ended = r[n - 1].t >= se; let fin = null;
+      if(done && ended){ const bu = ev.find(e => e.k === 'bu'), bd = ev.find(e => e.k === 'bd'), dir = brk, op = r[a0].o, cl = r[b1].c, T = (u, d) => ev.some(e => e.k === (dir > 0 ? u : d));   /* how the session finished: first break, targets on that side, did the other side break too, close against the open */
+        fin = {dir, both: !!(bu && bd), tg: dir ? (T('t2u', 't2d') ? 2 : T('t1u', 't1d') ? 1 : 0) : 0, mv: (cl - op) / op * 100, cin: cl <= hi && cl >= lo}; }
+      out.push({s, o, re, se, a0, a1, b1, hi, lo, rg, done, ev, ended, shi, slo, fin}); }); }
   return {out}; }
 push({id: 'lab_orb', name: 'TTM Sessions + ORB (test)', pane: 'overlay',
-  prm: {defs: {mins: '30', days: 3, asia: 'on', ldn: 'on', ny: 'on', tg: 'on', sl: 'on'}, nums: [NUMP('days', 'Days of sessions to show', 1, 20)], sels: [['mins', 'Opening range', [['5', 'First 5 minutes'], ['15', 'First 15 minutes'], ['30', 'First 30 minutes'], ['60', 'First hour']]], ['asia', 'Asia (Tokyo 09:00)', ON], ['ldn', 'London (08:00 UK)', ON], ['ny', 'New York (09:30 NY)', ON], ['tg', 'Targets 1x and 2x the range', ON], ['sl', 'Last session high / low lines', ON]]},
+  prm: {defs: {mins: '30', days: 3, asia: 'on', ldn: 'on', ny: 'on', tg: 'on', sl: 'on', out: 'on'}, nums: [NUMP('days', 'Days of sessions to show', 1, 20)], sels: [['mins', 'Opening range', [['5', 'First 5 minutes'], ['15', 'First 15 minutes'], ['30', 'First 30 minutes'], ['60', 'First hour']]], ['asia', 'Asia (Tokyo 09:00)', ON], ['ldn', 'London (08:00 UK)', ON], ['ny', 'New York (09:30 NY)', ON], ['tg', 'Targets 1x and 2x the range', ON], ['sl', 'Last session high / low lines', ON], ['out', 'Show how each finished session ended', ON]]},
   colNames: {'255,214,0': 'Asia', '255,59,48': 'London', '47,123,255': 'New York', '63,185,122': 'Breakout up', '229,83,75': 'Breakout down', '154,160,166': 'Targets and mid-line'},
   alerts: [{k: 'bu', name: 'ORB breakout UP (closed above the opening range)'}, {k: 'bd', name: 'ORB breakout DOWN (closed below the opening range)'}, {k: 't1u', name: 'ORB target 1 up hit (1x the range)'}, {k: 't2u', name: 'ORB target 2 up hit (2x the range)'}, {k: 't1d', name: 'ORB target 1 down hit'}, {k: 't2d', name: 'ORB target 2 down hit'}, {k: 'sh', name: 'Price crossed above the last session high'}, {k: 'sl', name: 'Price crossed below the last session low'}],
   calc: r => orbCalc(r),
@@ -51,6 +54,8 @@ push({id: 'lab_orb', name: 'TTM Sessions + ORB (test)', pane: 'overlay',
       if(!z.done){ tag(c, (x0 + x1) / 2, Y(z.hi), z.s[1] + ' ORB forming', col, '#000', true); return; }
       hline(a, z.hi, x1, xe, col, 1.6, null, z.s[1] + ' ORB H'); hline(a, z.lo, x1, xe, col, 1.6, null, z.s[1] + ' ORB L'); hline(a, (z.hi + z.lo) / 2, x1, xe, '#9aa0a6', 1, [3, 4]);
       if(q.tg !== 'off'){ [[z.hi + z.rg, 'T1'], [z.hi + 2 * z.rg, 'T2'], [z.lo - z.rg, 'T1'], [z.lo - 2 * z.rg, 'T2']].forEach(t => hline(a, t[0], x1, xe, '#9aa0a6', 1, [5, 4], t[1], true)); }
+      if(q.out !== 'off' && z.fin){ const f = z.fin, tx = f.dir === 0 ? 'no break, stayed in range' : (f.dir > 0 ? 'UP' : 'DOWN') + (f.tg ? ' · T' + f.tg : '') + (f.both ? ' · then reversed' : ''), txt = z.s[1] + ': ' + tx + ' · ' + (f.mv >= 0 ? '+' : '') + f.mv.toFixed(2) + '%', bg = f.dir === 0 ? '#6b7078' : f.both ? '#c98a1b' : f.dir > 0 ? '#2e9e4f' : '#d93a35';
+        tag(c, Math.max(60, Math.min(g.pw - 90, xe - 20)), Y((z.hi + z.lo) / 2), txt, bg, '#fff', false); }
       z.ev.forEach(e => { if(e.k === 'bu' || e.k === 'bd'){ const up = e.k === 'bu', r = a.d[e.i]; tag(c, X(e.i), up ? Y(r.l) : Y(r.h), up ? z.s[1] + ' ↑' : z.s[1] + ' ↓', up ? '#3fb97a' : '#e5534b', '#fff', !up); } }); });
     if(q.sl !== 'off'){ const last = {}; res.out.forEach(z => { if(z.ended) last[z.s[0]] = z; }); Object.values(last).forEach(z => { const x = X(z.b1) + w / 2; hline(a, z.shi, x, g.pw, z.s[6], 1.3, [8, 4], z.s[1] + ' HIGH', true); hline(a, z.slo, x, g.pw, z.s[6], 1.3, [8, 4], z.s[1] + ' LOW', true); }); } }});
 
