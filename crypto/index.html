@@ -3233,7 +3233,8 @@ window.addEventListener('hashchange', () => { if(isH()) load(); }); if(isH()) se
 #highrisk .bt{display:flex;gap:8px;padding:4px 14px 14px}
 #highrisk .hr-b{background:transparent;border:1px solid var(--line);color:var(--gold);border-radius:9px;padding:8px 12px;font:inherit;font-size:13px;font-weight:700;cursor:pointer;text-decoration:none;display:inline-block}
 #highrisk .hr-b:hover{border-color:var(--gold)}#highrisk .hr-b.gold{background:var(--gold);border-color:var(--gold);color:#111}
-#highrisk .hr-calc{position:sticky;top:80px;background:var(--card);border:1px solid rgba(232,176,56,.55);border-radius:14px;padding:16px;scroll-margin-top:80px;max-height:calc(100vh - 100px);overflow:auto;box-sizing:border-box}
+#highrisk .hr-calc{position:sticky;top:80px;background:var(--card);border:1px solid rgba(232,176,56,.55);border-radius:14px;padding:16px;scroll-margin-top:80px;max-height:calc(100vh - 100px);overflow:auto;box-sizing:border-box;color-scheme:dark;scrollbar-width:thin;scrollbar-color:#4a4a50 transparent}
+#highrisk .hr-sws{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px;font-size:12px;color:var(--mute)}#highrisk .hr-sw{display:flex;margin-top:3px;border:1px solid var(--line);border-radius:8px;overflow:hidden}#highrisk .hr-sw button{flex:1;background:transparent;border:0;color:var(--text);font:inherit;font-size:13px;font-weight:700;padding:8px 4px;cursor:pointer}#highrisk .hr-sw button.on{background:var(--gold);color:#111}
 #highrisk .hr-calc h3{margin:0;font-size:18px}#highrisk .hr-calc h4{margin:14px 0 8px;font-size:14px;color:var(--gold)}
 #highrisk .hr-f{display:grid;grid-template-columns:1fr 1fr;gap:8px}#highrisk .hr-f .w{grid-column:1/-1}
 #highrisk .hr-f label{font-size:12px;color:var(--mute);display:block}
@@ -7192,7 +7193,7 @@ fill(); paint();
 <script src="../ttmsetups.js?v=1797240000"></script>
 <script src="../ttmcard.js?v=7"></script>
 <script src="../ttmpaper.js?v=1797330001"></script>
-<script src="../ttmhighrisk.js?v=1"></script>
+<script src="../ttmhighrisk.js?v=2"></script>
 <script src="../accounts.js?v=1798602267"></script>
 <script src="../menusearch.js?v=2" defer></script>
 <script>
