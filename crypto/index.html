@@ -1885,14 +1885,14 @@ var iv = setInterval(function(){ start(); if(started) clearInterval(iv); }, 800)
     <div class="section-head">
       <span class="tag">BTC Cycle Curves</span>
       <h2>Bitcoin this year against past cycles</h2>
-      <p>Each line is Bitcoin's return since 1 January, day by day. The blue <b>Actual</b> line is this year. The others are the average of the past years in that group: bear years, bull years, halving years, or each year of the US election cycle. Tap a year to add or remove it from its group, and tap a group name to show or hide it.</p>
+      <p>Each line is Bitcoin's return since 1 January, day by day. The blue <b>Actual</b> line is this year. The others are the average of the past years in that group (bear years, bull years, halving years, or each year of the US election cycle), drawn thick, with each year as its own thin line when <b>Each year</b> is on. Tap a year to add or remove it from its group, and tap a group name to show or hide it.</p>
       <p id="cvSt" class="calendar-note" style="margin-top:8px">Loading history…</p>
     </div>
     <div class="rr-card" style="padding:10px">
       <div id="cvWrap" style="position:relative"><canvas id="cvCv" style="width:100%;display:block;touch-action:pan-y"></canvas><div id="cvTip" style="position:absolute;display:none;pointer-events:none;background:#0f1218;border:1px solid #2a3040;border-radius:8px;padding:7px 9px;font-size:11.5px;line-height:1.5;white-space:nowrap;z-index:3"></div></div>
       <div class="filter-row" id="cvZoom" style="margin:8px 0 0"><button class="filter-chip active" data-z="all">Full year</button><button class="filter-chip" data-z="0">Q1</button><button class="filter-chip" data-z="1">Q2</button><button class="filter-chip" data-z="2">Q3</button><button class="filter-chip" data-z="3">Q4</button></div>
       <div id="cvLeg" style="margin-top:10px"></div>
-      <div class="filter-row" id="cvOpt" style="margin:10px 0 0"><button class="filter-chip" data-o="clear">Clear</button><button class="filter-chip" data-o="reset">Reset</button><button class="filter-chip active" data-o="tip">Tooltip</button><button class="filter-chip active" data-o="lab">Labels</button><button class="filter-chip" data-o="log">Log</button></div>
+      <div class="filter-row" id="cvOpt" style="margin:10px 0 0"><button class="filter-chip" data-o="clear">Clear</button><button class="filter-chip" data-o="reset">Reset</button><button class="filter-chip active" data-o="tip">Tooltip</button><button class="filter-chip active" data-o="lab">Labels</button><button class="filter-chip active" data-o="each" title="Draw every ticked year as its own line as well as the group average">Each year</button><button class="filter-chip" data-o="log">Log</button></div>
     </div>
     <p class="calendar-note" style="margin-top:10px">Returns are measured from the first close of each year, so every line starts at 0%. Groups are averages of the years you leave ticked. 2011 is left out because the data starts in August 2011. Daily closes from Bitstamp, updated daily. Past patterns are not a forecast. Not financial advice.</p>
   </div>
@@ -5183,8 +5183,8 @@ const GR = [
   {k: 'y4', n: 'Y4 Election', c: '#3a86c4', yrs: [2012, 2016, 2020, 2024], on: [], info: 'A US presidential election year.'}
 ];
 let ALLG = {c: '#3fb47a', n: 'All', on: false};
-const ST = {act: true, all: false, g: {}, tip: true, lab: true, log: false, z: 'all'};
-let Y = null, FIRST = null, LASTD = null, hov = -1, cv, ctx, W = 0, H = 0, PAD = {l: 46, r: 56, t: 14, b: 26};
+const ST = {act: true, all: false, g: {}, tip: true, lab: true, log: false, each: true, z: 'all'};
+let Y = null, FIRST = null, LASTD = null, hov = -1, cv, ctx, W = 0, H = 0, PAD = {l: 46, r: 70, t: 14, b: 26};
 const reset = () => { ST.act = true; ST.all = false; GR.forEach(g => ST.g[g.k] = {show: g.k === 'bear', yrs: new Set(g.on.length ? g.on : [])}); ST.g.bear.yrs = new Set([2022]); };
 reset();
 const doy = d => { let n = d.getUTCDate() - 1; const y = d.getUTCFullYear(), lp = (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0; for(let m = 0; m < d.getUTCMonth(); m++) n += MD[m] + (m === 1 && lp ? 1 : 0); return n; };
@@ -5196,10 +5196,12 @@ const build = (first, closes) => {
 };
 // day-of-year index of the average curve: average over the years that have a value on that day (leap day folded into 365)
 const curve = yrs => { const out = []; for(let i = 0; i < 365; i++){ let s = 0, n = 0; yrs.forEach(y => { const a = Y[y]; if(a && a.length > 1){ const v = a[Math.min(i, a.length - 1)]; if(i < a.length || a.length >= 365){ s += v; n++; } } }); out.push(n ? s / n : null); } return out; };
+const shade = (hex, t) => { const n = parseInt(hex.slice(1), 16), f = ch => Math.round(t >= 0 ? ch + (255 - ch) * t : ch * (1 + t)); return 'rgb(' + f(n >> 16) + ',' + f((n >> 8) & 255) + ',' + f(n & 255) + ')'; };
 const series = () => {
   const L = []; if(Y[CY]) L.push({n: 'Actual', c: '#2f9bff', v: Y[CY].slice(0, 365), w: 2.2});
   if(ST.all){ const ys = Object.keys(Y).map(Number).filter(y => y < CY); L.push({n: 'All', c: ALLG.c, v: curve(ys), w: 1.8}); }
-  GR.forEach(g => { const s = ST.g[g.k]; if(s.show){ const ys = [...s.yrs].filter(y => y < CY && Y[y]); if(ys.length) L.push({n: g.n + (ys.length === 1 ? ' ' + ys[0] : ''), c: g.c, v: curve(ys), w: 1.8}); } });
+  GR.forEach(g => { const s = ST.g[g.k]; if(s.show){ const ys = [...s.yrs].filter(y => y < CY && Y[y]); if(ys.length){ L.push({n: g.n + (ys.length === 1 ? ' ' + ys[0] : ' average'), c: g.c, v: curve(ys), w: ST.each && ys.length > 1 ? 2.6 : 1.8});
+      if(ST.each && ys.length > 1) ys.forEach((y, i) => L.push({n: String(y), c: shade(g.c, ys.length > 1 ? -.35 + .75 * i / (ys.length - 1) : 0), v: Y[y].slice(0, 365), w: 1.2})); } } });
   return L; };
 const rng = () => { if(ST.z === 'all') return [0, 364]; const q = +ST.z, s = [0, 90, 181, 273][q], e = [89, 180, 272, 364][q]; return [s, e]; };
 const tr = v => ST.log ? Math.log(Math.max(1e-6, 1 + v / 100)) : v;
@@ -5221,7 +5223,7 @@ function draw(){
   L.forEach(s => { ctx.strokeStyle = s.c; ctx.lineWidth = s.w; ctx.lineJoin = 'round'; ctx.beginPath(); let on = false; for(let i = a; i <= b; i++){ const v = s.v[i]; if(v == null || !isFinite(v)){ on = false; continue; } const x = X(i), y = Yy(tr(v)); if(on) ctx.lineTo(x, y); else { ctx.moveTo(x, y); on = true; } } ctx.stroke(); }); ctx.restore();
   // end labels
   if(ST.lab){ ctx.textAlign = 'left'; const ends = L.map(s => { let i = b; while(i > a && (s.v[i] == null || !isFinite(s.v[i]))) i--; return {s, i, y: Yy(tr(s.v[i])), v: s.v[i]}; }).sort((p, q) => p.y - q.y); for(let k = 1; k < ends.length; k++) if(ends[k].y - ends[k - 1].y < 13) ends[k].y = ends[k - 1].y + 13;
-    ends.forEach(e => { ctx.fillStyle = e.s.c; ctx.beginPath(); ctx.arc(X(e.i), Yy(tr(e.v)), 3, 0, 7); ctx.fill(); ctx.fillText((e.v > 0 ? '+' : '') + e.v.toFixed(0) + '%', Math.min(w - PAD.r + 6, X(e.i) + 6), e.y); }); }
+    ends.forEach(e => { ctx.fillStyle = e.s.c; ctx.beginPath(); ctx.arc(X(e.i), Yy(tr(e.v)), 3, 0, 7); ctx.fill(); ctx.fillText(((/^\d{4}$/.test(e.s.n) ? "'" + e.s.n.slice(2) + ' ' : '') + (e.v > 0 ? '+' : '')) + e.v.toFixed(0) + '%', Math.min(w - PAD.r + 6, X(e.i) + 6), e.y); }); }
   // hover
   if(hov >= a && hov <= b && ST.tip){ const x = X(hov); ctx.strokeStyle = 'rgba(255,255,255,.55)'; ctx.setLineDash([4, 3]); ctx.beginPath(); ctx.moveTo(x, PAD.t); ctx.lineTo(x, h - PAD.b); ctx.stroke(); ctx.setLineDash([]);
     L.forEach(s => { const v = s.v[hov]; if(v != null && isFinite(v)){ ctx.fillStyle = s.c; ctx.beginPath(); ctx.arc(x, Yy(tr(v)), 3.5, 0, 7); ctx.fill(); } });
@@ -5234,15 +5236,15 @@ function legend(){
   const el = $('cvLeg'); let h = '<div class="cvr" style="display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:4px 0"><span class="cvn" data-g="act" style="cursor:pointer;opacity:' + (ST.act ? 1 : .4) + '"><span style="color:#2f9bff">&#9679;</span> Actual ' + CY + '</span><span class="cvn" data-g="all" style="cursor:pointer;opacity:' + (ST.all ? 1 : .4) + '"><span style="color:' + ALLG.c + '">&#9679;</span> All</span></div>';
   GR.forEach(g => { const s = ST.g[g.k]; h += '<div class="cvr" style="display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;margin:6px 0"><span class="cvn" data-g="' + g.k + '" title="' + g.info + '" style="cursor:pointer;min-width:120px;opacity:' + (s.show ? 1 : .45) + '"><span style="color:' + g.c + '">&#9679;</span> ' + g.n + '</span>' + g.yrs.filter(y => y < CY && Y[y]).map(y => '<button class="filter-chip' + (s.show && s.yrs.has(y) ? ' active' : '') + '" data-gy="' + g.k + ':' + y + '" style="padding:2px 8px;font-size:11px">' + y + '</button>').join('') + '</div>'; });
   el.innerHTML = h; }
-function opts(){ document.querySelectorAll('#cvOpt .filter-chip').forEach(b => { const o = b.dataset.o; if(o === 'tip') b.classList.toggle('active', ST.tip); if(o === 'lab') b.classList.toggle('active', ST.lab); if(o === 'log') b.classList.toggle('active', ST.log); }); }
+function opts(){ document.querySelectorAll('#cvOpt .filter-chip').forEach(b => { const o = b.dataset.o; if(o === 'tip') b.classList.toggle('active', ST.tip); if(o === 'lab') b.classList.toggle('active', ST.lab); if(o === 'log') b.classList.toggle('active', ST.log); if(o === 'each') b.classList.toggle('active', ST.each); }); }
 function paint(){ legend(); opts(); draw(); }
 $('cvLeg').addEventListener('click', e => { const n = e.target.closest('.cvn'), y = e.target.closest('[data-gy]');
   if(y){ const [k, yr] = y.dataset.gy.split(':'), s = ST.g[k], v = +yr; s.show = true; if(s.yrs.has(v)) s.yrs.delete(v); else s.yrs.add(v); if(!s.yrs.size) s.show = false; }
   else if(n){ const k = n.dataset.g; if(k === 'act') ST.act = !ST.act; else if(k === 'all') ST.all = !ST.all; else { const s = ST.g[k], g = GR.find(x => x.k === k); s.show = !s.show; if(s.show && !s.yrs.size) g.yrs.filter(y => y < CY && Y[y]).forEach(v => s.yrs.add(v)); } }
   paint(); });
 $('cvOpt').addEventListener('click', e => { const b = e.target.closest('.filter-chip'); if(!b) return; const o = b.dataset.o;
-  if(o === 'clear'){ ST.all = false; GR.forEach(g => { ST.g[g.k].show = false; }); } else if(o === 'reset'){ reset(); ST.tip = true; ST.lab = true; ST.log = false; ST.z = 'all'; document.querySelectorAll('#cvZoom .filter-chip').forEach(x => x.classList.toggle('active', x.dataset.z === 'all')); }
-  else if(o === 'tip') ST.tip = !ST.tip; else if(o === 'lab') ST.lab = !ST.lab; else if(o === 'log') ST.log = !ST.log; paint(); });
+  if(o === 'clear'){ ST.all = false; GR.forEach(g => { ST.g[g.k].show = false; }); } else if(o === 'reset'){ reset(); ST.tip = true; ST.lab = true; ST.log = false; ST.each = true; ST.z = 'all'; document.querySelectorAll('#cvZoom .filter-chip').forEach(x => x.classList.toggle('active', x.dataset.z === 'all')); }
+  else if(o === 'tip') ST.tip = !ST.tip; else if(o === 'lab') ST.lab = !ST.lab; else if(o === 'log') ST.log = !ST.log; else if(o === 'each') ST.each = !ST.each; paint(); });
 $('cvZoom').addEventListener('click', e => { const b = e.target.closest('.filter-chip'); if(!b) return; ST.z = b.dataset.z; document.querySelectorAll('#cvZoom .filter-chip').forEach(x => x.classList.toggle('active', x === b)); draw(); });
 const move = ev => { if(!cv) return; const r = cv.getBoundingClientRect(), t = ev.touches ? ev.touches[0] : ev, [a, b] = rng(), pw = W - PAD.l - PAD.r, i = Math.round(a + (t.clientX - r.left - PAD.l) / pw * (b - a)); hov = i >= a && i <= b ? i : -1; draw(); };
 const init = () => { cv = $('cvCv'); ctx = cv.getContext('2d'); cv.addEventListener('mousemove', move); cv.addEventListener('touchstart', move, {passive: true}); cv.addEventListener('touchmove', move, {passive: true}); cv.addEventListener('mouseleave', () => { hov = -1; draw(); }); };
