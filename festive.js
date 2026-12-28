@@ -13,14 +13,15 @@ const reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)
 const onLens = /\/charts\//.test(location.pathname);               // keep the chart area clean: lights only, no snow
 const lsGet = k => { try{ return localStorage.getItem(k); }catch(e){ return null; } }, lsSet = (k, v) => { try{ localStorage.setItem(k, v); }catch(e){} };
 // background picture: 'night' (default), 'day' or 'off', remembered on this device (ttm_bg_mode). The older on/off switch (ttm_bg_off) still counts as 'off'.
-const bgMode = () => { const v = lsGet(BGM); return v === 'day' || v === 'night' || v === 'off' ? v : lsGet(BGK) === '1' ? 'off' : 'night'; };
+// New Year's Eve 2026: the night scene with fireworks runs from 10pm Melbourne time on 31 Dec (11:00 UTC) until 6am New York time on 1 Jan 2027 (11:00 UTC) for everyone, wherever they are
+const NYE_S = Date.UTC(2026, 11, 31, 11), NYE_E = Date.UTC(2027, 0, 1, 11), inNye = () => { const n = Date.now(); return n >= NYE_S && n < NYE_E; };
+const bgMode = () => { if((inNye() || FORCE === 'nye') && FORCE !== 'off' && lsGet(OFFK) !== '1') return 'night'; const v = lsGet(BGM); return v === 'day' || v === 'night' || v === 'off' ? v : lsGet(BGK) === '1' ? 'off' : 'night'; };
 const bgSet = v => { lsSet(BGM, v); lsSet(BGK, v === 'off' ? '1' : '0'); };
 { const bq = qs.get('bg'); if(bq === 'off' || bq === 'day' || bq === 'night') bgSet(bq); else if(bq === 'on') bgSet(bgMode() === 'off' ? 'night' : bgMode()); }
 const BGPH = {nw: 2560, nh: 1707, px: .8, py: 0, hor: .41, x0: .47, x1: .98, top: .035, bot: .36, rd: .12};   // the TTM background picture: where its right-hand window (sky) and sea are
-// Seasons (local time of whoever is looking): snow and lights 18 to 25 Dec, fireworks 31 Dec 6pm to 1 Jan 6am, welcome 1 to 31 Jan 2027
+// Seasons: snow and lights 18 to 25 Dec (viewer's local time); New Year's Eve night scene + fireworks 10pm Melbourne 31 Dec to 6am New York 1 Jan (same moment for everyone); welcome 1 to 31 Jan 2027
 const mode = () => { if(FORCE === 'off') return 'off'; if(FORCE === 'snow' || FORCE === 'nye') return FORCE; const n = NOW(), y = new Date().getFullYear();
-  const nyeS = new Date(y, 11, 31, 18).getTime(), nyeE = new Date(y + 1, 0, 1, 6).getTime(), nyeS0 = new Date(y - 1, 11, 31, 18).getTime(), nyeE0 = new Date(y, 0, 1, 6).getTime();
-  if((n >= nyeS && n < nyeE) || (n >= nyeS0 && n < nyeE0)) return 'nye';
+  if(inNye()) return 'nye';
   if(n >= new Date(y, 11, 18).getTime() && n < new Date(y, 11, 26).getTime()) return 'snow'; return 'off'; };   // Christmas look ends at the end of 25 Dec
 const welcomeOn = () => FORCE === 'ny27' || (NOW() >= new Date(2027, 0, 1).getTime() && NOW() < new Date(2027, 1, 1).getTime());
 
