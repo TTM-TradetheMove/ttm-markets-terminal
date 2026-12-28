@@ -15,12 +15,14 @@ const lsGet = k => { try{ return localStorage.getItem(k); }catch(e){ return null
 // background picture: 'night' (default), 'day' or 'off', remembered on this device (ttm_bg_mode). The older on/off switch (ttm_bg_off) still counts as 'off'.
 // New Year's Eve 2026: the night scene with fireworks runs from 10pm Melbourne time on 31 Dec (11:00 UTC) until 6am New York time on 1 Jan 2027 (11:00 UTC) for everyone, wherever they are
 const NYE_S = Date.UTC(2026, 11, 31, 11), NYE_E = Date.UTC(2027, 0, 1, 11), inNye = () => { const n = Date.now(); return n >= NYE_S && n < NYE_E; };
-const bgMode = () => { if((inNye() || FORCE === 'nye') && FORCE !== 'off' && lsGet(OFFK) !== '1') return 'night'; const v = lsGet(BGM); return v === 'day' || v === 'night' || v === 'off' ? v : lsGet(BGK) === '1' ? 'off' : 'night'; };
+// Event previews: any other ?festive= word loads festive-events.js (preview links only, nothing switches on by date). EVBG = the picture that preview uses; it never changes the person's own choice.
+const EV = !!FORCE && !/^(off|snow|nye|ny27)$/.test(FORCE); let EVBG = /^(day|night|off)$/.test(qs.get('bg') || '') ? qs.get('bg') : null;
+const bgMode = () => { if(EV && EVBG) return EVBG; if((inNye() || FORCE === 'nye') && FORCE !== 'off' && lsGet(OFFK) !== '1') return 'night'; const v = lsGet(BGM); return v === 'day' || v === 'night' || v === 'off' ? v : lsGet(BGK) === '1' ? 'off' : 'night'; };
 const bgSet = v => { lsSet(BGM, v); lsSet(BGK, v === 'off' ? '1' : '0'); };
-{ const bq = qs.get('bg'); if(bq === 'off' || bq === 'day' || bq === 'night') bgSet(bq); else if(bq === 'on') bgSet(bgMode() === 'off' ? 'night' : bgMode()); }
+{ const bq = EV ? null : qs.get('bg'); if(bq === 'off' || bq === 'day' || bq === 'night') bgSet(bq); else if(bq === 'on') bgSet(bgMode() === 'off' ? 'night' : bgMode()); }
 const BGPH = {nw: 2560, nh: 1707, px: .8, py: 0, hor: .41, x0: .47, x1: .98, top: .035, bot: .36, rd: .12};   // the TTM background picture: where its right-hand window (sky) and sea are
 // Seasons: snow and lights 18 to 25 Dec (viewer's local time); New Year's Eve night scene + fireworks 10pm Melbourne 31 Dec to 6am New York 1 Jan (same moment for everyone); welcome 1 to 31 Jan 2027
-const mode = () => { if(FORCE === 'off') return 'off'; if(FORCE === 'snow' || FORCE === 'nye') return FORCE; const n = NOW(), y = new Date().getFullYear();
+const mode = () => { if(FORCE === 'off' || EV) return 'off'; if(FORCE === 'snow' || FORCE === 'nye') return FORCE; const n = NOW(), y = new Date().getFullYear();
   if(inNye()) return 'nye';
   if(n >= new Date(y, 11, 18).getTime() && n < new Date(y, 11, 26).getTime()) return 'snow'; return 'off'; };   // Christmas look ends at the end of 25 Dec
 const welcomeOn = () => FORCE === 'ny27' || (NOW() >= new Date(2027, 0, 1).getTime() && NOW() < new Date(2027, 1, 1).getTime());
@@ -265,7 +267,7 @@ function nyeMsg(on){ let el = document.getElementById('ttmNyeMsg'); const day = 
 const auth = () => { try{ const a = JSON.parse(lsGet(AK) || 'null'); return a && a.access && (!a.exp || a.exp * 1000 > NOW() - 864e5) ? a : null; }catch(e){ return null; } };
 const uid = a => { try{ return JSON.parse(atob(a.access.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).sub || 'x'; }catch(e){ return 'x'; } };
 let welcomeShown = false;
-function welcome(){ if(welcomeShown || document.getElementById('ttmNY')) return; const a = auth(); if(FORCE !== 'ny27'){ if(!a || !welcomeOn()) return; if(lsGet('ttm_ny27_' + uid(a))) return; }
+function welcome(){ if(EV || welcomeShown || document.getElementById('ttmNY')) return; const a = auth(); if(FORCE !== 'ny27'){ if(!a || !welcomeOn()) return; if(lsGet('ttm_ny27_' + uid(a))) return; }
   welcomeShown = true; if(FORCE !== 'ny27' && a) lsSet('ttm_ny27_' + uid(a), String(NOW()));
   setMode('ny27'); const o = document.createElement('div'); o.id = 'ttmNY'; o.style.cssText = 'position:fixed;inset:0;z-index:10050;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(5,6,10,.72);backdrop-filter:blur(2px)';
   o.innerHTML = '<div role="dialog" aria-modal="true" aria-label="Happy New Year from TTM" style="position:relative;max-width:440px;width:100%;text-align:center;padding:28px 24px 22px;border-radius:20px;border:1px solid rgba(232,176,56,.55);background:linear-gradient(165deg,#17171d,#0d0d11);box-shadow:0 0 60px rgba(232,176,56,.25);color:#f1f1f4;font-family:system-ui,sans-serif">'
@@ -287,11 +289,12 @@ function bgSwitch(show){ let el = document.getElementById('ttmBgSw');
   if(!document.getElementById('ttmBgSwCss')){ const st = document.createElement('style'); st.id = 'ttmBgSwCss'; st.textContent = 'body.rm-dock #ttmBgSw{display:none}#ttmBgSw{position:fixed;top:7px;right:8px;z-index:1500;display:flex;align-items:center;gap:4px;padding:3px 4px 3px 9px;border-radius:999px;background:rgba(14,14,16,.82);border:1px solid rgba(232,176,56,.45);color:#e8e6e1;font:600 11px "Segoe UI",system-ui,sans-serif;user-select:none;-webkit-tap-highlight-color:transparent;text-shadow:none}#ttmBgSw span{margin-right:2px}#ttmBgSw b{font-weight:700;padding:3px 8px;border-radius:999px;cursor:pointer;color:#c9ccd3;line-height:1.2}#ttmBgSw b:hover{background:rgba(255,255,255,.08)}#ttmBgSw b.on{background:#e8b038;color:#0b0b0c}@media(max-width:700px){#ttmBgSw span{display:none}#ttmBgSw{padding:3px}#ttmBgSw b{padding:3px 7px}}'; document.head.appendChild(st); }
   if(!el){ el = document.createElement('div'); el.id = 'ttmBgSw'; el.setAttribute('role', 'radiogroup'); el.setAttribute('aria-label', 'Background picture');
     el.innerHTML = '<span>Background</span><b data-bgm="night" role="radio" tabindex="0" title="Night picture">☾ Night</b><b data-bgm="day" role="radio" tabindex="0" title="Day picture">☀ Day</b><b data-bgm="off" role="radio" tabindex="0" title="No picture">Off</b>';
-    const pick = ev => { const b = ev.target.closest && ev.target.closest('[data-bgm]'); if(!b) return; bgSet(b.dataset.bgm); apply(); };
+    const pick = ev => { const b = ev.target.closest && ev.target.closest('[data-bgm]'); if(!b) return; if(EV) EVBG = b.dataset.bgm; else bgSet(b.dataset.bgm); apply(); };
     el.onclick = pick; el.onkeydown = ev => { if(ev.key === 'Enter' || ev.key === ' '){ ev.preventDefault(); pick(ev); } };
     document.body.appendChild(el); }
   el.querySelectorAll('[data-bgm]').forEach(b => { const on = b.dataset.bgm === md; b.classList.toggle('on', on); b.setAttribute('aria-checked', on ? 'true' : 'false'); }); el.style.display = location.hash === '#community' ? 'none' : ''; }   // hidden while the full-page community chat is open
 function apply(){ if(document.getElementById('ttmNY')) return; let m = mode(); if(lsGet(OFFK) === '1' && !FORCE) m = 'off'; if(reduce && !FORCE) m = 'off'; setMode(m); sceneOn(onLens ? null : m === 'snow' ? 'xmas' : bgMode() === 'off' ? null : 'ttm', m === 'nye'); nyeMsg(m === 'nye' && !onLens); bgSwitch(!onLens && m !== 'snow'); if(m !== 'off' || lsGet(OFFK) === '1') toggleBtn(); else { const b = document.getElementById('ttmFestBtn'); if(b) b.remove(); } }
-function start(){ apply(); if(FORCE === 'ny27') welcome(); else { welcome(); setInterval(() => { apply(); welcome(); }, 4000); } }
+function start(){ if(EV){ window.__ttmFestive.ev = {key: FORCE, lens: onLens, mode: bgMode, want: v => { if(!EVBG) EVBG = v; apply(); }}; const es = document.createElement('script'); es.src = FBASE + 'festive-events.js?v=1'; document.head.appendChild(es); }
+  apply(); if(FORCE === 'ny27') welcome(); else { welcome(); setInterval(() => { apply(); welcome(); }, 4000); } }
 if(document.body) start(); else document.addEventListener('DOMContentLoaded', start);
 })();
