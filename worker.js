@@ -26,14 +26,15 @@ const FILES = {
   'whale_data.json': ['c:whalescore'],
   'crypto_rotation.json': ['c:cryptorotation'],
   'crypto_rotation_h.json': ['c:cryptorotation'],
-  'etf_pipeline.json': ['c:etfflows']
+  'etf_pipeline.json': ['c:etfflows'],
+  'highrisk_data.json': ['c:highrisk']
 };
 // default plans per section (same as the site's defaults; an admin's saved settings override these)
 const DEF = {
   't:earnings': ['pro'], 't:liquidity': ['pro'], 't:crypto': ['pro'], 't:commodities': ['pro'], 't:terms': ['pro'],
   't:screener': ['pro'], 't:congress': ['pro'],
   'c:socialpulse': ['premium', 'pro'], 'c:marketpulse': ['premium', 'pro'], 'c:maxpain': ['premium', 'pro'],
-  'c:marketmakers': ['premium', 'pro'], 'c:whalescore': ['pro'], 'c:cryptorotation': ['pro'], 'c:etfflows': ['soon']
+  'c:marketmakers': ['premium', 'pro'], 'c:whalescore': ['pro'], 'c:cryptorotation': ['pro'], 'c:etfflows': ['soon'], 'c:highrisk': ['team']
 };
 
 let CFG = null, CFGAT = 0, SETT = null, SETAT = 0; const PCACHE = new Map();
@@ -108,7 +109,7 @@ export default {
   async fetch(request, env){
     const url = new URL(request.url), file = url.pathname.split('/').pop(), keys = FILES[file], mode = String(env.GATE || 'off');
     if(!keys || mode === 'off' || (request.method !== 'GET' && request.method !== 'HEAD')) return env.ASSETS.fetch(request);
-    let d; try{ d = await decide(env, keys, request.headers.get('Authorization')); }catch(e){ d = {ok: true, why: 'check-failed-allowed'}; }
+    let d; try{ d = await decide(env, keys, request.headers.get('Authorization')); }catch(e){ d = file === 'highrisk_data.json' ? {ok: false, why: 'check-failed'} : {ok: true, why: 'check-failed-allowed'}; }   // team-only draft: stays shut if the check fails
     if(!d.ok && mode === 'on') return new Response(JSON.stringify({error: 'plan', message: 'Your plan does not include this data.'}), {status: 403, headers: {'content-type': 'application/json', 'cache-control': 'no-store', 'x-ttm-gate': 'blocked-' + d.why}});
     const r = await env.ASSETS.fetch(new Request(url.origin + url.pathname + url.search, {method: request.method, headers: {}}));
     const out = new Response(r.body, r); out.headers.set('x-ttm-gate', (d.ok ? 'allowed-' : 'would-block-') + d.why); out.headers.set('cache-control', 'no-store'); return out;
