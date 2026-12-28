@@ -38,20 +38,26 @@ def xlsx_rows(blob):
                 out[-1] = re.sub(r"\s+", " ", ss[int(val)] if k == "s" and val else val).strip()
             yield sh.get("name"), out
 def parse_etps(blob):
-    """[[code, name]] of the exchange traded products in the monthly report: tables with an 'ASX Code' and a 'Type' column, ETP types only (listed companies, trusts and unlisted mFunds are skipped)."""
-    out, seen, head, cur, types = [], set(), None, None, {}
+    """[[code, name, category]] of the exchange traded products in the monthly report: tables with an 'ASX Code' and a 'Type' column, ETP types only (listed companies, trusts and unlisted mFunds are skipped)."""
+    out, seen, head, cur, types, cat = [], set(), None, None, {}, ""
     for sheet, r in xlsx_rows(blob):
-        if sheet != cur: cur, head = sheet, None
+        if sheet != cur: cur, head, cat = sheet, None, ""
         low = [x.lower() for x in r]
         if "asx code" in low and "type" in low:
             nm = next((k for k, x in enumerate(low) if "name" in x), None)
             head = (low.index("asx code"), low.index("type"), nm); print("ETP table on sheet", sheet, r[:6]); continue
         if not head or len(r) <= max(head[0], head[1], head[2] or 0): continue
         code, ty, name = r[head[0]].upper(), r[head[1]].upper(), r[head[2]] if head[2] is not None else ""
+        if not ty:   # a heading row such as "Equity - Global Sectors": the category of the funds below it
+            if re.match(r"[A-Za-z]", r[head[0]]) and len(r[head[0]]) < 50: cat = r[head[0]]
+            continue
         types.setdefault(sheet, {}).setdefault(ty, []).append(code)
         if ty in ETP_TYPES and re.fullmatch(r"(?=.*[A-Z])[A-Z0-9]{3,6}", code) and code not in seen:
-            seen.add(code); out.append([code, (name or code)[:48]])
-    for sh, d in types.items(): print("types on", sh + ":", {k: (len(v), v[:20]) for k, v in d.items()})
+            seen.add(code); out.append([code, (name or code)[:48], cat])
+    for sh, d in types.items(): print("types on", sh + ":", {k: (len(v), v[:8]) for k, v in d.items()})
+    n = {}
+    for x in out: n[x[2]] = n.get(x[2], 0) + 1
+    print("categories:", n)
     return out
 ETP_TYPES = {"ETF", "MF", "SP", "ETC", "ETMF", "ACTIVE", "ETP", "COMPLEX"}
 def etp_report():
@@ -98,7 +104,7 @@ try:
 except Exception as e:
     print("ASX list failed:", e); au = old.get("au", [])
 # Every ASX ETF comes from the ASX monthly investment products report. If it fails or looks cut short, last night's ETFs are kept.
-etf_au = [[x[0], x[1]] for x in old.get("au", []) + old.get("auf", []) if len(x) > 3 and x[3] == "ETFs"]
+etf_au = [[x[0], x[1], x[4] if len(x) > 4 else ""] for x in old.get("au", []) + old.get("auf", []) if len(x) > 3 and x[3] == "ETFs"]
 try:
     got = parse_etps(etp_report())
     print("ASX ETPs found:", len(got))
@@ -108,14 +114,15 @@ except Exception as e:
     print("ASX ETP list failed:", e)
 codes = {x[0] for x in etf_au}
 print("added by hand:", [x[0] for x in ETF_AU + ETF_AU2 if x[0] not in codes])
-etf_au += [x for x in ETF_AU + ETF_AU2 if x[0] not in codes]
+etf_au += [[x[0], x[1], ""] for x in ETF_AU + ETF_AU2 if x[0] not in codes]
 base = {x[0] for x in ETF_AU}
 au = [x for x in au if x[3] != "ETFs"]
 have_au = {x[0] for x in au}
-auf = [[c, n, 0, "ETFs"] for c, n in etf_au if c not in base and c not in have_au]   # the rest of the ASX ETFs, kept apart: LENS only shows them to the accounts allowed in ttmcharts.js (AX_WHO)
+cats = {c: k for c, n, k in etf_au}
+auf = [[c, n, 0, "ETFs", k] for c, n, k in etf_au if c not in base and c not in have_au]   # the rest of the ASX ETFs, kept apart: LENS only shows them to the accounts allowed in ttmcharts.js (AX_WHO)
 # ETFs are not in the screener or the ASX company directory, so they are added here (LENS charts any symbol Yahoo carries)
 for lst, etfs in ((us, ETF_US), (au, ETF_AU)):
     have = {x[0] for x in lst}
-    lst.extend([s_, n_, 0, "ETFs"] for s_, n_ in etfs if s_ not in have)
+    lst.extend([s_, n_, 0, "ETFs"] + ([cats.get(s_, "")] if lst is au else []) for s_, n_ in etfs if s_ not in have)
 json.dump({"asof": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "us": us, "au": au, "auf": auf}, open(OUT, "w"), separators=(",", ":"))
 print("us", len(us), "au", len(au), "extra ASX ETFs", len(auf))
