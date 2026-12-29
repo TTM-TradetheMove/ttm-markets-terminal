@@ -178,6 +178,7 @@ window.addEventListener('error', ev => { if(TRK.errs++ < 5) track('error', Strin
 const trkEnd = () => { if(!TRK.ready || TRK.ended) return; TRK.ended = true; trkDwell(); track('end', null, {dur: Math.round((Date.now() - TRK.t0) / 1000)}); trkFlush(true); };
 document.addEventListener('visibilitychange', () => { if(document.visibilityState === 'hidden'){ trkDwell(); trkFlush(true); } else { TRK.secT = Date.now(); } });
 window.addEventListener('pagehide', trkEnd);
+window.TTM_CHATPOLL = true;   // chat only: while a chat is open and the tab is showing, it checks for new messages (room every 5s, private every 10s). Set to false to stop it.
 window.TTM_NOPOLL = true;   // Supabase went over its free quota (Dec 2026): background polling is OFF. Set to false to bring live updates back.
 setInterval(() => { if(!window.TTM_NOPOLL && !document.hidden) trkFlush(); }, 8000);
 document.addEventListener('click', ev => { const t = ev.target; if(t && t.id === 'ttmTrkToggle'){ ev.preventDefault(); try{ if(localStorage.getItem('ttm_no_track') === '1') localStorage.removeItem('ttm_no_track'); else localStorage.setItem('ttm_no_track', '1'); }catch(err){} trkNote(); } });
@@ -1505,7 +1506,7 @@ function chatUi(){
       eb.addEventListener('click', ev => { const k = ev.target.closest && ev.target.closest('[data-ce]'); if(!k) return; const ti = $('chIn'), e0 = k.dataset.ce, a = ti.selectionStart == null ? ti.value.length : ti.selectionStart, z = ti.selectionEnd == null ? a : ti.selectionEnd; ti.value = ti.value.slice(0, a) + e0 + ti.value.slice(z); ti.focus(); ti.selectionStart = ti.selectionEnd = a + e0.length; }); } }
 
   const n = chUnread(); b.innerHTML = chLabel() + (n ? `<i>${n}</i>` : '');
-  if(!CH.t){ CH.t = setInterval(() => { if(!window.TTM_NOPOLL && !document.hidden) chatLoad(); }, 8000); chatLoad(); }
+  if(!CH.t){ CH.t = setInterval(() => { if(!document.hidden && (!window.TTM_NOPOLL || (window.TTM_CHATPOLL && CH.open))) chatLoad(); }, 10000); chatLoad(); }
   if(location.hash === '#chat'){ try{ history.replaceState(null, '', location.pathname + location.search); }catch(err){} chatToggle(true); }
 }
 const css5 = document.createElement('style');
@@ -2137,7 +2138,7 @@ window.addEventListener('resize', () => { if(document.body.classList.contains('r
 document.addEventListener('click', ev => { const t = ev.target && ev.target.closest ? ev.target.closest('#ttmCommBtn') : null; if(t && TERM !== 'crypto') t.href = commHref(); }, true);
 setTimeout(() => { try{ if(TERM === 'crypto' && $('rmApp') && new URLSearchParams(location.search).get('dock') === '1'){ const u = new URL(location.href); u.searchParams.delete('dock'); history.replaceState(null, '', u.pathname + u.search + u.hash); if(location.hash !== '#community') rmDock(true); } }catch(x){} }, 1600);
 setTimeout(() => { try{ if(TERM === 'crypto' && $('rmApp') && localStorage.getItem('ttm_rm_dock') === '1' && location.hash !== '#community' && window.innerWidth >= RMDW) rmDock(true); }catch(x){} }, 2200);
-function rmStart(){ if(!$('rmApp')) return; clearInterval(RM.timer); RM.timer = setInterval(() => { if(!window.TTM_NOPOLL && !document.hidden && rmLive()) rmLoad(false); }, 4000); }
+function rmStart(){ if(!$('rmApp')) return; clearInterval(RM.timer); RM.timer = setInterval(() => { if((!window.TTM_NOPOLL || window.TTM_CHATPOLL) && !document.hidden && rmLive()) rmLoad(false); }, 5000); }
 function rmAdminHtml(){ return `<div class="rr-card"><h3>Chat room mutes</h3><p class="calendar-note" style="margin:0 0 10px">Who can read and write each room is set in the access table above (rows "Chat room"). Muted members can still read but cannot post. Mute someone below, or press <b>mute</b> on any of their messages in the room. Delete any message with <b>delete</b> (tap twice).</p>
 <div style="display:flex;gap:8px;flex-wrap:wrap;margin:0 0 10px"><input id="rmMuteWho" placeholder="@X name or email" autocomplete="off" style="flex:1;min-width:180px"><select id="rmMuteRoom"><option value="all">All rooms</option><option value="free">Free room</option><option value="premium">Premium room</option><option value="pro">Pro room</option></select><button class="rr-btn sm" id="rmMuteBtn">Mute</button></div><p class="calendar-note" id="rmMuteNote" style="margin:0 0 8px"></p><div id="rmMutes"></div></div>`; }
 async function rmMute(uid, room){ const r = await api('/rest/v1/ttm_room_mutes', {method: 'POST', headers: {Prefer: 'resolution=ignore-duplicates,return=minimal'}, body: JSON.stringify({user_id: uid, room})}); rmMutesLoad(); return r.ok; }
