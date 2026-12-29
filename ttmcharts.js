@@ -2115,6 +2115,13 @@ async function tokBuild(){
   if(!res.bitgetf.some(i => i.s)) (TOK_FALL.bitget_perp || []).forEach(([t, l]) => sec(res.bitgetf, t, 'bitget_perp', l.map(z => z + 'USDT')));
   return res;
 }
+const T25 = ['BTC','ETH','XRP','BNB','SOL','TRX','DOGE','ADA','HYPE','BCH','LINK','XLM','ZEC','LTC','AVAX','SUI','HBAR','SHIB','TON','DOT','UNI','AAVE','NEAR','ENA','PEPE','ONDO','TAO','ARB','APT'];   // big coins by market cap, stablecoins left out; ones Binance Spot doesn't list are skipped
+let T25BUSY = false;
+async function top25Seed(force){ if(T25BUSY) return; const W = wlGet(); if(!force && W.t25) return; T25BUSY = true;
+  try{ const ls_ = await EX.binance_spot.list(), have = new Set(ls_.map(t => t.s)); if(!have.size) return; const out = []; T25.forEach(s => { if(out.length < 25 && have.has(s)) out.push(s); }); ls_.slice().sort((a, b) => b.vol - a.vol).forEach(t => { if(out.length < 25 && !out.includes(t.s) && !/^(USDC|FDUSD|TUSD|USDP|DAI|EUR|USD1|XUSD|BFUSD|RLUSD|PAXG)$/.test(t.s)) out.push(t.s); });
+    const items = out.map(s => ({s, ex: 'binance_spot'})), L = W.lists.find(l => l.name === 'Top 25 (Binance Spot)'); if(L) L.items = items; else W.lists.push({name: 'Top 25 (Binance Spot)', items});
+    W.t25 = 1; wlSave(W); wlRender(); }catch(e){} finally { T25BUSY = false; }
+}
 async function tokSeed(force){
   if(TOKBUSY) return; const W = wlGet(); if(!force && W.tokAt && Date.now() - W.tokAt < 7 * 864e5 && W.lists.some(l => l.auto === 'tok_bitgetf')) return; TOKBUSY = true;
   try{ const R = await tokBuild(); let did = false;
@@ -2125,7 +2132,7 @@ async function tokSeed(force){
       const hs = new Set(L.items.filter(i => i.sec != null && i.hide).map(i => i.sec)); L.items = items.map(i => i.s ? Object.assign({}, old.get(key(i)) || {}, i) : (hs.has(i.sec) ? Object.assign({hide: true}, i) : i)).concat(mine.length ? [{sec: 'Added by you'}, ...mine] : []); did = true; });
     if(did){ W.tokAt = Date.now(); wlSave(W); wlRender(); } }catch(e){} finally { TOKBUSY = false; }
 }
-function wlShow(on){ lsSet('wlopen', !!on); const p = $('tcWl'); if(!p) return; p.classList.toggle('on', !!on); const b = $('tcWlBtn'); if(b) b.classList.toggle('on', !!on); wlRender(); setTimeout(() => window.dispatchEvent(new Event('resize')), 30); if(on){ wlRefresh(); tokSeed(); bdLoad(true); } }
+function wlShow(on){ lsSet('wlopen', !!on); const p = $('tcWl'); if(!p) return; p.classList.toggle('on', !!on); const b = $('tcWlBtn'); if(b) b.classList.toggle('on', !!on); wlRender(); setTimeout(() => window.dispatchEvent(new Event('resize')), 30); if(on){ wlRefresh(); tokSeed(); top25Seed(); bdLoad(true); } }
 async function wlRefresh(){ const p = $('tcWl'); if(!S || !p || !p.classList.contains('on')) return; const W = wlGet(), xs = new Set([S.ex]); if(isAx(W.lists[W.cur])) xs.add('stocks_au'); W.lists[W.cur].items.forEach(i => { if(i.s) xs.add(wlEx(i, W.lists[W.cur])); }); for(const x of xs){ try{ if(EX[x]) S.list[x] = (await EX[x].list()).sort((a, b) => b.vol - a.vol); }catch(e){} } wlRender(); }
 const clHas = (sym, ex) => { try{ if(clGet().some(w => w.sym === sym && (!ex || !w.ex || w.ex === ex) && w.on && Object.keys(w.on).length)) return true; const M = ls('dal', {}) || {}; return Object.keys(M).some(k => (k === 'draw_' + sym || k.indexOf('draw_' + sym + '_') === 0) && M[k] && M[k].length); }catch(e){ return false; } };
 // Yellow tags on watchlist rows: LT = open TTM Hold (long-term call), LC = open Lev Call, MC = open Coin-M Call (perp rows), Lev = your own open leverage trade in your tracker on that exchange.
