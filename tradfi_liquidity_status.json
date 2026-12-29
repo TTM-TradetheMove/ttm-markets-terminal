@@ -1,20 +1,19 @@
 {
- "generated_at": "2026-12-29T02:02:43+00:00",
+ "generated_at": "2026-12-29T15:18:28+00:00",
  "bytes": 38686,
  "log_tail": [
   "nyfed SOMA: 395 rows",
   "nyfed RRP: 1890 rows via =2019-06-01&endDate=2026-12-29&operationTypes=Reverse%20Repo",
-  "fiscaldata TGA: 1763 rows",
   "  fetch failed https://data-api.ecb.europa.eu/service/data/ILM/W.U2.C.T000000.Z5.Z01.E?startPeriod=2019-0 (HTTPError 400) try 1",
+  "fiscaldata TGA: 1763 rows",
   "  fetch failed https://data-api.ecb.europa.eu/service/data/ILM/W.U2.C.T000000.Z5.Z01.E?startPeriod=2019-0 (HTTPError 400) try 2",
   "ecb assets W.U2.C.T000000.Z5.Z01.E: 0 rows (reply starts: '')",
+  "ecb assets W.U2.C.T000000.Z5.Z01: 395 rows",
   "  fetch failed https://fred.stlouisfed.org/graph/fredgraph.csv?id=M2SL&cosd=2018-01-01 (TimeoutError ) try 1",
   "  fetch failed https://fred.stlouisfed.org/graph/fredgraph.csv?id=JPNASSETS&cosd=2019-06-01 (TimeoutError ) try 1",
-  "  fetch failed https://data-api.ecb.europa.eu/service/data/ILM/W.U2.C.T000000.Z5.Z01?startPeriod=2019-06- (TimeoutError ) try 1",
-  "ecb assets W.U2.C.T000000.Z5.Z01: 394 rows",
   "  fetch failed https://fred.stlouisfed.org/graph/fredgraph.csv?id=JPNASSETS&cosd=2019-06-01 (TimeoutError ) try 2",
   "  fetch failed https://fred.stlouisfed.org/graph/fredgraph.csv?id=M2SL&cosd=2018-01-01 (TimeoutError ) try 2",
-  "rows: WALCL=395, WTREGEN=1763, RRPONTSYD=1890, ECB=394, BOJ=0, M2=0, EUR=1299, JPY=1299, BTC=3652, SPX=2512"
+  "rows: WALCL=395, WTREGEN=1763, RRPONTSYD=1890, ECB=395, BOJ=0, M2=0, EUR=1299, JPY=1299, BTC=3653, SPX=2513"
  ],
  "weeks": 364,
  "last": "2026-12-23",
