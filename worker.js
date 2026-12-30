@@ -9,6 +9,7 @@
 const FILES = {
   'tradfi_earnings.json': ['t:earnings'],
   'tradfi_liquidity.json': ['t:liquidity'],
+  'liquidity_risk.json': ['t:liquidity'],
   'tradfi_corr.json': ['t:crypto'],
   'tradfi_commodities.json': ['t:commodities'],
   'tradfi_terms.json': ['t:terms'],
