@@ -268,10 +268,10 @@ async function feedPoll(first){
 }
 async function feedPoll2(first){
   if(!USER || !PROF || PROF.plan !== 'pro' || PROF.is_admin || !on()) return;
-  let last = Math.max(ls('ttm_feed_seen', 0), +(PREFS && PREFS.feedseen) || 0); if(!last) last = Date.now() - 3 * 3600e3; const done = ls('ttm_feed_ids', []);
+  let last = Math.max(ls('ttm_feed_seen', 0), +(PREFS && PREFS.feedseen) || 0); if(!last){ lw('ttm_feed_seen', Date.now()); return; }   // first time on this device/account: start from now, never replay old moves const done = ls('ttm_feed_ids', []);
   const r = await api('/rest/v1/ttm_spot_feed?select=*&order=ts.asc&limit=20&ts=gt.' + encodeURIComponent(new Date(last).toISOString()));
   if(!r.ok || !Array.isArray(r.json) || !r.json.length){ if(first && !ls('ttm_feed_seen', 0)) lw('ttm_feed_seen', Date.now()); return; }
-  r.json.forEach(ev => { if(ev.id != null && (FEEDSHOWN.has(ev.id) || done.indexOf(ev.id) >= 0)) return; FEEDSHOWN.add(ev.id); done.push(ev.id); toast(ev); }); lw('ttm_feed_ids', done.slice(-60)); try{ const mx = Math.max.apply(null, r.json.map(z => new Date(z.ts || 0).getTime()).concat([0])); if(mx > (+PREFS.feedseen || 0)){ PREFS.feedseen = mx; syncPrefs(); } }catch(err){} lw('ttm_feed_seen', Math.max(last, new Date(r.json[r.json.length - 1].ts).getTime() + 2));
+  r.json.forEach(ev => { if(ev.id != null && (FEEDSHOWN.has(ev.id) || done.indexOf(ev.id) >= 0)) return; FEEDSHOWN.add(ev.id); done.push(ev.id); if(Date.now() - new Date(ev.ts || 0).getTime() > 30 * 60e3) return; toast(ev); }); lw('ttm_feed_ids', done.slice(-60)); try{ const mx = Math.max.apply(null, r.json.map(z => new Date(z.ts || 0).getTime()).concat([0])); if(mx > (+PREFS.feedseen || 0)){ PREFS.feedseen = mx; syncPrefs(); } }catch(err){} lw('ttm_feed_seen', Math.max(last, new Date(r.json[r.json.length - 1].ts).getTime() + 2));
 }
 function toast(ev){
   let box = $('ttmToasts'); if(!box){ box = document.createElement('div'); box.id = 'ttmToasts'; document.body.appendChild(box); }
