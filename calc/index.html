@@ -59,7 +59,7 @@ select{background:#17171c;color:var(--text);border:1px solid var(--line);border-
   <div class="warn" id="warn"></div>
   <div class="card"><h2>At your take profit</h2>
    <div class="kpis">
-    <div class="kpi"><small>Position size</small><strong id="pos">–</strong></div>
+    <div class="kpi"><small>Position size</small><strong id="pos">–</strong><div class="m" id="qty" style="font-size:12px"></div></div>
     <div class="kpi big"><small>Profit / loss</small><strong id="pl">–</strong></div>
     <div class="kpi big"><small>New balance</small><strong id="bal">–</strong></div>
     <div class="kpi"><small>Return on your money</small><strong id="roi">–</strong></div>
@@ -73,6 +73,11 @@ select{background:#17171c;color:var(--text);border:1px solid var(--line);border-
    <div class="leg"><span><i style="background:#e8b038"></i>Entry</span><span><i style="background:#3fb47a"></i>Take profit</span><span><i style="background:#e0554d"></i>Stop</span><span><i style="background:#ff9800"></i>Liquidation (approx, shown when close to price)</span><span><i style="background:#cfd2da"></i>Live price</span></div>
    <div class="kpis" style="margin-top:12px"><div class="kpi"><small>Liquidation price (approx)</small><strong id="liqp">–</strong></div><div class="kpi"><small>Wiped out at a move of</small><strong id="liq">–</strong></div></div>
   </div>
+  <div class="card"><h2>Road to a target (compounding, no losses)</h2>
+   <div class="grid"><label>Target balance ($)<input id="tgt" inputmode="decimal" value="1000000"></label><label>Starting balance ($)<input id="st" disabled></label></div>
+   <div class="kpis" style="margin-top:12px"><div class="kpi big"><small>Winning trades needed</small><strong id="nt">–</strong></div><div class="kpi"><small>Gain per trade</small><strong id="gpt">–</strong></div><div class="kpi"><small>Balance after last trade</small><strong id="lastb">–</strong></div></div>
+   <div style="overflow-x:auto;margin-top:10px"><table><thead><tr><th>Trade #</th><th>Start balance</th><th>Profit</th><th>End balance</th></tr></thead><tbody id="rt"></tbody></table></div>
+   <p class="note" style="margin-top:10px">Takes the return from your take profit above and assumes every trade makes exactly that, the whole balance is reinvested each time at the same leverage, and there are no losses, fees or slippage. Real trading has losing trades, so treat this as the arithmetic of compounding, not a plan or a forecast. Education only, not financial advice.</p></div>
   <div class="card"><h2>Same trade at other moves</h2><div style="overflow-x:auto"><table><thead><tr><th>Price move</th><th>Price</th><th>Profit / loss</th><th>New balance</th><th>Return</th></tr></thead><tbody id="tb"></tbody></table></div>
    <p class="note" style="margin-top:10px">Simple maths: profit = amount × leverage × move %, balance = amount + profit (never below 0). Ignores funding, slippage and the exchange's maintenance margin, so a real liquidation happens a little before the line shown. Prices are Bybit perpetual; the live price refreshes every few seconds. Education only, not financial advice.</p></div>
  </div></div>
@@ -88,6 +93,11 @@ const calc = mv => { const A = n0('amt'), L = n0('lev') || 1, fee = n0('fee') / 
 const liqOf = () => { const en = num('en'); return isFinite(en) ? en * (1 + (dir > 0 ? -1 : 1) / (n0('lev') || 1)) : NaN; };
 function paint(){ const en = num('en'), mv = n0('mv'), c = calc(mv), cls = c.pl >= 0 ? 'g' : 'r';
   $('pos').textContent = money(c.pos); $('pl').textContent = (c.pl > 0 ? '+' : '') + money(c.pl); $('pl').className = cls; $('bal').textContent = money(c.bal); $('bal').className = cls; $('roi').textContent = c.A ? pct(c.pl / c.A * 100) : '–'; $('roi').className = cls;
+  $('qty').textContent = isFinite(en) && en > 0 ? 'Quantity: ' + (c.pos / en).toLocaleString('en-US', {maximumSignificantDigits: 6}) + ' ' + sym().replace(/USDT$/, '') : '';
+  { const g = c.A > 0 ? c.pl / c.A : 0, T = n0('tgt'); $('st').value = c.A ? c.A.toLocaleString('en-US') : ''; $('gpt').textContent = c.A ? pct(g * 100) : '–';
+    if(!(g > 0) || !(T > c.A) || !(c.A > 0)){ $('nt').textContent = g > 0 ? '0' : 'n/a'; $('lastb').textContent = g > 0 ? money(c.A) : '–'; $('rt').innerHTML = '<tr><td colspan="4" class="m">' + (g > 0 ? 'Target is at or below your starting balance.' : 'Needs a take profit that makes money.') + '</td></tr>'; }
+    else { const n = Math.ceil(Math.log(T / c.A) / Math.log(1 + g) - 1e-9); let b = c.A, rows = ''; for(let i = 1; i <= n; i++){ const nb = b * (1 + g); if(n <= 40 || i <= 12 || i > n - 6 || i % 10 === 0) rows += '<tr' + (i === n ? ' class="cur"' : '') + '><td>' + i + '</td><td>' + money(b) + '</td><td class="g">+' + money(nb - b) + '</td><td>' + money(nb) + '</td></tr>'; else if(i === 13) rows += '<tr><td colspan="4" class="m">…</td></tr>'; b = nb; }
+      $('nt').textContent = n > 1000 ? '1000+' : String(n); $('lastb').textContent = money(b); $('rt').innerHTML = n > 1000 ? '' : rows; } }
   const lq = 100 / c.L; $('liq').textContent = (dir > 0 ? '−' : '+') + lq.toFixed(1) + '%'; const liqP = liqOf(); $('liqp').textContent = px(liqP);
   const w = $('warn'); if(c.pl <= -c.A + 1e-9 && c.A > 0){ w.style.display = 'block'; w.textContent = 'At this move the whole investment is lost (liquidated). Balance shows $0.00.'; } else w.style.display = 'none';
   const slv = num('sl'), slp = isFinite(slv) && isFinite(en) && en > 0 ? (slv / en - 1) * 100 : NaN, sc = $('slCard'); if(isFinite(slp)){ const x = calc(slp); sc.style.display = ''; const bad = x.pl > 0; if(bad){ w.style.display = 'block'; w.textContent = 'Your stop is on the profit side of your entry for a ' + (dir > 0 ? 'long (a long stop goes below entry)' : 'short (a short stop goes above entry)') + ', so it would lock in a gain, not limit a loss. Check the price.'; } $('slpl').textContent = (x.pl > 0 ? '+' : '') + money(x.pl); $('slpl').className = x.pl >= 0 ? 'g' : 'r'; $('slbal').textContent = money(x.bal); const risk = Math.abs(Math.min(0, x.pl)), rew = Math.max(0, c.pl); $('rr').textContent = risk > 0 ? (rew / risk).toFixed(2) + ' : 1' : '–'; } else sc.style.display = 'none';
@@ -98,7 +108,7 @@ function fromTp(){ const en = num('en'), tp = num('tp'); if(isFinite(en) && isFi
 function fromSlp(){ const en = num('en'), v = num('slp'); if(isFinite(en) && isFinite(v)) $('sl').value = fx(en * (1 - Math.abs(v) / 100 * dir)); else if(!$('slp').value) $('sl').value = ''; }
 function fromSl(){ const en = num('en'), v = num('sl'); if(isFinite(en) && isFinite(v) && en > 0) $('slp').value = (+((1 - v / en) * dir * 100).toFixed(3)); }
 const on = (id, fn) => $(id).addEventListener('input', () => { if(fn) fn(); paint(); });
-on('amt'); on('lev'); on('fee'); on('mv', fromMv); on('tp', fromTp); on('slp', fromSlp); on('sl', fromSl); on('en', () => { fromMv(); fromSlp(); });
+on('tgt'); on('amt'); on('lev'); on('fee'); on('mv', fromMv); on('tp', fromTp); on('slp', fromSlp); on('sl', fromSl); on('en', () => { fromMv(); fromSlp(); });
 document.querySelectorAll('.dir button').forEach(b => b.onclick = () => { dir = +b.dataset.d; document.querySelectorAll('.dir button').forEach(x => x.classList.remove('on')); b.classList.add('on'); $('mv').value = Math.abs(n0('mv')) * dir; fromMv(); if(isFinite(num('slp'))) fromSlp(); paint(); });
 function draw(){ const cv = $('cv'), r = cv.getBoundingClientRect(), dpr = window.devicePixelRatio || 1, W = Math.max(300, Math.round(r.width)), H = Math.round(r.height) || 420; if(cv.width !== W * dpr || cv.height !== H * dpr){ cv.width = W * dpr; cv.height = H * dpr; } const c = cv.getContext('2d'); c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, W, H);
   const en = num('en'), tp = num('tp'), sl = num('sl'), lv = [['Entry', en, '#e8b038', 0], ['TP', tp, '#3fb47a', 0], ['Stop', sl, '#e0554d', 0], ['Liq', liqOf(), '#ff9800', 1], ['Live', live, '#cfd2da', 2]].filter(x => isFinite(x[1]) && x[1] > 0);
