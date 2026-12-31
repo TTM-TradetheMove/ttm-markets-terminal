@@ -46,25 +46,29 @@ for s in SYMS:
         else:
             print(f"{s:7} {tf:4} NO DATA")
     if D and H:
-        off = (mh or {}).get("gmtoffset", 0) or 0
-        agg = {}
-        for t, o, h, l, c, v in H:
-            if None in (o, h, l, c):
-                continue
-            k = day(t - 6 * 3600 if "BTC" in s or "ETH" in s else t - 6 * 3600, off)  # session day approx (futures day starts 18:00 ET)
-            a = agg.setdefault(k, [o, h, l, c, 0]); a[1] = max(a[1], h); a[2] = min(a[2], l); a[3] = c; a[4] += (v or 0)
         offd = (md or {}).get("gmtoffset", 0) or 0
-        bad = tot = 0; ex = []
-        for t, o, h, l, c, v in D[-60:]:
-            k = day(t, offd)
-            if k not in agg or None in (h, l):
-                continue
-            tot += 1
-            a = agg[k]
-            if abs(a[1] - h) / h > 0.002 or abs(a[2] - l) / l > 0.002:
-                bad += 1
-                if len(ex) < 3: ex.append(f"{k}: daily H/L {h:.1f}/{l:.1f} vs hourly H/L {a[1]:.1f}/{a[2]:.1f}")
-        print(f"{s:7} compare last 60 daily bars to hourly rebuild: {bad} of {tot} differ by >0.2% in high or low" + ("".join("\n          " + e for e in ex)))
+        okH = [r for r in H if None not in r[1:5]]
+        # daily bars that contradict themselves (close/open outside the high-low range)
+        badD = sum(1 for r in D if None not in r[1:5] and r[2] > 0 and (r[4] > r[2] * 1.0000001 or r[4] < r[3] * 0.9999999 or r[1] > r[2] * 1.0000001 or r[1] < r[3] * 0.9999999))
+        lowEqOpen = sum(1 for r in D if None not in r[1:5] and r[2] > 0 and r[3] == r[1] and r[4] < r[1])
+        print(f"{s:7} daily bars that contradict themselves (close/open outside high-low): {badD} of {len(D)}; low equal to open while close is lower: {lowEqOpen}")
+        best = None
+        for sh in range(0, 24):
+            agg = {}
+            for t, o, h, l, c, v in okH:
+                k = day(t - sh * 3600, offd)
+                a = agg.setdefault(k, [o, h, l, c]); a[1] = max(a[1], h); a[2] = min(a[2], l); a[3] = c
+            bad = tot = 0
+            for t, o, h, l, c, v in D[-60:]:
+                k = day(t, offd)
+                if k in agg and h and l:
+                    tot += 1
+                    if abs(agg[k][1] - h) / h > 0.002 or abs(agg[k][2] - l) / l > 0.002:
+                        bad += 1
+            if tot and (best is None or bad < best[0]):
+                best = (bad, tot, sh)
+        if best:
+            print(f"{s:7} best hourly-to-daily grouping: shift {best[2]}h gives {best[0]} of {best[1]} daily bars differing by >0.2% in high or low")
     last = D[-3:] if D else []
     for t, o, h, l, c, v in last:
         print(f"          last daily {day(t, (md or {}).get('gmtoffset', 0) or 0)} O {o} H {h} L {l} C {c} V {v}")
