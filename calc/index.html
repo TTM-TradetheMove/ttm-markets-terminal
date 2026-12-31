@@ -22,46 +22,102 @@ tr.cur td{background:rgba(232,176,56,.08)}
 .warn{border:1px solid rgba(224,85,77,.5);background:rgba(224,85,77,.08);border-radius:12px;padding:10px 12px;color:#ff9a93;display:none}
 .note{color:var(--mute);font-size:12.5px;line-height:1.5}
 #gate{padding:40px 16px;text-align:center;color:var(--mute)}
+.wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:14px;align-items:start}@media(max-width:900px){.wrap{grid-template-columns:1fr}}
+.col{display:flex;flex-direction:column;gap:14px;min-width:0}
+main{max-width:1240px!important}
+select{background:#17171c;color:var(--text);border:1px solid var(--line);border-radius:10px;padding:8px 10px;font:inherit}
+.live{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-top:8px}.live strong{font-size:24px;font-variant-numeric:tabular-nums}.live button{background:transparent;border:1px solid var(--gold);color:var(--gold2);border-radius:999px;padding:4px 12px;font:inherit;font-size:12.5px;font-weight:700;cursor:pointer}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--mute);margin-right:6px}.dot.on{background:var(--g)}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#cv{width:100%;height:420px;display:block;border-radius:12px;background:#0e0e11;border:1px solid var(--line)}
+.leg{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--mute);margin-top:8px}.leg i{display:inline-block;width:14px;height:3px;border-radius:2px;margin-right:5px;vertical-align:middle}
 </style></head><body>
 <header><a class="back" href="../index.html">&larr; Terminal</a><img src="../img/logo0.png?v=2" alt="TTM"><div class="brand"><b>Return calculator</b><small>Owner only</small></div><span style="flex:1"></span><button class="acct-btn" id="acctBtn" style="display:none"></button></header>
 <div id="gate">Checking access…</div>
 <main id="app" style="display:none">
- <div class="card"><h1>What could a move return?</h1><div class="note">Enter the amount you put in, the leverage and the price move. Works for a long or a short. A worked sum, not a forecast.</div></div>
- <div class="card"><h2>Your trade</h2>
-  <div class="grid">
-   <label>Investment amount ($)<input id="amt" inputmode="decimal" value="1000"></label>
-   <label>Leverage (x)<input id="lev" inputmode="decimal" value="5"></label>
-   <label>% move in price<input id="mv" inputmode="decimal" value="10"></label>
-   <label>Fees, % of position (total, optional)<input id="fee" inputmode="decimal" value="0"></label>
+ <div class="card"><h1>What could a move return?</h1><div class="note">Pick a ticker, set your entry, take-profit and stop, and see the profit, new balance and the levels on the chart. A worked sum, not a forecast.</div></div>
+ <div class="wrap">
+ <div class="col">
+  <div class="card"><h2>Ticker and price</h2>
+   <div class="grid"><label>Ticker (Bybit perpetual)<input id="tk" list="tkl" value="BTCUSDT" autocomplete="off" spellcheck="false" style="text-transform:uppercase"></label>
+   <label>Chart timeframe<select id="tf"><option value="5">5m</option><option value="15" selected>15m</option><option value="60">1h</option><option value="240">4h</option><option value="D">1D</option></select></label></div>
+   <datalist id="tkl"></datalist>
+   <div class="live"><span><span class="dot" id="ld"></span><span class="m">Live price</span></span><strong id="lp">–</strong><button type="button" id="useLive">Use as entry</button></div>
   </div>
-  <div style="margin-top:12px"><div class="dir"><button type="button" class="on l" data-d="1">Long</button><button type="button" data-d="-1" class="s">Short</button></div> <span class="note" style="margin-left:8px">Long gains when price rises, short gains when it falls. Enter the move as the price change itself (use a minus for a drop).</span></div>
- </div>
- <div class="warn" id="warn"></div>
- <div class="card"><h2>Result</h2>
-  <div class="kpis">
-   <div class="kpi"><small>Position size</small><strong id="pos">–</strong></div>
-   <div class="kpi big"><small>Profit / loss</small><strong id="pl">–</strong></div>
-   <div class="kpi big"><small>New balance</small><strong id="bal">–</strong></div>
-   <div class="kpi"><small>Return on your money</small><strong id="roi">–</strong></div>
-   <div class="kpi"><small>Wiped out at about</small><strong id="liq">–</strong></div>
+  <div class="card"><h2>Your trade</h2>
+   <div class="grid">
+    <label>Investment amount ($)<input id="amt" inputmode="decimal" value="1000"></label>
+    <label>Leverage (x)<input id="lev" inputmode="decimal" value="5"></label>
+    <label>Entry price<input id="en" inputmode="decimal" value=""></label>
+    <label>Fees, % of position (optional)<input id="fee" inputmode="decimal" value="0"></label>
+   </div>
+   <div style="margin:12px 0"><div class="dir"><button type="button" class="on l" data-d="1">Long</button><button type="button" data-d="-1" class="s">Short</button></div></div>
+   <div class="pair"><label>Take profit price<input id="tp" inputmode="decimal"></label><label>% move to TP (price change)<input id="mv" inputmode="decimal" value="10"></label></div>
+   <div class="pair" style="margin-top:10px"><label>Stop loss price (optional)<input id="sl" inputmode="decimal"></label><label>% move to stop<input id="slp" inputmode="decimal" placeholder="e.g. -3"></label></div>
+   <div class="note" style="margin-top:8px">Type a take-profit price or a % and the other updates. The % is the price change itself: use a minus for a drop (a short's take profit is below entry).</div>
   </div>
+  <div class="warn" id="warn"></div>
+  <div class="card"><h2>At your take profit</h2>
+   <div class="kpis">
+    <div class="kpi"><small>Position size</small><strong id="pos">–</strong></div>
+    <div class="kpi big"><small>Profit / loss</small><strong id="pl">–</strong></div>
+    <div class="kpi big"><small>New balance</small><strong id="bal">–</strong></div>
+    <div class="kpi"><small>Return on your money</small><strong id="roi">–</strong></div>
+   </div>
+  </div>
+  <div class="card" id="slCard" style="display:none"><h2>At your stop</h2>
+   <div class="kpis"><div class="kpi"><small>Loss</small><strong id="slpl" class="r">–</strong></div><div class="kpi"><small>Balance</small><strong id="slbal">–</strong></div><div class="kpi"><small>Reward : risk</small><strong id="rr">–</strong></div></div></div>
  </div>
- <div class="card"><h2>Same trade at other moves</h2><div style="overflow-x:auto"><table><thead><tr><th>Price move</th><th>Profit / loss</th><th>New balance</th><th>Return</th></tr></thead><tbody id="tb"></tbody></table></div>
-  <p class="note" style="margin-top:10px">Simple maths: profit = amount × leverage × move %, balance = amount + profit (never below 0). It ignores funding, slippage, partial fills and the exchange's maintenance margin, so a real liquidation happens a little before the "wiped out" figure. Education only, not financial advice.</p></div>
+ <div class="col">
+  <div class="card"><h2 id="ctitle">Chart</h2><canvas id="cv"></canvas>
+   <div class="leg"><span><i style="background:#e8b038"></i>Entry</span><span><i style="background:#3fb47a"></i>Take profit</span><span><i style="background:#e0554d"></i>Stop</span><span><i style="background:#ff9800"></i>Liquidation (approx, shown when close to price)</span><span><i style="background:#cfd2da"></i>Live price</span></div>
+   <div class="kpis" style="margin-top:12px"><div class="kpi"><small>Liquidation price (approx)</small><strong id="liqp">–</strong></div><div class="kpi"><small>Wiped out at a move of</small><strong id="liq">–</strong></div></div>
+  </div>
+  <div class="card"><h2>Same trade at other moves</h2><div style="overflow-x:auto"><table><thead><tr><th>Price move</th><th>Price</th><th>Profit / loss</th><th>New balance</th><th>Return</th></tr></thead><tbody id="tb"></tbody></table></div>
+   <p class="note" style="margin-top:10px">Simple maths: profit = amount × leverage × move %, balance = amount + profit (never below 0). Ignores funding, slippage and the exchange's maintenance margin, so a real liquidation happens a little before the line shown. Prices are Bybit perpetual; the live price refreshes every few seconds. Education only, not financial advice.</p></div>
+ </div></div>
 </main>
 <script src="../accounts.js?v=1798692300"></script>
 <script>
 (function(){
-let dir = 1; const $ = id => document.getElementById(id), n = id => { const v = parseFloat(String($(id).value).replace(/,/g, '')); return isFinite(v) ? v : 0; };
+let dir = 1, live = 0, candles = [], tmr = null, ctr = 0; const $ = id => document.getElementById(id), num = id => { const v = parseFloat(String($(id).value).replace(/,/g, '')); return isFinite(v) ? v : NaN; }, n0 = id => { const v = num(id); return isFinite(v) ? v : 0; };
 const money = v => (v < 0 ? '−' : '') + '$' + Math.abs(v).toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2}), pct = v => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toFixed(1) + '%';
-const calc = mv => { const A = n('amt'), L = n('lev') || 1, fee = n('fee') / 100, pos = A * L, pl = Math.max(-A, pos * (mv / 100) * dir - pos * fee); return {A, L, pos, pl, bal: A + pl}; };
-function paint(){ const mv = n('mv'), c = calc(mv), cls = c.pl >= 0 ? 'g' : 'r';
+const px = v => !isFinite(v) ? '–' : v >= 100 ? v.toFixed(2) : v >= 1 ? v.toFixed(4) : v >= .01 ? v.toFixed(5) : v.toPrecision(4), fx = v => isFinite(v) ? String(+(v >= 100 ? v.toFixed(2) : v >= 1 ? v.toFixed(4) : v.toPrecision(5))) : '';
+const sym = () => $('tk').value.trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
+const calc = mv => { const A = n0('amt'), L = n0('lev') || 1, fee = n0('fee') / 100, pos = A * L, pl = Math.max(-A, pos * (mv / 100) * dir - pos * fee); return {A, L, pos, pl, bal: A + pl}; };
+const liqOf = () => { const en = num('en'); return isFinite(en) ? en * (1 + (dir > 0 ? -1 : 1) / (n0('lev') || 1)) : NaN; };
+function paint(){ const en = num('en'), mv = n0('mv'), c = calc(mv), cls = c.pl >= 0 ? 'g' : 'r';
   $('pos').textContent = money(c.pos); $('pl').textContent = (c.pl > 0 ? '+' : '') + money(c.pl); $('pl').className = cls; $('bal').textContent = money(c.bal); $('bal').className = cls; $('roi').textContent = c.A ? pct(c.pl / c.A * 100) : '–'; $('roi').className = cls;
-  const lq = 100 / c.L; $('liq').textContent = (dir > 0 ? '−' : '+') + lq.toFixed(1) + '% price move'; const w = $('warn'); if(c.pl <= -c.A + 1e-9 && c.A > 0){ w.style.display = 'block'; w.textContent = 'At this move the whole investment is lost (liquidated). Balance shows $0.00.'; } else w.style.display = 'none';
+  const lq = 100 / c.L; $('liq').textContent = (dir > 0 ? '−' : '+') + lq.toFixed(1) + '%'; const liqP = liqOf(); $('liqp').textContent = px(liqP);
+  const w = $('warn'); if(c.pl <= -c.A + 1e-9 && c.A > 0){ w.style.display = 'block'; w.textContent = 'At this move the whole investment is lost (liquidated). Balance shows $0.00.'; } else w.style.display = 'none';
+  const slp = num('slp'), sc = $('slCard'); if(isFinite(slp)){ const x = calc(slp); sc.style.display = ''; $('slpl').textContent = (x.pl > 0 ? '+' : '') + money(x.pl); $('slpl').className = x.pl >= 0 ? 'g' : 'r'; $('slbal').textContent = money(x.bal); const risk = Math.abs(Math.min(0, x.pl)), rew = Math.max(0, c.pl); $('rr').textContent = risk > 0 ? (rew / risk).toFixed(2) + ' : 1' : '–'; } else sc.style.display = 'none';
   const base = [-50, -20, -10, -5, -2, -1, 1, 2, 5, 10, 20, 50], list = base.slice(); if(list.indexOf(mv) < 0 && mv) list.push(mv); list.sort((a, b) => a - b);
-  $('tb').innerHTML = list.map(m => { const x = calc(m), k = x.pl >= 0 ? 'g' : 'r'; return '<tr' + (m === mv ? ' class="cur"' : '') + '><td><b>' + pct(m) + '</b>' + (m === mv ? ' <span class="m">(yours)</span>' : '') + '</td><td class="' + k + '">' + (x.pl > 0 ? '+' : '') + money(x.pl) + '</td><td>' + money(x.bal) + '</td><td class="' + k + '">' + (x.A ? pct(x.pl / x.A * 100) : '–') + '</td></tr>'; }).join(''); }
-['amt', 'lev', 'mv', 'fee'].forEach(id => $(id).addEventListener('input', paint));
-document.querySelectorAll('.dir button').forEach(b => b.onclick = () => { dir = +b.dataset.d; document.querySelectorAll('.dir button').forEach(x => x.classList.remove('on')); b.classList.add('on'); paint(); });
-let tries = 0; const chk = () => { let ok = false, ready = false; try{ ready = !!window.ttmIsAdmin; ok = ready && window.ttmIsAdmin(); }catch(e){} if(ok){ $('gate').style.display = 'none'; $('app').style.display = 'flex'; paint(); return; } if(++tries > 25){ $('gate').textContent = ready ? 'This page is for the owner only.' : 'Sign in as the owner to use this page.'; return; } setTimeout(chk, 300); };
+  $('tb').innerHTML = list.map(m => { const x = calc(m), k = x.pl >= 0 ? 'g' : 'r'; return '<tr' + (m === mv ? ' class="cur"' : '') + '><td><b>' + pct(m) + '</b>' + (m === mv ? ' <span class="m">(yours)</span>' : '') + '</td><td>' + (isFinite(en) ? px(en * (1 + m / 100)) : '–') + '</td><td class="' + k + '">' + (x.pl > 0 ? '+' : '') + money(x.pl) + '</td><td>' + money(x.bal) + '</td><td class="' + k + '">' + (x.A ? pct(x.pl / x.A * 100) : '–') + '</td></tr>'; }).join(''); draw(); }
+function fromMv(){ const en = num('en'), mv = num('mv'); if(isFinite(en) && isFinite(mv)) $('tp').value = fx(en * (1 + mv / 100)); }
+function fromTp(){ const en = num('en'), tp = num('tp'); if(isFinite(en) && isFinite(tp) && en > 0) $('mv').value = (+((tp / en - 1) * 100).toFixed(3)); }
+function fromSlp(){ const en = num('en'), v = num('slp'); if(isFinite(en) && isFinite(v)) $('sl').value = fx(en * (1 + v / 100)); else if(!$('slp').value) $('sl').value = ''; }
+function fromSl(){ const en = num('en'), v = num('sl'); if(isFinite(en) && isFinite(v) && en > 0) $('slp').value = (+((v / en - 1) * 100).toFixed(3)); }
+const on = (id, fn) => $(id).addEventListener('input', () => { if(fn) fn(); paint(); });
+on('amt'); on('lev'); on('fee'); on('mv', fromMv); on('tp', fromTp); on('slp', fromSlp); on('sl', fromSl); on('en', () => { fromMv(); fromSlp(); });
+document.querySelectorAll('.dir button').forEach(b => b.onclick = () => { dir = +b.dataset.d; document.querySelectorAll('.dir button').forEach(x => x.classList.remove('on')); b.classList.add('on'); $('mv').value = Math.abs(n0('mv')) * dir; fromMv(); if(isFinite(num('slp'))){ $('slp').value = -Math.abs(num('slp')) * dir; fromSlp(); } paint(); });
+function draw(){ const cv = $('cv'), r = cv.getBoundingClientRect(), dpr = window.devicePixelRatio || 1, W = Math.max(300, Math.round(r.width)), H = Math.round(r.height) || 420; if(cv.width !== W * dpr || cv.height !== H * dpr){ cv.width = W * dpr; cv.height = H * dpr; } const c = cv.getContext('2d'); c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, W, H);
+  const en = num('en'), tp = num('tp'), sl = num('sl'), lv = [['Entry', en, '#e8b038', 0], ['TP', tp, '#3fb47a', 0], ['Stop', sl, '#e0554d', 0], ['Liq', liqOf(), '#ff9800', 1], ['Live', live, '#cfd2da', 2]].filter(x => isFinite(x[1]) && x[1] > 0);
+  const cs = candles.slice(-120); if(!cs.length && !lv.length){ c.fillStyle = '#9a968c'; c.font = '14px system-ui'; c.fillText('Pick a ticker to load the chart', 20, 30); return; }
+  let hi = -1e18, lo = 1e18; cs.forEach(k => { hi = Math.max(hi, k.h); lo = Math.min(lo, k.l); }); lv.forEach(x => { if(x[0] !== 'Liq'){ hi = Math.max(hi, x[1]); lo = Math.min(lo, x[1]); } }); const sp = Math.max(hi - lo, 1e-9); for(let q = lv.length - 1; q >= 0; q--) if(lv[q][0] === 'Liq'){ if(lv[q][1] < lo - sp * .6 || lv[q][1] > hi + sp * .6) lv.splice(q, 1); else { hi = Math.max(hi, lv[q][1]); lo = Math.min(lo, lv[q][1]); } } if(hi <= lo) hi = lo * 1.01 + 1; const pad = (hi - lo) * .06; hi += pad; lo -= pad;
+  const L = 8, R = 92, T = 10, B = 14, pw = W - L - R, ph = H - T - B, Y = v => T + (hi - v) / (hi - lo) * ph, n = Math.max(cs.length, 1), bw = pw / n;
+  c.strokeStyle = '#1d1d22'; c.fillStyle = '#7d8190'; c.font = '11px system-ui'; for(let i = 0; i <= 5; i++){ const v = lo + (hi - lo) * i / 5, y = Y(v); c.beginPath(); c.moveTo(L, y); c.lineTo(W - R, y); c.stroke(); c.fillText(px(v), W - R + 6, y + 4); }
+  if(isFinite(en) && isFinite(tp)){ c.fillStyle = 'rgba(63,180,122,.10)'; c.fillRect(L, Math.min(Y(en), Y(tp)), pw, Math.abs(Y(en) - Y(tp))); } if(isFinite(en) && isFinite(sl)){ c.fillStyle = 'rgba(224,85,77,.10)'; c.fillRect(L, Math.min(Y(en), Y(sl)), pw, Math.abs(Y(en) - Y(sl))); }
+  cs.forEach((k, i) => { const x = L + i * bw + bw / 2, up = k.c >= k.o; c.strokeStyle = c.fillStyle = up ? '#3fb47a' : '#e0554d'; c.beginPath(); c.moveTo(x, Y(k.h)); c.lineTo(x, Y(k.l)); c.stroke(); const y1 = Y(Math.max(k.o, k.c)), y2 = Y(Math.min(k.o, k.c)); c.fillRect(x - Math.max(1, bw * .35), y1, Math.max(2, bw * .7), Math.max(1, y2 - y1)); });
+  lv.forEach(x => { const y = Y(x[1]); c.strokeStyle = x[2]; c.lineWidth = x[0] === 'Entry' ? 1.8 : 1.3; c.setLineDash(x[3] === 1 ? [6, 4] : x[3] === 2 ? [2, 3] : []); c.beginPath(); c.moveTo(L, y); c.lineTo(W - R, y); c.stroke(); c.setLineDash([]); c.lineWidth = 1; c.fillStyle = x[2]; c.fillRect(W - R + 1, y - 8, R - 2, 16); c.fillStyle = '#000'; c.font = '700 10.5px system-ui'; c.fillText(x[0] + ' ' + px(x[1]), W - R + 4, y + 3.5); c.font = '11px system-ui'; }); }
+const BY = 'https://api.bybit.com/v5/market/';
+async function loadList(){ try{ const j = await (await fetch(BY + 'tickers?category=linear')).json(), l = j.result.list.filter(t => /USDT$/.test(t.symbol)).sort((a, b) => +b.turnover24h - +a.turnover24h).slice(0, 400); $('tkl').innerHTML = l.map(t => '<option value="' + t.symbol + '">').join(''); }catch(e){} }
+async function loadPrice(){ const s = sym(); if(!s) return; try{ const j = await (await fetch(BY + 'tickers?category=linear&symbol=' + s)).json(), t = j.result.list[0]; if(t && s === sym()){ live = +t.lastPrice; $('lp').textContent = px(live); $('ld').className = 'dot on'; if(!isFinite(num('en'))) useLive(); else draw(); } }catch(e){ $('ld').className = 'dot'; $('lp').textContent = 'unavailable'; } }
+async function loadCandles(){ const s = sym(); if(!s) return; $('ctitle').textContent = s + ' · ' + $('tf').selectedOptions[0].textContent; try{ const j = await (await fetch(BY + 'kline?category=linear&symbol=' + s + '&interval=' + $('tf').value + '&limit=150')).json(); if(s !== sym()) return; candles = j.result.list.map(k => ({t: +k[0], o: +k[1], h: +k[2], l: +k[3], c: +k[4]})).reverse(); }catch(e){ candles = []; } draw(); }
+function useLive(){ if(live > 0){ $('en').value = fx(live); fromMv(); fromSlp(); paint(); } }
+$('useLive').onclick = useLive;
+$('tk').addEventListener('change', () => { live = 0; $('lp').textContent = '–'; $('ld').className = 'dot'; $('en').value = ''; $('tp').value = ''; candles = []; loadCandles(); loadPrice(); });
+$('tf').addEventListener('change', loadCandles); window.addEventListener('resize', draw);
+function start(){ loadList(); loadCandles(); loadPrice(); clearInterval(tmr); tmr = setInterval(() => { loadPrice(); if(++ctr % 8 === 0) loadCandles(); }, 4000); }
+let tries = 0; const chk = () => { let ok = false, ready = false; try{ ready = !!window.ttmIsAdmin; ok = ready && window.ttmIsAdmin(); }catch(e){} if(ok){ $('gate').style.display = 'none'; $('app').style.display = 'flex'; paint(); start(); return; } if(++tries > 25){ $('gate').textContent = ready ? 'This page is for the owner only.' : 'Sign in as the owner to use this page.'; return; } setTimeout(chk, 300); };
 chk(); })();
 </script></body></html>
