@@ -272,9 +272,10 @@ const HLG = [
   {id: 'w', n: 'Weekly', c: '#4aa3ff', L: [['w_o', 'Weekly Open', 0], ['w_h', 'Prev Week High', 1], ['w_l', 'Prev Week Low', 1], ['w_c', 'Prev Week Close', 0]]},
   {id: 'm', n: 'Monthly', c: '#b18cff', L: [['m_o', 'Monthly Open', 0], ['m_h', 'Prev Month High', 1], ['m_l', 'Prev Month Low', 1], ['m_c', 'Prev Month Close', 0]]},
   {id: 'q', n: 'Quarterly', c: '#ff9f43', L: [['q_o', 'Quarterly Open', 0], ['q_h', 'Prev Quarter High', 0], ['q_l', 'Prev Quarter Low', 0], ['q_c', 'Prev Quarter Close', 0]]},
-  {id: 'y', n: 'Yearly', c: '#ff6b9d', L: [['y_o', 'Yearly Open', 0], ['y_h', 'Prev Year High', 0], ['y_l', 'Prev Year Low', 0], ['y_c', 'Prev Year Close', 0]]}
+  {id: 'y', n: 'Yearly', c: '#ff6b9d', L: [['y_o', 'Yearly Open', 0], ['y_h', 'Prev Year High', 0], ['y_l', 'Prev Year Low', 0], ['y_c', 'Prev Year Close', 0]]},
+  {id: 'btc', n: 'BTC on-chain (Bitcoin charts only)', c: '#ff9800', L: [['b_rp', 'Realized Price', 0], ['b_bp', 'Balanced Price', 0, '#b07cff']]}
 ];
-const HLL = []; HLG.forEach(g => g.L.forEach(z => HLL.push({k: z[0], n: z[1], on: z[2], g: g.id, c: g.c, open: /_o$/.test(z[0]) || /_c$/.test(z[0]) ? true : false})));
+const HLL = []; HLG.forEach(g => g.L.forEach(z => HLL.push({k: z[0], n: z[1], on: z[2], g: g.id, c: z[3] || g.c, open: /_o$/.test(z[0]) || /_c$/.test(z[0]) ? true : false})));
 const hlvCfg = () => { const u = LSX().ls('hlvcfg', {}) || {}, o = {}; HLL.forEach(l => { const x = u[l.k] || {}; o[l.k] = {on: x.on == null ? !!l.on : !!x.on, col: x.col || l.c}; }); o._lab = u._lab == null ? true : !!u._lab; o._pr = u._pr == null ? true : !!u._pr; return o; };
 function hlvLevels(D){ const out = {}; if(!D || D.length < 3) return out; const m = dayMon(D), w = dayWke(D);
   if(m){ out.mh = {v: m.hi, t0: m.t0, from: m.t0 + 864e5}; out.ml = {v: m.lo, t0: m.t0, from: m.t0 + 864e5}; } if(w){ out.wh = {v: w.hi, t0: w.t0, from: w.t0 + 2 * 864e5}; out.wl = {v: w.lo, t0: w.t0, from: w.t0 + 2 * 864e5}; }
@@ -282,9 +283,10 @@ function hlvLevels(D){ const out = {}; if(!D || D.length < 3) return out; const 
   return out; }
 function hlvDaily(a){ const S = a.S, key = S.ex + ':' + S.sym; let e = KL[key]; if(!e || (Date.now() - e.t > 9e5 && !e.busy)){ if(!e) e = KL[key] = {t: 0, D: null, busy: false}; e.busy = true; try{ a.daily(S.sym, 1000).then(D => { e.D = D; e.t = Date.now(); e.busy = false; a.repaint(); }).catch(() => { e.busy = false; e.t = Date.now(); }); }catch(x){ e.busy = false; e.t = Date.now(); } } return e.D; }
 push({id: 'hlv', name: 'High & Low Levels (TTM)', pane: 'overlay', ttm: true, calc: () => null, ver: () => JSON.stringify(LSX().ls('hlvcfg', {})),
-  alerts: lvX(HLL.map(l => ({k: l.k, name: 'Price touched ' + l.n}))),
+  alerts: lvX(HLL.filter(l => l.g !== 'btc').map(l => ({k: l.k, name: 'Price touched ' + l.n}))),
   alertHits: r => { const S = lvS(), e = S && KL[S.ex + ':' + S.sym]; if(!e || !e.D) return []; const V = hlvLevels(e.D); return lvHits(r, HLL.filter(l => V[l.k]).map(l => ({k: l.k, v: V[l.k].v, from: V[l.k].from}))); },
   over: a => { const {c, g, X, Y, d} = a; if(!d.length) return; const D = hlvDaily(a); if(!D) return; const V = hlvLevels(D), cf = hlvCfg(), step = d.length > 1 ? d[1].t - d[0].t : 36e5, T = [];
+    if((cf.b_rp.on || cf.b_bp.on) && bocSym(a.S)){ const jb = bocPrep(jget('btc_realized.json', a)); if(jb && jb.d && jb.d.length){ V.b_rp = {v: jb.d[jb.d.length - 1][1], t0: d[0].t, from: d[0].t}; if(jb._bl > 0) V.b_bp = {v: jb._bl, t0: d[0].t, from: d[0].t}; } }
     c.save(); c.beginPath(); c.rect(0, g.mT, g.pw, g.mB - g.mT); c.clip();
     HLL.forEach(l => { const q = cf[l.k], z = V[l.k]; if(!q.on || !z) return; const y = Y(z.v); if(y < g.mT - 4 || y > g.mB + 4) return; const x0 = Math.max(0, X((z.t0 - d[0].t) / step)); if(x0 > g.pw) return;
       c.strokeStyle = q.col; c.lineWidth = l.open ? 1.6 : 1.3; c.setLineDash(l.open ? [] : [7, 4]); c.beginPath(); c.moveTo(x0, y); c.lineTo(g.pw, y); c.stroke(); c.setLineDash([]); T.push({y, col: q.col, n: l.n, p: cf._pr ? a.fx(z.v) : ''}); });
@@ -836,23 +838,25 @@ if(HLV) push({id: 'holdlv', name: 'LTIC levels', always: true, pane: 'overlay', 
     if(HLV.zl && HLV.zh){ const y1 = Y(HLV.zh), y2 = Y(HLV.zl); c.fillStyle = 'rgba(63,180,122,.14)'; c.fillRect(0, y1, g.pw, y2 - y1); c.font = '700 10px system-ui,sans-serif'; c.textAlign = 'right'; c.fillStyle = '#3fb47a'; c.fillText('HOLDS ZONE ' + pf(HLV.zl) + ' to ' + pf(HLV.zh), g.pw - 6, y1 + 12); }
     [['iv', 'INVALIDATION', '#e5534b'], ['t1', 'TARGET 1', '#3fb97a'], ['t2', 'TARGET 2', '#3fb97a'], ['t3', 'TARGET 3', '#3fb97a']].concat([1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(n => ['e' + n, 'ENTRY ' + n, '#2fc4b2'])).concat([ ['av', 'AVG ENTRY', '#e8b038'], ['sl', 'STOP LOSS', '#e5534b'], ['q1', 'TP 1', '#3fb97a'], ['q2', 'TP 2', '#3fb97a'], ['q3', 'TP 3', '#3fb97a'], ['lq', 'LIQUIDATION', '#d86be8']]).forEach(l => { const ovv = window.ttmHLVOv && window.ttmHLVOv[l[0]], v = ovv != null ? ovv : HLV[l[0]]; if(!v) return; const y = Y(v); if(HLV._cid && y >= g.mT && y <= g.mB && (l[0] === 'sl' || /^q[123]$/.test(l[0]) || /^e\d+$/.test(l[0]))) window.ttmHLVR.push({k: l[0], y}); c.strokeStyle = l[2]; c.lineWidth = 1.3; c.setLineDash([6, 4]); c.beginPath(); c.moveTo(0, y); c.lineTo(g.pw, y); c.stroke(); c.setLineDash([]); c.fillStyle = l[2]; c.font = '700 10px system-ui,sans-serif'; c.textAlign = 'right'; c.fillText(l[1] + ' ' + pf(v) + (HLV._cid && window.ttmHLVR.some(r => r.k === l[0]) ? ' \u21D5' : ''), g.pw - 6, y - 3); });
     c.restore(); }});
-/* 102. BTC realized price + balanced price (TTM). Realized price = average on-chain cost basis of all coins (Coin Metrics realized cap / supply, daily, btc_onchain.json).
-   Balanced price (realized price minus transferred price) is a deep-bear floor model; it is typed in by hand in btc_balanced_manual.json (a published level, dated), not calculated by TTM.
+/* 102. BTC realized price + balanced price (TTM). Data: btc_realized.json (scripts/update_realized.py, refreshed every 6 hours). Realized price = average on-chain cost basis of all coins.
+   Balanced price = realized price minus transferred price (Puell model), calculated by TTM from coin days destroyed.
    BTC charts only. Past data, educational, not a forecast or financial advice. */
 const bocSym = S => /^BTC(USDT?|USDC|USD|PERP)?$/.test(String((S && S.sym) || '').toUpperCase().replace(/[^A-Z0-9]/g, ''));
-const bocPrep = j => { if(!j || !j.d || j._m) return j; j._m = {}; j.d.forEach(r => { j._m[r[0]] = r[1]; }); const n = j.d.length; let k = n - 1, below = 0; while(k >= 0 && j.d[k][2] < j.d[k][1]){ below++; k--; }
+const bocPrep = j => { if(j && j.series && !j.d){ j.d = j.series.map(r => [r[0], r[2], r[1]]); j._b = {}; (j.balanced || []).forEach(r => { j._b[r[0]] = r[1]; }); j._bl = j.balanced && j.balanced.length ? j.balanced[j.balanced.length - 1][1] : null; }
+  if(!j || !j.d || j._m) return j; j._m = {}; j.d.forEach(r => { j._m[r[0]] = r[1]; }); const n = j.d.length; let k = n - 1, below = 0; while(k >= 0 && j.d[k][2] < j.d[k][1]){ below++; k--; }
   j._below = below; const st = []; let run = 0, s0 = 0; j.d.forEach((r, i) => { if(r[2] < r[1]){ if(!run) s0 = i; run++; } else { if(run >= 30) st.push({n: run, a: j.d[s0][0], b: j.d[i - 1][0]}); run = 0; } }); j._st = st.sort((p, q) => q.n - p.n).slice(0, 3); return j; };
-push({id: 'btcon', name: 'BTC realized price + balanced price (TTM)', pane: 'overlay', calc: () => null, colNames: {'255,152,0': 'Realized price', '176,124,255': 'Balanced price (typed in)'},
-  over: a => { const {c, g, d, i0, i1, S} = a; if(d.length < 2 || !bocSym(S)) return; const j = bocPrep(jget('btc_onchain.json', a)); if(!j || !j.d) return;
-    const s = [], B = j.balanced && j.balanced.price > 0 ? j.balanced.price : null, bs = []; let last = null;
-    for(let i = i0; i <= i1; i++){ if(!d[i]) continue; const dk = new Date(d[i].t).toISOString().slice(0, 10); let v = j._m[dk]; if(v == null) v = last; else last = v; s[i] = v == null ? null : v; if(B) bs[i] = B; }
+push({id: 'btcon', name: 'BTC realized price + balanced price (TTM)', pane: 'overlay', calc: () => null, colNames: {'255,152,0': 'Realized price', '176,124,255': 'Balanced price (TTM model)'},
+  over: a => { const {c, g, d, i0, i1, S} = a; if(d.length < 2 || !bocSym(S)) return; const j = bocPrep(jget('btc_realized.json', a)); if(!j || !j.d) return;
+    const s = [], B = j._bl > 0 ? j._bl : null, bs = []; let last = null, lastB = null;
+    for(let i = i0; i <= i1; i++){ if(!d[i]) continue; const dk = new Date(d[i].t).toISOString().slice(0, 10); let v = j._m[dk]; if(v == null) v = last; else last = v; s[i] = v == null ? null : v; let bv = j._b[dk]; if(bv == null) bv = lastB; else lastB = bv; if(bv != null) bs[i] = bv; }
     c.save(); c.beginPath(); c.rect(0, g.mT, g.pw, g.mB - g.mT); c.clip(); line(a, s, '#ff9800', 2); if(B){ c.setLineDash([6, 4]); line(a, bs, '#b07cff', 1.5); c.setLineDash([]); } c.restore();
     if(a.axTag){ const li = Math.min(i1, d.length - 1); if(s[li] != null) a.axTag(s[li], '#ff9800'); if(B) a.axTag(B, '#b07cff'); } },
-  panel: a => { if(!bocSym(a.S)) return null; const j = bocPrep(jget('btc_onchain.json', a)); if(!j || !j.d || !j.d.length) return {pos: 'bl', title: 'BTC realized price', rows: [[['Loading, or the data job has not run yet', '#8b8f9a']]]};
-    const l = j.d[j.d.length - 1], rp = l[1], px = l[2], pc = (px / rp - 1) * 100, B = j.balanced && j.balanced.price > 0 ? j.balanced.price : null, fm = v => '$' + Math.round(v).toLocaleString();
+  panel: a => { if(!bocSym(a.S)) return null; const j = bocPrep(jget('btc_realized.json', a)); if(!j || !j.d || !j.d.length) return {pos: 'bl', title: 'BTC realized price', rows: [[['Loading, or the data job has not run yet', '#8b8f9a']]]};
+    const l = j.d[j.d.length - 1], rp = l[1], px = l[2], pc = (px / rp - 1) * 100, B = j._bl > 0 ? j._bl : null, fm = v => '$' + Math.round(v).toLocaleString();
     const rows = [[['Realized price', '#ff9800'], [fm(rp), '#ff9800']], [['BTC vs realized', '#e8e8ea'], [(pc >= 0 ? '+' : '') + pc.toFixed(1) + '%', pc >= 0 ? '#3fb97a' : '#e5534b']]];
     if(j._below > 0) rows.push([['Days below realized', '#e8e8ea'], [String(j._below), '#e5534b']]);
-    if(B) rows.push([['Balanced (typed in)', '#b07cff'], [fm(B) + ' (' + ((B / px - 1) * 100).toFixed(0) + '%)', '#b07cff']]);
+    if(B) rows.push([['Balanced (TTM model)', '#b07cff'], [fm(B) + ' (' + ((B / px - 1) * 100).toFixed(0) + '%)', '#b07cff']]);
+    if(j.realized_as_of) rows.push([['Realized price data to', '#8b8f9a'], [String(j.realized_as_of), '#8b8f9a']]);
     (j._st || []).forEach(z => rows.push([['Past: ' + z.a.slice(0, 7) + ' to ' + z.b.slice(0, 7), '#8b8f9a'], [z.n + ' days below', '#8b8f9a']]));
     return {pos: 'bl', title: 'BTC on-chain · ' + l[0], rows}; }});
 })();
