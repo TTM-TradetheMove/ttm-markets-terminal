@@ -163,6 +163,16 @@ EX.ttm_metals = {n: 'TTM Metals (gold, silver, copper and more)', stk: 1, def: '
   list: async () => { let live = []; try{ const t = await EX.bybit_perp.list(); const have = new Set((t || []).map(x => x.s)); live = Object.keys(MLIVE).filter(k => have.has(k)); }catch(e){} let i = 0;
     return MTL.map(x => ({s: x[0], n: x[2], vol: 1e12 - i++, chg: 0, px: 0})).concat(Object.keys(MRAT).map(k => ({s: k, n: MRAT[k][2], vol: 1e12 - i++, chg: 0, px: 0}))).concat(live.map(k => ({s: k, n: MLIVE[k], vol: 1e12 - i++, chg: 0, px: 0}))); },
   candles: (s, tf, n, end) => MLIVE[s] ? EX.bybit_perp.candles(s, tf, n, end) : MRAT[s] ? mtlRatio(s, tf, n, end) : mtlLeg(s, tf, n, end)};
+/* ---- CME Group futures (TradingView-style front-month names: ES1!, NQ1!, GC1! ...). Yahoo Finance continuous front-month contracts via the stock relay, delayed ~15 min, closed weekends ---- */
+const CME = [['ES1!', 'ES=F', 'E-mini S&P 500'], ['NQ1!', 'NQ=F', 'E-mini Nasdaq-100'], ['YM1!', 'YM=F', 'E-mini Dow'], ['RTY1!', 'RTY=F', 'E-mini Russell 2000'], ['MES1!', 'MES=F', 'Micro E-mini S&P 500'], ['MNQ1!', 'MNQ=F', 'Micro E-mini Nasdaq-100'],
+  ['ZN1!', 'ZN=F', '10-year T-Note'], ['ZB1!', 'ZB=F', '30-year T-Bond'], ['ZF1!', 'ZF=F', '5-year T-Note'], ['ZT1!', 'ZT=F', '2-year T-Note'],
+  ['6E1!', '6E=F', 'Euro FX'], ['6J1!', '6J=F', 'Japanese Yen'], ['6B1!', '6B=F', 'British Pound'], ['6A1!', '6A=F', 'Australian Dollar'], ['6C1!', '6C=F', 'Canadian Dollar'],
+  ['GC1!', 'GC=F', 'Gold'], ['SI1!', 'SI=F', 'Silver'], ['HG1!', 'HG=F', 'Copper'], ['PL1!', 'PL=F', 'Platinum'], ['CL1!', 'CL=F', 'Crude oil (WTI)'], ['NG1!', 'NG=F', 'Natural gas'], ['RB1!', 'RB=F', 'RBOB gasoline'], ['HO1!', 'HO=F', 'Heating oil'],
+  ['BTC1!', 'BTC=F', 'CME Bitcoin futures'], ['ETH1!', 'ETH=F', 'CME Ether futures'], ['ZC1!', 'ZC=F', 'Corn'], ['ZS1!', 'ZS=F', 'Soybeans'], ['ZW1!', 'ZW=F', 'Wheat']];
+const cmeY = s => { s = String(s || '').toUpperCase(); const h = CME.filter(x => x[0] === s || x[1] === s || x[0].replace('!', '') === s)[0]; return h ? h[1] : s; };
+EX.ttm_cme = {n: 'CME Futures (ES1!, NQ1!, GC1!, CL1! ...)', stk: 1, def: 'ES1!', dly: 'CME futures prices are delayed by about 15 minutes because of exchange requirements. These are continuous front-month contracts from Yahoo Finance, so a roll to the next contract can leave a small gap, and the market is closed on weekends and has a short daily break. Prices can differ slightly from TradingView.',
+  list: async () => CME.map((x, i) => ({s: x[0], n: x[2] + ' (' + x[1] + ')', vol: 1e12 - i, chg: 0, px: 0})),
+  candles: (s, tf, n, end) => stkCandles(cmeY(s), tf, n, end)};
 const metalsOn = () => !!(window.ttmCan && window.ttmCan('c:lensmetals')), exOk = k => k !== 'ttm_metals' || metalsOn();
 function dlyBadge(yl, pw){ const w = $('tcCw'); if(!w) return; let d = $('tcDly'); const m = EX[S.ex] && EX[S.ex].dly; if(!m){ if(d) d.style.display = 'none'; return; }
   if(!d){ const st = document.createElement('style'); st.textContent = '#tcDly{position:absolute;z-index:6;width:20px;height:20px}#tcDly>i{display:flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:50%;border:1.5px solid #e8b038;background:#111;color:#e8b038;font:800 11px system-ui,sans-serif;font-style:normal;cursor:pointer}#tcDly .pp{display:none;position:absolute;right:-4px;top:28px;width:270px;background:#17171b;border:1px solid #2a2a31;border-radius:12px;padding:14px 16px;box-shadow:0 14px 50px #000c;color:#c9ccd4;font:13px/1.5 system-ui,sans-serif}#tcDly:hover .pp,#tcDly.open .pp{display:block}#tcDly .pp b{display:flex;align-items:center;gap:8px;color:#fff;font-size:14px;margin-bottom:6px}#tcDly .pp b i{display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;border-radius:50%;border:1.5px solid #e8b038;color:#e8b038;font:800 9px system-ui,sans-serif;font-style:normal}'; document.head.appendChild(st);
@@ -952,7 +962,7 @@ async function fxLoad(){ if(FX) return FX; let o = null; try{ o = JSON.parse(loc
 function fxAt(f, t){ let lo = 0, hi = f.d.length - 1; if(t <= f.d[0]) return f.r[0]; while(lo < hi){ const m = (lo + hi + 1) >> 1; if(f.d[m] <= t) lo = m; else hi = m - 1; } return f.r[lo]; }
 // Daily candles from Yahoo are stamped at the session open (e.g. ASX ~23:00 UTC the day before). Indicators group by UTC day,
 // so move each stock/index/FX daily candle onto its exchange-local calendar date (00:00 UTC of that date). Crypto is untouched.
-const dayTZ = {stocks_us: 'America/New_York', stocks_au: 'Australia/Sydney'};
+const dayTZ = {stocks_us: 'America/New_York', stocks_au: 'Australia/Sydney', ttm_cme: 'America/New_York'};
 function dayNorm(d){ try{ const ex = S.ex, tz = dayTZ[ex]; if(!d || !d.length || (!tz && ex !== 'ttm_tradfi')) return d;
   const f = tz ? new Intl.DateTimeFormat('en-CA', {timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit'}) : null;
   return d.map(k => { let t; if(f){ const p = f.format(new Date(k.t)).split('-'); t = Date.UTC(+p[0], +p[1] - 1, +p[2]); } else t = Math.floor((k.t + 6 * 36e5) / 864e5) * 864e5; return Object.assign({}, k, {t}); }); }catch(e){ return d; } }
@@ -999,6 +1009,7 @@ async function ltCall(pre){ if(!S || !S.sym) return; if($('tcLt')){ ltClose(); i
   if(ex === 'stocks_us' || ex === 'stocks_au'){ src = 'yahoo'; cls = 'Stocks'; feed = ex === 'stocks_au' && sym.indexOf('.') < 0 ? sym + '.AX' : sym; }
   else if(ex === 'ttm_metals'){ if(MRAT[sym]){ toast('Ratio charts cannot be added as a call. Open the metal itself.'); return; } cls = 'Metals'; if(MLIVE[sym]){ src = 'bybit'; feed = sym + 'USDT'; nm = MLIVE[sym].replace(/ \(.*\)$/, ''); } else { const m = MTL.filter(x => x[0] === sym)[0]; src = 'yahoo'; feed = m ? m[1] : sym; nm = m ? m[2] : ''; if(/^(GLD|SLV|GDX|GDXJ|SIL|COPX|URA)$/.test(sym)) cls = 'ETFs'; } }
   else if(ex === 'ttm_tradfi'){ src = 'yahoo'; feed = sym; cls = /=F$/.test(sym) ? 'Commodities' : 'Stocks'; }
+  else if(ex === 'ttm_cme'){ src = 'yahoo'; feed = cmeY(sym); cls = 'Commodities'; const h = CME.filter(x => x[0] === sym)[0]; nm = h ? h[2] : ''; }
   else if(ex === 'ttm_market'){ toast('Market charts cannot be added as a call.'); return; }
   else { if(/^binance/.test(ex)) src = 'binance'; if(!/(USDT|USDC)$/.test(feed)) feed = feed + 'USDT'; }
   const tick = sym.replace(/(USDT|USDC|USD|PERP)$/, '').replace(/^1000+/, '') || sym, cur = (EX[ex] && EX[ex].aud) ? 'A$' : '$';
@@ -2269,7 +2280,7 @@ function layPop(){ if(document.querySelector('#ttc .lay')){ popClose(); return; 
 })();
 function cmpPop(){ if(document.querySelector('#ttc .cmp')){ popClose(); return; } popClose(); const p = document.createElement('div'); p.className = 'pop cmp'; p.style.cssText = 'top:48px;right:120px;width:330px;max-height:80vh;overflow:auto'; $('ttc').appendChild(p);
   const btn = (on, a2, t) => '<button type="button" ' + a2 + ' style="margin:2px 4px 2px 0;padding:5px 10px;border-radius:8px;border:1px solid ' + (on ? '#e8b038' : '#3a3a42') + ';background:' + (on ? '#e8b038' : '#1c1c21') + ';color:' + (on ? '#111' : '#d6d6dc') + ';font-weight:' + (on ? 800 : 500) + ';cursor:pointer">' + t + '</button>', crypto = () => /^(bybit_perp|bybit_spot|binance_perp)$/.test(S.ex);
-  const MK = ['bybit_spot', 'bybit_perp', 'binance_perp', 'binance_spot', 'ttm_tradfi', 'stocks_us', 'stocks_au', 'ttm_metals'].filter(k => EX[k] && k !== S.ex);
+  const MK = ['bybit_spot', 'bybit_perp', 'binance_perp', 'binance_spot', 'ttm_tradfi', 'stocks_us', 'stocks_au', 'ttm_metals', 'ttm_cme'].filter(k => EX[k] && k !== S.ex);
   const QK = [['BTC', 'bybit_spot', 'BTC'], ['ETH', 'bybit_spot', 'ETH'], ['SOL', 'bybit_spot', 'SOL'], ['S&P 500', 'ttm_tradfi', '^GSPC'], ['Nasdaq', 'ttm_tradfi', '^NDX'], ['Gold', 'ttm_tradfi', 'GC=F'], ['DXY', 'ttm_tradfi', 'DX-Y.NYB'], ['US 10Y', 'ttm_tradfi', '^TNX']];
   const exN = k => (EX[k] && EX[k].n) || k, sel = {ex: null}, isCry = k => /^(bybit|binance|bitget|blofin|pionex|hyperliquid|coinbase|swyftx)/.test(k);
   const save = () => { lsSet('ovs', S.ovs); };
