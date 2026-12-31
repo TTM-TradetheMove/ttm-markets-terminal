@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow">
+<link rel="icon" type="image/png" href="../favicon.png"><title>TTM Return Calculator</title>
+<style>
+:root{--bg:#0b0b0c;--card:#121214;--card2:#18181b;--line:#2a2a2e;--text:#e8e6e1;--mute:#9a968c;--gold:#e8b038;--gold2:#f2c14e;--g:#3fb47a;--r:#e0554d}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(1100px 480px at 75% -12%,rgba(232,176,56,.11) 0,transparent 62%),var(--bg);color:var(--text);font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+header{display:flex;align-items:center;gap:12px;padding:12px 16px;border-bottom:1px solid var(--line);background:rgba(11,11,12,.78)}
+header a.back{color:var(--text);text-decoration:none;border:1px solid var(--line);border-radius:999px;padding:6px 12px;font-size:13px}
+header img{height:34px;width:auto;display:block}.brand b{font-size:15px;display:block}.brand small{color:var(--mute);font-size:12px}
+main{max-width:860px;margin:0 auto;padding:16px 16px 70px;display:flex;flex-direction:column;gap:14px}
+.card{background:linear-gradient(180deg,var(--card2),var(--card));border:1px solid var(--line);border-radius:16px;padding:16px}
+h1{font-size:22px;margin:0 0 4px}h2{font-size:12px;letter-spacing:.09em;text-transform:uppercase;color:var(--mute);margin:0 0 12px;font-weight:700}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
+label{display:flex;flex-direction:column;gap:5px;font-size:12.5px;color:var(--mute)}
+input{background:#17171c;color:var(--text);border:1px solid var(--line);border-radius:10px;padding:11px 12px;font:inherit;font-size:17px;font-weight:700;width:100%}
+input:focus{outline:none;border-color:var(--gold)}
+.dir{display:inline-flex;border:1px solid var(--line);border-radius:999px;overflow:hidden;align-self:flex-start}.dir button{background:none;border:0;color:var(--mute);font:inherit;font-weight:700;padding:11px 20px;cursor:pointer}.dir button.on.l{background:rgba(63,180,122,.2);color:var(--g)}.dir button.on.s{background:rgba(224,85,77,.2);color:var(--r)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px}.kpi{border:1px solid var(--line);border-radius:14px;padding:12px 14px;background:rgba(255,255,255,.02)}.kpi small{color:var(--mute);font-size:12px;display:block}.kpi strong{font-size:26px;font-variant-numeric:tabular-nums}.kpi.big{border-color:rgba(232,176,56,.5)}
+.g{color:var(--g)}.r{color:var(--r)}.m{color:var(--mute)}
+table{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:right}th:first-child,td:first-child{text-align:left}th{color:var(--gold);font-size:12px;letter-spacing:.05em}
+tr.cur td{background:rgba(232,176,56,.08)}
+.warn{border:1px solid rgba(224,85,77,.5);background:rgba(224,85,77,.08);border-radius:12px;padding:10px 12px;color:#ff9a93;display:none}
+.note{color:var(--mute);font-size:12.5px;line-height:1.5}
+#gate{padding:40px 16px;text-align:center;color:var(--mute)}
+</style></head><body>
+<header><a class="back" href="../index.html">&larr; Terminal</a><img src="../img/logo0.png?v=2" alt="TTM"><div class="brand"><b>Return calculator</b><small>Owner only</small></div><span style="flex:1"></span><button class="acct-btn" id="acctBtn" style="display:none"></button></header>
+<div id="gate">Checking access…</div>
+<main id="app" style="display:none">
+ <div class="card"><h1>What could a move return?</h1><div class="note">Enter the amount you put in, the leverage and the price move. Works for a long or a short. A worked sum, not a forecast.</div></div>
+ <div class="card"><h2>Your trade</h2>
+  <div class="grid">
+   <label>Investment amount ($)<input id="amt" inputmode="decimal" value="1000"></label>
+   <label>Leverage (x)<input id="lev" inputmode="decimal" value="5"></label>
+   <label>% move in price<input id="mv" inputmode="decimal" value="10"></label>
+   <label>Fees, % of position (total, optional)<input id="fee" inputmode="decimal" value="0"></label>
+  </div>
+  <div style="margin-top:12px"><div class="dir"><button type="button" class="on l" data-d="1">Long</button><button type="button" data-d="-1" class="s">Short</button></div> <span class="note" style="margin-left:8px">Long gains when price rises, short gains when it falls. Enter the move as the price change itself (use a minus for a drop).</span></div>
+ </div>
+ <div class="warn" id="warn"></div>
+ <div class="card"><h2>Result</h2>
+  <div class="kpis">
+   <div class="kpi"><small>Position size</small><strong id="pos">–</strong></div>
+   <div class="kpi big"><small>Profit / loss</small><strong id="pl">–</strong></div>
+   <div class="kpi big"><small>New balance</small><strong id="bal">–</strong></div>
+   <div class="kpi"><small>Return on your money</small><strong id="roi">–</strong></div>
+   <div class="kpi"><small>Wiped out at about</small><strong id="liq">–</strong></div>
+  </div>
+ </div>
+ <div class="card"><h2>Same trade at other moves</h2><div style="overflow-x:auto"><table><thead><tr><th>Price move</th><th>Profit / loss</th><th>New balance</th><th>Return</th></tr></thead><tbody id="tb"></tbody></table></div>
+  <p class="note" style="margin-top:10px">Simple maths: profit = amount × leverage × move %, balance = amount + profit (never below 0). It ignores funding, slippage, partial fills and the exchange's maintenance margin, so a real liquidation happens a little before the "wiped out" figure. Education only, not financial advice.</p></div>
+</main>
+<script src="../accounts.js?v=1798692300"></script>
+<script>
+(function(){
+let dir = 1; const $ = id => document.getElementById(id), n = id => { const v = parseFloat(String($(id).value).replace(/,/g, '')); return isFinite(v) ? v : 0; };
+const money = v => (v < 0 ? '−' : '') + '$' + Math.abs(v).toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2}), pct = v => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toFixed(1) + '%';
+const calc = mv => { const A = n('amt'), L = n('lev') || 1, fee = n('fee') / 100, pos = A * L, pl = Math.max(-A, pos * (mv / 100) * dir - pos * fee); return {A, L, pos, pl, bal: A + pl}; };
+function paint(){ const mv = n('mv'), c = calc(mv), cls = c.pl >= 0 ? 'g' : 'r';
+  $('pos').textContent = money(c.pos); $('pl').textContent = (c.pl > 0 ? '+' : '') + money(c.pl); $('pl').className = cls; $('bal').textContent = money(c.bal); $('bal').className = cls; $('roi').textContent = c.A ? pct(c.pl / c.A * 100) : '–'; $('roi').className = cls;
+  const lq = 100 / c.L; $('liq').textContent = (dir > 0 ? '−' : '+') + lq.toFixed(1) + '% price move'; const w = $('warn'); if(c.pl <= -c.A + 1e-9 && c.A > 0){ w.style.display = 'block'; w.textContent = 'At this move the whole investment is lost (liquidated). Balance shows $0.00.'; } else w.style.display = 'none';
+  const base = [-50, -20, -10, -5, -2, -1, 1, 2, 5, 10, 20, 50], list = base.slice(); if(list.indexOf(mv) < 0 && mv) list.push(mv); list.sort((a, b) => a - b);
+  $('tb').innerHTML = list.map(m => { const x = calc(m), k = x.pl >= 0 ? 'g' : 'r'; return '<tr' + (m === mv ? ' class="cur"' : '') + '><td><b>' + pct(m) + '</b>' + (m === mv ? ' <span class="m">(yours)</span>' : '') + '</td><td class="' + k + '">' + (x.pl > 0 ? '+' : '') + money(x.pl) + '</td><td>' + money(x.bal) + '</td><td class="' + k + '">' + (x.A ? pct(x.pl / x.A * 100) : '–') + '</td></tr>'; }).join(''); }
+['amt', 'lev', 'mv', 'fee'].forEach(id => $(id).addEventListener('input', paint));
+document.querySelectorAll('.dir button').forEach(b => b.onclick = () => { dir = +b.dataset.d; document.querySelectorAll('.dir button').forEach(x => x.classList.remove('on')); b.classList.add('on'); paint(); });
+let tries = 0; const chk = () => { let ok = false, ready = false; try{ ready = !!window.ttmIsAdmin; ok = ready && window.ttmIsAdmin(); }catch(e){} if(ok){ $('gate').style.display = 'none'; $('app').style.display = 'flex'; paint(); return; } if(++tries > 25){ $('gate').textContent = ready ? 'This page is for the owner only.' : 'Sign in as the owner to use this page.'; return; } setTimeout(chk, 300); };
+chk(); })();
+</script></body></html>
