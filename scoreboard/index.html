@@ -47,7 +47,7 @@ body{background:#0b0b0c!important}.card{background:#141417!important}</style></h
  <div class="card"><h2>Closed trades (tick a row to exclude it from the numbers)</h2><div class="note" id="exInfo"></div><div style="overflow-x:auto"><table><thead><tr><th>Excl.</th><th>Closed</th><th>Account</th><th>Trade</th><th>Result</th><th>Profit/loss (owner)</th><th>How it closed</th></tr></thead><tbody id="last"></tbody></table></div><div style="margin-top:8px"><button id="more" style="background:none;border:1px solid var(--line);color:var(--text);border-radius:999px;padding:6px 14px;cursor:pointer">Show more rows</button></div>
  <p class="note" style="margin-top:10px">R = the trade's profit or loss divided by the amount it risked at the stop (1R = one full stop loss). Win = closed in profit, break-even = within 5% of the risk either way. A trade closed in several steps counts once. Spot and Super trades with no stop loss have no R, so they show win rate and profit only. Dollar figures are in the owner view only and would never be shown to members.</p></div>
 </main>
-<script src="../accounts.js?v=1798692300"></script>
+<script src="../accounts.js?v=1798712300"></script>
 <script>
 (function(){
 const $ = id => document.getElementById(id), esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
