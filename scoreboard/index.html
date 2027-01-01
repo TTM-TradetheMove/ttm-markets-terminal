@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow">
+<link rel="icon" type="image/png" href="../favicon.png"><title>TTM Scoreboard (demo)</title>
+<style>
+:root{--bg:#0b0b0c;--card:#121214;--card2:#18181b;--line:#2a2a2e;--text:#e8e6e1;--mute:#9a968c;--gold:#e8b038;--gold2:#f2c14e;--g:#3fb47a;--r:#e0554d}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(1100px 480px at 75% -12%,rgba(232,176,56,.11) 0,transparent 62%),var(--bg);color:var(--text);font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+header{display:flex;align-items:center;gap:12px;padding:12px 16px;border-bottom:1px solid var(--line);background:rgba(11,11,12,.78)}
+header a.back{color:var(--text);text-decoration:none;border:1px solid var(--line);border-radius:999px;padding:6px 12px;font-size:13px}
+header img{height:34px;width:auto;display:block}.brand b{font-size:15px;display:block}.brand small{color:var(--mute);font-size:12px}
+main{max-width:860px;margin:0 auto;padding:16px 16px 70px;display:flex;flex-direction:column;gap:14px}
+.card{background:linear-gradient(180deg,var(--card2),var(--card));border:1px solid var(--line);border-radius:16px;padding:16px}
+h1{font-size:22px;margin:0 0 4px}h2{font-size:12px;letter-spacing:.09em;text-transform:uppercase;color:var(--mute);margin:0 0 12px;font-weight:700}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
+label{display:flex;flex-direction:column;gap:5px;font-size:12.5px;color:var(--mute)}
+input{background:#17171c;color:var(--text);border:1px solid var(--line);border-radius:10px;padding:11px 12px;font:inherit;font-size:17px;font-weight:700;width:100%}
+input:focus{outline:none;border-color:var(--gold)}
+.dir{display:inline-flex;border:1px solid var(--line);border-radius:999px;overflow:hidden;align-self:flex-start}.dir button{background:none;border:0;color:var(--mute);font:inherit;font-weight:700;padding:11px 20px;cursor:pointer}.dir button.on.l{background:rgba(63,180,122,.2);color:var(--g)}.dir button.on.s{background:rgba(224,85,77,.2);color:var(--r)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px}.kpi{border:1px solid var(--line);border-radius:14px;padding:12px 14px;background:rgba(255,255,255,.02)}.kpi small{color:var(--mute);font-size:12px;display:block}.kpi strong{font-size:26px;font-variant-numeric:tabular-nums}.kpi.big{border-color:rgba(232,176,56,.5)}
+.g{color:var(--g)}.r{color:var(--r)}.m{color:var(--mute)}
+table{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:right}th:first-child,td:first-child{text-align:left}th{color:var(--gold);font-size:12px;letter-spacing:.05em}
+tr.cur td{background:rgba(232,176,56,.08)}
+.warn{border:1px solid rgba(224,85,77,.5);background:rgba(224,85,77,.08);border-radius:12px;padding:10px 12px;color:#ff9a93;display:none}
+.note{color:var(--mute);font-size:12.5px;line-height:1.5}
+#gate{padding:40px 16px;text-align:center;color:var(--mute)}
+.wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:14px;align-items:start}@media(max-width:900px){.wrap{grid-template-columns:1fr}}
+.col{display:flex;flex-direction:column;gap:14px;min-width:0}
+main{max-width:1240px!important}
+select{background:#17171c;color:var(--text);border:1px solid var(--line);border-radius:10px;padding:8px 10px;font:inherit}
+.live{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-top:8px}.live strong{font-size:24px;font-variant-numeric:tabular-nums}.live button{background:transparent;border:1px solid var(--gold);color:var(--gold2);border-radius:999px;padding:4px 12px;font:inherit;font-size:12.5px;font-weight:700;cursor:pointer}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--mute);margin-right:6px}.dot.on{background:var(--g)}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#cv{width:100%;height:420px;display:block;border-radius:12px;background:#0e0e11;border:1px solid var(--line)}
+.leg{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--mute);margin-top:8px}.leg i{display:inline-block;width:14px;height:3px;border-radius:2px;margin-right:5px;vertical-align:middle}
+
+main{max-width:1100px!important}.seg{display:inline-flex;border:1px solid var(--line);border-radius:999px;overflow:hidden}.seg button{background:none;border:0;color:var(--mute);font:inherit;font-weight:700;padding:8px 16px;cursor:pointer}.seg button.on{background:rgba(232,176,56,.18);color:var(--gold2)}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px}.pc h3{margin:0 0 2px;font-size:17px}.pc .sub{color:var(--mute);font-size:12px;margin-bottom:10px}
+.mini{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:8px 0}.mini div{border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:rgba(255,255,255,.02)}.mini small{display:block;color:var(--mute);font-size:11.5px}.mini b{font-size:18px;font-variant-numeric:tabular-nums}
+svg.sp{width:100%;height:56px;display:block;margin-top:6px}.badge{font-size:11px;border-radius:6px;padding:2px 8px;background:rgba(224,85,77,.15);color:#ff8d86}
+.tagged{color:var(--gold2)}
+</style></head><body>
+<header><a class="back" href="../index.html">&larr; Terminal</a><img src="../img/logo0.png?v=2" alt="TTM"><div class="brand"><b>TTM scoreboard</b><small>Demo &middot; owner only &middot; not released</small></div><span style="flex:1"></span><button class="acct-btn" id="acctBtn" style="display:none"></button></header>
+<div id="gate">Checking access…</div>
+<main id="app" style="display:none">
+ <div class="card"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><div><h1>TTM scoreboard, real numbers</h1><div class="note">Read live from your own closed positions while you are signed in. Nothing here is visible to members. Ticked exclusions are remembered in this browser only. Past results, not a forecast.</div></div><div class="seg" id="win"><button data-d="30">30 days</button><button data-d="90" class="on">90 days</button><button data-d="0">All time</button></div></div><div class="note" id="stat" style="margin-top:8px">Loading…</div></div>
+ <div class="cards" id="cards"></div>
+ <div class="card"><h2>Overall (all automated calls above combined)</h2><div class="mini" id="all"></div><div class="note" id="allNote"></div></div>
+ <div class="card"><h2>Lev Calls (closed)</h2><div class="note" id="lev">Loading…</div><div style="overflow-x:auto"><table id="levT"></table></div></div>
+ <div class="card"><h2>Closed trades (tick a row to exclude it, e.g. an error trade)</h2><div class="note" id="exInfo"></div><div style="overflow-x:auto"><table><thead><tr><th>Excl.</th><th>Closed</th><th>Product</th><th>Pair</th><th>Side</th><th>Result</th><th>Profit/loss (owner)</th><th>Why it closed</th></tr></thead><tbody id="last"></tbody></table></div><div style="margin-top:8px"><button id="more" style="background:none;border:1px solid var(--line);color:var(--text);border-radius:999px;padding:6px 14px;cursor:pointer">Show more rows</button></div>
+ <p class="note" style="margin-top:10px">R = the trade's profit or loss divided by the amount it risked at the stop (1R = one full stop loss). A win is any trade that closed in profit. Average R and win rate together matter more than either alone. Dollar figures are in the owner table only and would never be shown to members.</p></div>
+</main>
+<script src="../accounts.js?v=1798692300"></script>
+<script>
+(function(){
+const $ = id => document.getElementById(id), esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const usd = v => (v < 0 ? '−' : v > 0 ? '+' : '') + '$' + Math.abs(v).toLocaleString('en-US', {maximumFractionDigits: 0}), rr = v => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toFixed(2) + 'R';
+const SRC = [{k: 'ap', n: 'Autopilot (Calls bot)', t: 'ttm_cbot_positions', sub: 'Closed positions of the Mid-Low TF Calls bot'}, {k: 'ag', n: 'TTM Agent', t: 'ttm_engine_positions', sub: 'Closed positions of the AI agent account'}];
+let DATA = {}, days = 90, SHOW = false; const KEY = 'ttm_sb_excl';
+let EX = {}; try{ EX = JSON.parse(localStorage.getItem(KEY) || '{}'); }catch(e){}
+const kx = (k, x) => k + ':' + x.id, saveEx = () => { try{ localStorage.setItem(KEY, JSON.stringify(EX)); }catch(e){} };
+function odd(x){ const w = x.o ? (x.t - x.o) / 60000 : null; if(/err|orphan|sync|unknown|manual|fail/i.test(x.why)) return 'reason: ' + x.why; if(x.r != null && Math.abs(x.r) > 6) return 'huge R'; if(w != null && w < 2) return 'closed in under 2 min'; if(!(x.risk > 0)) return 'no risk amount'; return ''; }
+async function page(t){ let out = [], off = 0; for(let i = 0; i < 12; i++){ const r = await window.ttmApi('/rest/v1/' + t + '?select=id,pair,side,opened_at,closed_at,pnl,risk_usd,close_reason&status=eq.closed&order=closed_at.asc&limit=1000&offset=' + off); if(!r || !r.ok) return {err: r ? r.status : 'no reply', rows: out}; const j = await r.json(); out = out.concat(j); if(j.length < 1000) break; off += 1000; } return {rows: out}; }
+function prep(rows){ return rows.filter(x => x.closed_at && x.pnl != null).map(x => ({id: x.id, t: new Date(x.closed_at).getTime(), o: x.opened_at ? new Date(x.opened_at).getTime() : null, pair: x.pair, side: x.side, pnl: +x.pnl, risk: +x.risk_usd, r: +x.risk_usd > 0 ? +x.pnl / +x.risk_usd : null, why: x.close_reason || ''})); }
+function stats(list){ const n = list.length; if(!n) return null; const w = list.filter(x => x.pnl > 0).length, rs = list.filter(x => x.r != null).map(x => x.r), sum = rs.reduce((a, b) => a + b, 0), gw = rs.filter(x => x > 0).reduce((a, b) => a + b, 0), gl = -rs.filter(x => x < 0).reduce((a, b) => a + b, 0);
+  let streak = 0, worst = 0; list.forEach(x => { if(x.pnl < 0){ streak++; worst = Math.max(worst, streak); } else streak = 0; }); let cum = 0; const line = rs.map(x => (cum += x));
+  return {n, w, wr: w / n * 100, avg: rs.length ? sum / rs.length : null, sum, pf: gl > 0 ? gw / gl : null, worst, best: rs.length ? Math.max.apply(null, rs) : null, wl: rs.length ? Math.min.apply(null, rs) : null, usd: list.reduce((a, b) => a + b.pnl, 0), line}; }
+function spark(line){ if(line.length < 2) return ''; const mn = Math.min(0, Math.min.apply(null, line)), mx = Math.max(0, Math.max.apply(null, line)), W = 300, H = 56, y = v => H - 3 - (v - mn) / ((mx - mn) || 1) * (H - 6); return '<svg class="sp" viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none"><line x1="0" x2="' + W + '" y1="' + y(0) + '" y2="' + y(0) + '" stroke="#2a2a2e" stroke-dasharray="3 3"/><polyline fill="none" stroke="#e8b038" stroke-width="1.6" points="' + line.map((v, i) => (i * W / (line.length - 1)).toFixed(1) + ',' + y(v).toFixed(1)).join(' ') + '"/></svg>'; }
+const mini = (s, owner) => s ? '<div><small>Closed calls</small><b>' + s.n + '</b></div><div><small>Win rate</small><b>' + s.wr.toFixed(0) + '%</b></div><div><small>Average per call</small><b class="' + (s.avg >= 0 ? 'g' : 'r') + '">' + (s.avg == null ? '–' : rr(s.avg)) + '</b></div><div><small>Total</small><b class="' + (s.sum >= 0 ? 'g' : 'r') + '">' + rr(s.sum) + '</b></div><div><small>Profit factor</small><b>' + (s.pf == null ? '–' : s.pf.toFixed(2)) + '</b></div><div><small>Worst losing streak</small><b>' + s.worst + '</b></div><div><small>Best / worst call</small><b style="font-size:14px">' + (s.best == null ? '–' : rr(s.best) + ' / ' + rr(s.wl)) + '</b></div>' + (owner ? '<div><small>Profit/loss (owner)</small><b class="' + (s.usd >= 0 ? 'g' : 'r') + '">' + usd(s.usd) + '</b></div>' : '') : '<div style="grid-column:1/-1"><small>No closed calls in this window</small></div>';
+function render(){ const cut = days ? Date.now() - days * 864e5 : 0, cards = [], all = []; let total = 0;
+  SRC.forEach(S => { const d = DATA[S.k]; if(!d) return; const list = d.rows.filter(x => x.t >= cut && !EX[kx(S.k, x)]), s = stats(list); list.forEach(x => all.push(Object.assign({prod: S.n}, x))); total += d.rows.length;
+    cards.push('<div class="card pc"><h3>' + esc(S.n) + '</h3><div class="sub">' + esc(S.sub) + (d.err ? ' <span class="badge">could not read (' + esc(d.err) + ')</span>' : '') + '</div><div class="mini">' + mini(s, true) + '</div>' + (s ? spark(s.line) + '<div class="note">Cumulative result in R, oldest to newest</div>' : '') + '</div>'); });
+  $('cards').innerHTML = cards.join(''); all.sort((a, b) => a.t - b.t); const s = stats(all); $('all').innerHTML = mini(s, true); $('allNote').textContent = s ? 'Combines the products above. In a member version each product would be shown separately, so one strong product cannot hide a weak one.' : '';
+  $('stat').textContent = total + ' closed positions read from the database in total; the window shows ' + (days ? 'the last ' + days + ' days' : 'all time') + '.';
+  const rowsAll = []; SRC.forEach(S => { const d = DATA[S.k]; if(d) d.rows.filter(x => x.t >= cut).forEach(x => rowsAll.push(Object.assign({prod: S.n, k: S.k}, x))); }); rowsAll.sort((a, b) => b.t - a.t);
+  const flagged = rowsAll.filter(x => odd(x) && !EX[kx(x.k, x)]).length, nEx = Object.keys(EX).length; $('exInfo').innerHTML = nEx + ' excluded from the numbers' + (flagged ? ' &middot; <b class="tagged">' + flagged + ' odd-looking not yet excluded</b> <a href="#" id="exFlag" style="color:var(--gold2)">exclude them</a>' : '') + (nEx ? ' &middot; <a href="#" id="exClr" style="color:var(--gold2)">put all back</a>' : '');
+  $('last').innerHTML = rowsAll.slice(0, SHOW ? 400 : 40).map(x => { const k = kx(x.k, x), o = odd(x), ex = !!EX[k]; return '<tr style="' + (ex ? 'opacity:.45' : '') + '"><td><input type="checkbox" data-k="' + k + '" ' + (ex ? 'checked' : '') + ' style="width:auto;padding:0"></td><td>' + new Date(x.t).toLocaleString('en-AU', {day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'}) + '</td><td>' + esc(x.prod) + '</td><td>' + esc(x.pair) + '</td><td>' + esc(x.side) + '</td><td class="' + (x.pnl >= 0 ? 'g' : 'r') + '">' + (x.r == null ? '–' : rr(x.r)) + '</td><td class="' + (x.pnl >= 0 ? 'g' : 'r') + '">' + usd(x.pnl) + '</td><td class="m">' + esc(x.why) + (o ? ' <span class="badge">' + esc(o) + '</span>' : '') + '</td></tr>'; }).join('') || '<tr><td colspan="8" class="m">Nothing closed in this window.</td></tr>';
+  document.querySelectorAll('#last input[type=checkbox]').forEach(c => c.onchange = () => { if(c.checked) EX[c.dataset.k] = 1; else delete EX[c.dataset.k]; saveEx(); render(); });
+  const f = $('exFlag'); if(f) f.onclick = e => { e.preventDefault(); rowsAll.forEach(x => { if(odd(x)) EX[kx(x.k, x)] = 1; }); saveEx(); render(); };
+  const cl = $('exClr'); if(cl) cl.onclick = e => { e.preventDefault(); EX = {}; saveEx(); render(); };
+}
+async function levCalls(){ try{ const r = await window.ttmApi('/rest/v1/ttm_lev_calls?select=sym,side,product,created_at,closed_at,result_note&status=eq.closed&order=closed_at.desc&limit=1000'); if(!r || !r.ok){ $('lev').textContent = 'Could not read Lev Calls (' + (r ? r.status : 'no reply') + ').'; return; } const j = await r.json(), cut = days ? Date.now() - days * 864e5 : 0, L = j.filter(x => !x.closed_at || new Date(x.closed_at).getTime() >= cut);
+  $('lev').textContent = L.length + ' closed Lev / Coin-M calls in this window (' + j.length + ' in total). Win rate and average R cannot be worked out yet: a closed call only stores a free-text result note, not a number. To put Lev Calls on the scoreboard, each closed call needs a recorded result (for example the exit price or R), which I can add to the close form.';
+  $('levT').innerHTML = '<thead><tr><th>Closed</th><th>Call</th><th>Result note (typed by you)</th></tr></thead><tbody>' + L.slice(0, 12).map(x => '<tr><td>' + (x.closed_at ? new Date(x.closed_at).toLocaleDateString('en-AU', {day: 'numeric', month: 'short'}) : '') + '</td><td>' + esc(x.sym) + ' ' + esc(x.side) + '</td><td class="m" style="text-align:left">' + esc(x.result_note) + '</td></tr>').join('') + '</tbody>'; }catch(e){ $('lev').textContent = 'Could not read Lev Calls.'; } }
+async function load(){ for(const S of SRC){ const r = await page(S.t); DATA[S.k] = {err: r.err, rows: prep(r.rows).sort((a, b) => a.t - b.t)}; render(); } levCalls(); }
+$('more').onclick = () => { SHOW = !SHOW; $('more').textContent = SHOW ? 'Show fewer rows' : 'Show more rows'; render(); };
+document.querySelectorAll('#win button').forEach(b => b.onclick = () => { days = +b.dataset.d; document.querySelectorAll('#win button').forEach(x => x.classList.remove('on')); b.classList.add('on'); render(); levCalls(); });
+let tries = 0; const chk = () => { let ok = false, ready = false; try{ ready = !!window.ttmIsAdmin; ok = ready && window.ttmIsAdmin(); }catch(e){} if(ok){ $('gate').style.display = 'none'; $('app').style.display = 'flex'; load(); return; } if(++tries > 25){ $('gate').textContent = ready ? 'This page is for the owner only.' : 'Sign in as the owner to use this page.'; return; } setTimeout(chk, 300); };
+chk();
+})();
+</script></body></html>
