@@ -2136,7 +2136,7 @@ window.addEventListener('hashchange', go); go();
       <p>Every trade you open in the Risk-to-Reward calculator lands here, split by account type (spot, leverage, super / retirement) and by the time frame you traded. Open trades lock their margin; when a trade plays out, close it as fully played out (all targets), stopped out, or partly played out (some targets hit, then stopped, break-even or closed by hand). The result is added to or taken from your account, and your win ratio, average R, profit factor, drawdown and equity curve update. Everything stays in your own browser.</p>
       <button type="button" class="tj-ask" id="coachOpen2" data-agent="journal"><span class="tj-ic"><i></i><i></i><i></i><i></i></span><span><b>Ask TTM Agent</b><small>What's working? What's costing me?</small></span></button>
     </div>
-    <div class="rr-card"><div class="filter-row" id="jAccF" style="margin-bottom:12px"></div><h3>Accounts <button type="button" class="rr-btn sm" id="jXlsx" style="float:right">Download Excel (TTM view)</button></h3><div class="rr-out c4" id="jAcct"></div><div class="rr-wrap"><table class="rr-tbl" id="jPort"></table></div></div>
+    <div class="rr-card"><div class="filter-row" id="jAccF" style="margin-bottom:12px"></div><h3>Accounts <button type="button" class="rr-btn sm" id="jXlsx" style="float:right">Download Excel (TTM view)</button></h3><div class="rr-out c4" id="jAcct"></div><div id="jSplit"></div><div class="rr-wrap"><table class="rr-tbl" id="jPort"></table></div></div>
     <div class="rr-card"><h3>Performance</h3><div class="rr-stats" id="jStats"></div><svg id="jCurve" viewBox="0 0 700 220" style="width:100%;height:auto;display:block"></svg></div>
     <div class="rr-card"><h3>Add a holding you already own</h3><p class="calendar-note" style="margin:0 0 10px">For spot or retirement assets bought before you started using the tracker. It counts in the account balance, the portfolio and TTM Holdings. No stop or targets needed.</p>
       <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:end"><label><small>Asset</small><br><input id="ehAsset" placeholder="BIO" autocomplete="off" style="width:100px"></label><label><small>Account</small><br><select id="ehAcc"><option value="spot">Spot portfolio (crypto)</option><option value="tokenised">Tokenised stocks (USDT / USDC)</option><option value="super">Super / retirement (not shown publicly)</option></select></label><label><small>Amount paid ($)</small><br><input id="ehAmt" inputmode="decimal" placeholder="1000" style="width:110px"></label><label><small>Average buy price ($)</small><br><input id="ehPx" inputmode="decimal" placeholder="0.05" style="width:130px"></label><label><small>Leverage</small><br><input id="ehLev" inputmode="decimal" placeholder="1" style="width:60px"></label><label><small>Direction</small><br><select id="ehDir"><option value="long">Long</option><option value="short">Short (leverage only)</option></select></label><label><small>Current price (only if no live feed)</small><br><input id="ehNow" inputmode="decimal" placeholder="e.g. 95.40" style="width:150px"></label><label><small>Bought on (optional)</small><br><input id="ehDate" type="date"></label><button class="rr-btn sm" id="ehAdd" type="button">Add holding</button></div>
@@ -5637,10 +5637,33 @@ function portHtml(){
   one('All accounts', acctAll(), tstats(closedOf('all')), true);
   return h + '</tbody>';
 }
+/* ---- split donut at the top of each account view: where the balance sits. Hover a slice (or a legend row) for its share. Uses your own tracker data only. */
+const SPC = ['#e8b038', '#3fb47a', '#4da3ff', '#b07cff', '#e0554d', '#2ec4b6', '#ff9f43', '#c0c4cc', '#f78fb3', '#7bd389'];
+function splitData(id){
+  const sl = [];
+  if(id === 'all'){ ACCS.forEach(a => { const x = acct(a[0]); if(x.equity > 0) sl.push({n: a[1], v: x.equity, sub: 'Account balance'}); }); return {title: 'Split by account', sl}; }
+  const A = acct(id), m = {}; loadSaved().forEach(x => { if(accOf(x) === id && x.status === 'open' && x.snap){ const k = x.snap.asset || 'Trade', v = (+x.snap.margin || 0) + (+x.snap.xm || 0); if(v > 0) m[k] = (m[k] || 0) + v; } });
+  if(A.avail > 0) sl.push({n: 'Available (cash)', v: A.avail, sub: 'Free for your next trade', c: '#3fb47a'});
+  Object.keys(m).sort((p, q) => m[q] - m[p]).forEach(k => sl.push({n: k, v: m[k], sub: 'Locked in open trades'}));
+  return {title: 'Where this account sits', sl};
+}
+function splitViz(){
+  const box = $('jSplit'); if(!box) return; const D = splitData(jAccF), tot = D.sl.reduce((t, x) => t + x.v, 0);
+  if(!(tot > 0)){ box.innerHTML = ''; return; }
+  let ci = 0; D.sl.forEach(x => { if(!x.c){ x.c = SPC[ci % SPC.length]; ci++; if(x.c === '#3fb47a') x.c = SPC[(ci++) % SPC.length]; } x.p = x.v / tot * 100; });
+  const R0 = 52, R1 = 86, cx = 100, cy = 100, pt = (r, a) => (cx + r * Math.sin(a)).toFixed(2) + ' ' + (cy - r * Math.cos(a)).toFixed(2);
+  let a0 = 0; const paths = D.sl.map((x, i) => { const a1 = a0 + x.p / 100 * 2 * Math.PI, e = Math.min(a1, a0 + 2 * Math.PI - 1e-4), L = e - a0 > Math.PI ? 1 : 0, d = 'M' + pt(R1, a0) + 'A' + R1 + ' ' + R1 + ' 0 ' + L + ' 1 ' + pt(R1, e) + 'L' + pt(R0, e) + 'A' + R0 + ' ' + R0 + ' 0 ' + L + ' 0 ' + pt(R0, a0) + 'Z'; a0 = a1; return '<path class="spp" data-i="' + i + '" d="' + d + '" fill="' + x.c + '" stroke="#121215" stroke-width="2"/>'; }).join('');
+  const pc = v => (v < 1 ? v.toFixed(1) : v.toFixed(v < 10 ? 1 : 0)) + '%';
+  box.innerHTML = '<div style="display:flex;gap:22px;align-items:center;flex-wrap:wrap;margin:14px 0 4px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:rgba(255,255,255,.02);position:relative"><div style="position:relative;width:200px;height:200px;flex:none"><svg viewBox="0 0 200 200" width="200" height="200" style="display:block">' + paths + '</svg><div id="spC" style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none;text-align:center;padding:0 44px;line-height:1.25"><small style="color:var(--mute);font-size:10.5px">' + esc(D.title) + '</small><b style="font-size:12.5px;margin-top:2px;white-space:nowrap">' + usd(tot) + '</b></div></div><div style="flex:1;min-width:220px"><div style="color:var(--mute);font-size:11.5px;margin-bottom:6px">' + esc(D.title) + ' · hover a slice for its share</div>' + D.sl.map((x, i) => '<div class="spl" data-i="' + i + '" style="display:flex;align-items:center;gap:8px;padding:3px 6px;border-radius:6px;cursor:default"><i style="width:10px;height:10px;border-radius:3px;background:' + x.c + ';flex:none"></i><span style="flex:1">' + esc(x.n) + '</span><b>' + pc(x.p) + '</b><span style="color:var(--mute);min-width:84px;text-align:right">' + usd(x.v) + '</span></div>').join('') + '</div></div>';
+  const C = $('spC'), def = C.innerHTML, ps = box.querySelectorAll('.spp'), ls = box.querySelectorAll('.spl');
+  const on = i => { const x = D.sl[i]; C.innerHTML = '<small style="color:' + x.c + ';font-size:11px;font-weight:700">' + esc(x.n) + '</small><b style="font-size:19px">' + pc(x.p) + '</b><small style="color:var(--mute);font-size:11px;white-space:nowrap">' + usd(x.v) + '</small><small style="color:var(--mute);font-size:9.5px">' + esc(x.sub) + '</small>'; ps.forEach((q, k) => q.style.opacity = k === i ? 1 : .35); ls.forEach((q, k) => q.style.background = k === i ? 'rgba(232,176,56,.12)' : ''); };
+  const off = () => { C.innerHTML = def; ps.forEach(q => q.style.opacity = 1); ls.forEach(q => q.style.background = ''); };
+  [].concat([].slice.call(ps), [].slice.call(ls)).forEach(el => { el.onmouseenter = () => on(+el.dataset.i); el.onmouseleave = off; el.ontouchstart = () => on(+el.dataset.i); });
+}
 function renderAcct(){
   if(!$('rrAcct')) return;
   $('rrAcct').innerHTML = tiles(acct()); $('rrAcctName').textContent = accName(S.acc);
-  if($('jAcct')) $('jAcct').innerHTML = tiles(jA());
+  if($('jAcct')) $('jAcct').innerHTML = tiles(jA()); try{ splitViz(); }catch(e){}
   [$('rrPort'), $('jPort')].forEach(el => { if(el) el.innerHTML = portHtml(); });
 }
 function snapOf(c, st){ st = st || S; return {asset: st.asset, acc: st.acc || 'lev', tf: st.tf || 'h1', long: c.long, mkt: st.mkt, lev: c.lev, E: c.E, SL: c.SL, units: c.units, notional: c.notional, margin: c.margin, riskUsd: c.riskUsd, fee: c.fee, tps: c.tps.map(t => ({P: t.P, share: t.share})), mm: c.cross ? 'cross' : 'iso', usedUnreal: c.usesUnreal || 0, noSL: !!c.noSL, psl: c.psl ? {P: c.psl.P, share: c.psl.share} : null, psl2: c.psl2 ? {P: c.psl2.P, share: c.psl2.share} : null}; }
