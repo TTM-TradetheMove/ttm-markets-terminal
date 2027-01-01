@@ -48,7 +48,7 @@ svg.sp{width:100%;height:56px;display:block;margin-top:6px}.badge{font-size:11px
  <div class="card"><h2>Closed trades (tick a row to exclude it, e.g. an error trade)</h2><div class="note" id="exInfo"></div><div style="overflow-x:auto"><table><thead><tr><th>Excl.</th><th>Closed</th><th>Product</th><th>Pair</th><th>Side</th><th>Result</th><th>Profit/loss (owner)</th><th>Why it closed</th></tr></thead><tbody id="last"></tbody></table></div><div style="margin-top:8px"><button id="more" style="background:none;border:1px solid var(--line);color:var(--text);border-radius:999px;padding:6px 14px;cursor:pointer">Show more rows</button></div>
  <p class="note" style="margin-top:10px">R = the trade's profit or loss divided by the amount it risked at the stop (1R = one full stop loss). A win is any trade that closed in profit. Average R and win rate together matter more than either alone. Dollar figures are in the owner table only and would never be shown to members.</p></div>
 </main>
-<script src="../accounts.js?v=1798692300"></script>
+<script src="../accounts.js?v=1798702300"></script>
 <script>
 (function(){
 const $ = id => document.getElementById(id), esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));

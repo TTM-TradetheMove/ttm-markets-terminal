@@ -83,7 +83,7 @@ select{background:#17171c;color:var(--text);border:1px solid var(--line);border-
    <p class="note" style="margin-top:10px">Simple maths: profit = amount × leverage × move %, balance = amount + profit (never below 0). Ignores funding, slippage and the exchange's maintenance margin, so a real liquidation happens a little before the line shown. Prices are Bybit perpetual; the live price refreshes every few seconds. Education only, not financial advice.</p></div>
  </div></div>
 </main>
-<script src="../accounts.js?v=1798692300"></script>
+<script src="../accounts.js?v=1798702300"></script>
 <script>
 (function(){
 let dir = 1, live = 0, candles = [], tmr = null, ctr = 0; const $ = id => document.getElementById(id), num = id => { const v = parseFloat(String($(id).value).replace(/,/g, '')); return isFinite(v) ? v : NaN; }, n0 = id => { const v = num(id); return isFinite(v) ? v : 0; };

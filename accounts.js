@@ -363,10 +363,13 @@ document.addEventListener('click', async ev => {
   else if(t.id === 'rmClrVoice'){ rmRecDrop(); }
   else if(t.id === 'rmToAll'){ document.querySelectorAll('.rmToBox').forEach(c => { c.checked = true; }); }
   else if(t.dataset && t.dataset.rmedit){ const box = t.closest('.rm-m'), m = (RM.rows || []).find(x => String(x.id) === t.dataset.rmedit); if(!box || !m || RM.editing) return; RM.editing = m.id; const bd = box.querySelector('.rm-bd'); if(bd) bd.style.display = 'none';
-    const ed = document.createElement('div'); ed.className = 'rm-ed'; ed.innerHTML = `<textarea id="rmEdIn" rows="3" maxlength="1000"></textarea><div style="display:flex;gap:8px;margin-top:6px"><button class="rr-btn sm" id="rmEdSave" data-id="${m.id}">Save</button><button class="rr-btn ghost sm" id="rmEdCancel">Cancel</button></div>`; box.insertBefore(ed, bd.nextSibling); const ta = ed.querySelector('textarea'); ta.value = m.body || ''; ta.focus(); }
+    const ed = document.createElement('div'); ed.className = 'rm-ed'; ed.innerHTML = `<textarea id="rmEdIn" rows="3" maxlength="1000"></textarea><div style="display:flex;gap:8px;margin-top:6px"><button class="rr-btn sm" id="rmEdSave" data-id="${m.id}">Save</button><button class="rr-btn ghost sm" id="rmEdCancel">Cancel</button></div>`; box.insertBefore(ed, bd.nextSibling); const ta = ed.querySelector('textarea'); ta.value = m.body || ''; ta.focus(); rmEdRooms(m, ed); }
   else if(t.id === 'rmEdCancel'){ RM.editing = null; rmLoad(true); }
   else if(t.id === 'rmEdSave'){ const ta = $('rmEdIn'), n = $('rmNote'); if(!ta) return; t.disabled = true; const r = await api('/rest/v1/ttm_room_msgs?id=eq.' + t.dataset.id, {method: 'PATCH', headers: {Prefer: 'return=minimal'}, body: JSON.stringify({body: ta.value.trim()})});
-    if(r.ok){ RM.editing = null; if(n) n.textContent = ''; rmLoad(true); } else { t.disabled = false; const mm = JSON.stringify(r.json || ''); if(n) n.textContent = /empty/i.test(mm) ? 'A message cannot be empty. Cancel, or delete the message instead.' : /muted|policy|permission/i.test(mm) ? 'You cannot edit this message (muted, or not your message).' : 'Could not save the edit. The chat edit database step may not be set up yet.'; } }
+    if(r.ok){ const X = RM.edX || {}, add = [...document.querySelectorAll('.rmEdAdd:checked')].map(c => c.value), txt = ta.value.trim(); RM.edX = null;
+      let note = ''; if(X.same && X.same.length && document.getElementById('rmEdSync') && document.getElementById('rmEdSync').checked){ let ok = 0; for(const o of X.same){ const q = await api('/rest/v1/ttm_room_msgs?id=eq.' + o.id, {method: 'PATCH', headers: {Prefer: 'return=minimal'}, body: JSON.stringify({body: txt})}); if(q.ok) ok++; } note += 'Edited in ' + ok + ' other room' + (ok === 1 ? '' : 's') + '. '; }
+      if(add.length){ if(n) n.textContent = 'Posting to ' + add.map(rmRoomName).join(', ') + '…'; const res = await rmPostMulti(add, () => X.img ? {body: txt, img: X.img} : {body: txt}, m2 => { if(n) n.textContent = m2; }); note += rmPostSummary(res); }
+      RM.editing = null; if(n) n.textContent = note; rmLoad(true); } else { t.disabled = false; const mm = JSON.stringify(r.json || ''); if(n) n.textContent = /empty/i.test(mm) ? 'A message cannot be empty. Cancel, or delete the message instead.' : /muted|policy|permission/i.test(mm) ? 'You cannot edit this message (muted, or not your message).' : 'Could not save the edit. The chat edit database step may not be set up yet.'; } }
   else if(t.dataset && t.dataset.rmseen){ const box = $('rmSn' + t.dataset.rmseen); if(!box) return; if(box.dataset.open){ box.dataset.open = ''; box.innerHTML = ''; return; } box.dataset.open = '1'; box.innerHTML = '<small style="color:var(--mute)">Loading…</small>';
     const r = await api('/rest/v1/rpc/ttm_seen_by', {method: 'POST', body: JSON.stringify({msg_id: +t.dataset.rmseen})}); const rows = r.ok && Array.isArray(r.json) ? r.json : [];
     box.innerHTML = rows.length ? `<small style="color:var(--mute)">Read by ${rows.length}:</small> ` + rows.map(x => `<span class="rm-sw">${e(x.name)}</span>`).join('') : '<small style="color:var(--mute)">Nobody has read this yet.</small>'; }
@@ -2006,6 +2009,16 @@ async function rmPick1(file){
     let blob = await new Promise(r => c.toBlob(r, 'image/jpeg', 0.86)); if(blob && blob.size > 1.9e6) blob = await new Promise(r => c.toBlob(r, 'image/jpeg', 0.6));
     if(!blob || blob.size > 2e6){ if(n) n.textContent = 'That image is too large. Try a smaller screenshot.'; return; }
     RM.pend = {blob, url: URL.createObjectURL(blob)}; rmPrev(); }catch(err){ if(n) n.textContent = 'Could not read that image.'; }
+}
+// While editing your own message: find the same message in the other rooms, offer to edit those too, and offer to post it to rooms that missed it.
+async function rmEdRooms(m, ed){
+  if(!PROF || !PROF.is_admin || !USER) return; RM.edX = {same: [], img: m.img || null};
+  const r = await api('/rest/v1/ttm_room_msgs?select=id,room,body&user_id=eq.' + USER.id + '&order=id.desc&limit=200'); if(!r.ok || !Array.isArray(r.json) || !$('rmEdIn')) return;
+  const orig = String(m.body || '').trim(), same = r.json.filter(x => x.room !== m.room && String(x.body || '').trim() === orig), have = new Set([m.room].concat(same.map(x => x.room))), miss = ROOMS.map(z => z[0]).filter(k => !have.has(k));
+  RM.edX.same = same; if(!same.length && !miss.length) return;
+  const box = document.createElement('div'); box.style.cssText = 'margin-top:8px;font-size:13px;display:flex;flex-direction:column;gap:6px';
+  box.innerHTML = (same.length ? '<label><input type="checkbox" id="rmEdSync" checked> Also change this same message in ' + same.map(x => rmRoomName(x.room)).join(', ') + '</label>' : '') + (miss.length ? '<div><b>Not posted yet in:</b> ' + miss.map(k => '<label style="margin-left:10px"><input type="checkbox" class="rmEdAdd" value="' + k + '"> ' + rmRoomName(k) + '</label>').join('') + '<div style="color:var(--mute);font-size:12px;margin-top:2px">Ticked rooms get this text as a new message when you press Save.</div></div>' : '');
+  const btns = ed.querySelector('#rmEdSave'); ed.insertBefore(box, btns ? btns.parentNode : null);
 }
 // Post one message to several rooms. Pro goes first, then Premium, then Free. Admin can set a gap (15 min to 2 h): the later rooms are queued
 // in ttm_room_sched and a Supabase job posts them when due. Without a gap they go 3.5 s apart (the chat allows one message every few seconds).
