@@ -209,13 +209,13 @@ push({id: 'lab_gvol', name: '24h volume: grid bot quality (test)', pane: 'overla
 /* ============ 7. TTM Ribbon: 6 MAs (SMA or EMA) with MA1 / MA2 cross signals ============ */
 const RIB = [['a', 13, '#82ec90'], ['b', 21, '#ffffff'], ['c', 50, '#eb8322'], ['d', 100, '#f44444'], ['e', 200, '#0cc3f6'], ['f', 300, '#db68ef']];
 push({id: 'lab_rib', name: 'TTM Ribbon with signals (test)', pane: 'overlay',
-  prm: {defs: Object.assign({ty: 'sma', sig: 'on'}, ...RIB.map(x => ({[x[0]]: x[1]}))), nums: RIB.map((x, k) => NUMP(x[0], 'MA ' + (k + 1) + ' length', 2, 1000)), sels: [['ty', 'MA type', [['sma', 'SMA (simple)'], ['ema', 'EMA (exponential)']]], ['sig', 'Long / short labels (MA 1 crosses MA 2)', ON]]},
-  colNames: {'130,236,144': 'MA 1', '255,255,255': 'MA 2', '235,131,34': 'MA 3', '244,68,68': 'MA 4', '12,195,246': 'MA 5', '219,104,239': 'MA 6', '0,200,83': 'Long label', '213,0,0': 'Short label'},
+  prm: {defs: Object.assign({ty: 'sma', sig: 'on', s9: 'on', n9: 9}, ...RIB.map(x => ({[x[0]]: x[1]}))), nums: RIB.map((x, k) => NUMP(x[0], 'MA ' + (k + 1) + ' length', 2, 1000)).concat([NUMP('n9', 'Extra SMA length (default 9)', 2, 500)]), sels: [['s9', 'Show the extra 9 SMA (always a simple average)', ON], ['ty', 'MA type', [['sma', 'SMA (simple)'], ['ema', 'EMA (exponential)']]], ['sig', 'Long / short labels (MA 1 crosses MA 2)', ON]]},
+  colNames: {'130,236,144': 'MA 1', '255,255,255': 'MA 2', '235,131,34': 'MA 3', '244,68,68': 'MA 4', '12,195,246': 'MA 5', '219,104,239': 'MA 6', '255,211,77': '9 SMA', '0,200,83': 'Long label', '213,0,0': 'Short label'},
   alerts: [{k: 'l', name: 'Ribbon LONG: MA 1 crossed above MA 2'}, {k: 's', name: 'Ribbon SHORT: MA 1 crossed below MA 2'}],
   calc: r => { const q = P('lab_rib'), cl = r.map(x => x.c), f = q.ty === 'ema' ? emaA : smaA, M = RIB.map(x => ({col: x[2], n: Math.round(pn(q, x[0], x[1])), v: f(cl, Math.round(pn(q, x[0], x[1])))})), ev = [], a = M[0].v, b = M[1].v;
     for(let i = 1; i < r.length; i++){ if(a[i - 1] == null || b[i - 1] == null) continue; if(a[i - 1] <= b[i - 1] && a[i] > b[i]) ev.push({i, k: 'l'}); else if(a[i - 1] >= b[i - 1] && a[i] < b[i]) ev.push({i, k: 's'}); } return {M, ev}; },
   alertHits: (r, R) => R && R.ev || [],
-  over: a => { const {c, X, Y, res, i0, i1} = a; if(!res) return; res.M.slice().reverse().forEach(m => line(a, m.v, m.col, 1.4)); if(P('lab_rib').sig === 'off') return;
+  over: a => { const {c, X, Y, res, i0, i1} = a; if(!res) return; res.M.slice().reverse().forEach(m => line(a, m.v, m.col, 1.4)); if(P('lab_rib').s9 !== 'off') line(a, smaA(a.d.map(x => x.c), Math.round(pn(P('lab_rib'), 'n9', 9))), '#ffd34d', 1.8); if(P('lab_rib').sig === 'off') return;
     res.ev.forEach(e => { if(e.i < i0 || e.i > i1) return; const r = a.d[e.i], up = e.k === 'l'; tag(c, X(e.i), up ? Y(r.l) : Y(r.h), up ? 'LONG' : 'SHORT', up ? '#00c853' : '#d50000', '#fff', !up); }); }});
 
 /* ============ 8. Extra key levels: last year's monthly + quarterly highs / lows, 200-day SMA ============ */
