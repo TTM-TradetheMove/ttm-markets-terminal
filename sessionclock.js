@@ -21,6 +21,7 @@
     var y = +p.year, m = +p.month, d = +p.day, out = [];
     [-1, 0, 1, 2, 3, 4].forEach(function(o){
       var dt = new Date(Date.UTC(y, m - 1, d + o)), yy = dt.getUTCFullYear(), mo = dt.getUTCMonth() + 1, dd = dt.getUTCDate(), iso = yy + '-' + String(mo).padStart(2, '0') + '-' + String(dd).padStart(2, '0');
+      if(dt.getUTCDay() === 0 || dt.getUTCDay() === 6) return;   /* Saturday / Sunday in that exchange's own city: shut */
       var hx = HOL && HOL[ZONE_EX[zone]]; if(hx && hx.holidays && hx.holidays[iso]) return;
       var E = hx && hx.early ? hx.early[iso] : null;
       segs.forEach(function(s){ var a = s[0], c = s[1]; if(E != null){ if(a >= E) return; c = Math.min(c, E); }
@@ -74,10 +75,11 @@
     place(); var now = new Date(), s = state(now);
     if(s.live.length){ dot.className = 'dot'; tx.innerHTML = s.live.map(function(l){ return TH[l.k].ico + ' <b>' + TH[l.k].name + '</b>'; }).join(' + ') + ' <span class="mt">live' + (s.next ? ' · ' + TH[s.next.k].name + ' opens in ' + fmt(s.next.in) : '') + '</span>'; }
     else if(s.mini){ dot.className = 'dot'; tx.innerHTML = TH.asia.ico + ' <b>Mini Asia session</b> <span class="mt">· ' + s.mini.join(' + ') + ' open' + (s.next ? ' · ' + TH[s.next.k].name + ' opens in ' + fmt(s.next.in) : '') + '</span>'; }
+    else if(s.next && (s.next.in > 10 * 3600 || now.getUTCDay() === 0 || now.getUTCDay() === 6)){ dot.className = 'dot off'; tx.innerHTML = '🌙 <b>Weekend</b> <span class="mt">· crypto only, mostly algo bots · ' + TH[s.next.k].name + ' opens in ' + fmt(s.next.in) + '</span>'; }
     else { dot.className = 'dot off'; tx.innerHTML = '<b>No major session</b> <span class="mt">' + (s.next ? '· ' + TH[s.next.k].name + ' opens in ' + fmt(s.next.in) : '') + '</span>'; }
     pn.innerHTML = ['asia', 'ldn', 'ny'].map(function(k){ var x = s[k], on = x.cur;
       return '<div class="rw"><span>' + TH[k].ico + ' ' + TH[k].name + '</span>' + (on ? '<span class="on">Live · closes in ' + fmt((on.c - now) / 1000) + '</span>' : (k === 'asia' && s.mini) ? '<span class="on">Mini · ' + s.mini.length + ' exchanges open</span>' : '<span class="mt">' + (x.nx ? 'Opens in ' + fmt((x.nx.o - now) / 1000) : '—') + '</span>') + '</div>'; }).join('') +
-      '<a class="lk" href="' + BASE + 'crypto/index.html#tradinghours">Full trading hours →</a><div class="mt" style="font-size:10.5px;margin-top:4px;font-weight:500">Core hours of each region\'s exchanges. Crypto trades 24/7.</div>'; }
+      '<a class="lk" href="' + BASE + 'crypto/index.html#tradinghours">Full trading hours →</a><div class="mt" style="font-size:10.5px;margin-top:4px;font-weight:500">Core hours of each region\'s exchanges, weekdays only. Crypto trades 24/7. On weekends only crypto is open, mostly algo bots.</div>'; }
   fetch(BASE + 'exchange_holidays.json?' + Date.now().toString(36).slice(0, 6)).then(function(r){ return r.ok ? r.json() : null; }).then(function(j){ if(j && j.exchanges){ HOL = j.exchanges; tick(); } }).catch(function(){});
   tick(); setInterval(tick, 30000); setInterval(place, 1000);
 })();
